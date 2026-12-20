@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * A learner who uses the phone app. Admins are in a separate table.
@@ -24,7 +26,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, LogsActivity, Notifiable;
 
     protected function casts(): array
     {
@@ -37,6 +39,15 @@ class User extends Authenticatable
             'last_active_at' => 'datetime',
             'is_blocked' => 'boolean',
         ];
+    }
+
+    /** Only log changes the admin cares about, not every point earned. */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'is_blocked', 'plus_expires_at', 'hearts'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 
     public function hasPlus(): bool

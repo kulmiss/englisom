@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContentStatus;
 use App\Models\Concerns\HasPublishStatus;
+use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['code', 'title', 'title_so', 'description_so', 'sort_order', 'status'])]
 class Level extends Model
 {
-    use HasFactory, HasPublishStatus;
+    use HasFactory, HasPublishStatus, LogsAdminActivity;
 
     protected function casts(): array
     {

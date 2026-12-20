@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['title', 'multiplier', 'starts_at', 'ends_at'])]
 class PointBoost extends Model
 {
+    use LogsAdminActivity;
+
     protected function casts(): array
     {
         return [
