@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'local/database_provider.dart';
 import 'models.dart';
+import 'remote/api_client.dart';
 import 'settings.dart';
+import 'sync.dart';
 
 /// How well the learner knows one word (spaced repetition).
 class WordMemory {
@@ -48,7 +53,6 @@ class UserProgress {
     this.memory = const {},
     this.plusUntil,
     this.nextHeartAt,
-    this.unsyncedChanges = 0,
   });
 
   final String name;
@@ -83,9 +87,6 @@ class UserProgress {
   /// When the next heart comes back (null = hearts are full).
   final DateTime? nextHeartAt;
 
-  /// Changes made offline that are not on the server yet.
-  final int unsyncedChanges;
-
   bool isPlusAt(DateTime now) => plusUntil != null && plusUntil!.isAfter(now);
 
   int plusDaysLeft(DateTime now) =>
@@ -105,6 +106,72 @@ class UserProgress {
 
   int strengthOf(int wordId) => memory[wordId]?.strength ?? 0;
 
+  /// Same shape as the API's "user" object.
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'avatar': avatar,
+    'joined_at': joinedAt?.toIso8601String(),
+    'points': points,
+    'streak': streak,
+    'hearts': hearts,
+    'max_hearts': maxHearts,
+    'daily_goal': dailyGoal,
+    'today_points': todayPoints,
+    'week_points': weekPoints,
+    'streak_freezes': streakFreezes,
+    'completed': {for (final e in completed.entries) '${e.key}': e.value},
+    'learned_words': learnedWords.toList(),
+    'starred_words': starredWords.toList(),
+    'memory': {
+      for (final e in memory.entries)
+        '${e.key}': {
+          'strength': e.value.strength,
+          'due_at': e.value.dueAt.toIso8601String(),
+        },
+    },
+    'plus_until': plusUntil?.toIso8601String(),
+    'next_heart_at': nextHeartAt?.toIso8601String(),
+  };
+
+  factory UserProgress.fromJson(Map<String, dynamic> j) {
+    DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+    Set<int> ids(Object? v) => {
+      for (final x in (v as List? ?? const [])) (x as num).toInt(),
+    };
+    return UserProgress(
+      name: (j['name'] as String?) ?? 'Barte',
+      avatar: (j['avatar'] as num?)?.toInt() ?? 0,
+      joinedAt: date(j['joined_at']),
+      points: (j['points'] as num?)?.toInt() ?? 0,
+      streak: (j['streak'] as num?)?.toInt() ?? 0,
+      hearts: (j['hearts'] as num?)?.toInt() ?? 5,
+      maxHearts: (j['max_hearts'] as num?)?.toInt() ?? 5,
+      dailyGoal: (j['daily_goal'] as num?)?.toInt() ?? 30,
+      todayPoints: (j['today_points'] as num?)?.toInt() ?? 0,
+      weekPoints: [
+        for (final x
+            in (j['week_points'] as List? ?? const [0, 0, 0, 0, 0, 0, 0]))
+          (x as num).toInt(),
+      ],
+      streakFreezes: (j['streak_freezes'] as num?)?.toInt() ?? 0,
+      completed: {
+        for (final e in ((j['completed'] as Map?) ?? const {}).entries)
+          int.parse('${e.key}'): (e.value as num).toDouble(),
+      },
+      learnedWords: ids(j['learned_words']),
+      starredWords: ids(j['starred_words']),
+      memory: {
+        for (final e in ((j['memory'] as Map?) ?? const {}).entries)
+          int.parse('${e.key}'): WordMemory(
+            strength: ((e.value as Map)['strength'] as num).toInt(),
+            dueAt: date(e.value['due_at']) ?? DateTime.now(),
+          ),
+      },
+      plusUntil: date(j['plus_until']),
+      nextHeartAt: date(j['next_heart_at']),
+    );
+  }
+
   UserProgress copyWith({
     String? name,
     int? avatar,
@@ -121,7 +188,6 @@ class UserProgress {
     Map<int, WordMemory>? memory,
     DateTime? plusUntil,
     DateTime? Function()? nextHeartAt,
-    int? unsyncedChanges,
   }) => UserProgress(
     name: name ?? this.name,
     avatar: avatar ?? this.avatar,
@@ -140,7 +206,6 @@ class UserProgress {
     memory: memory ?? this.memory,
     plusUntil: plusUntil ?? this.plusUntil,
     nextHeartAt: nextHeartAt != null ? nextHeartAt() : this.nextHeartAt,
-    unsyncedChanges: unsyncedChanges ?? this.unsyncedChanges,
   );
 }
 
@@ -186,8 +251,34 @@ final sampleProgress = UserProgress(
 );
 
 class ProgressNotifier extends Notifier<UserProgress> {
+  static const _key = 'progress';
+
   @override
-  UserProgress build() => sampleProgress;
+  UserProgress build() {
+    final db = ref.watch(databaseProvider);
+    if (db != null) {
+      _load();
+      listenSelf((_, next) => db.saveValue(_key, jsonEncode(next.toJson())));
+    }
+    // With a server, start empty until the saved copy or the server loads.
+    return ref.watch(apiClientProvider) == null
+        ? sampleProgress
+        : const UserProgress();
+  }
+
+  Future<void> _load() async {
+    final raw = await ref.read(databaseProvider)?.readValue(_key);
+    if (raw != null) {
+      state = UserProgress.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    }
+  }
+
+  /// The server's copy wins (it checks and counts the points).
+  void applyServer(Map<String, dynamic> user) =>
+      state = UserProgress.fromJson(user);
+
+  void _event(String type, Map<String, dynamic> payload) =>
+      ref.read(syncProvider.notifier).record(type, payload);
 
   bool get _plus => state.isPlusAt(DateTime.now());
 
@@ -232,8 +323,8 @@ class ProgressNotifier extends Notifier<UserProgress> {
       points: state.points - price,
       hearts: state.maxHearts,
       nextHeartAt: () => null,
-      unsyncedChanges: state.unsyncedChanges + 1,
     );
+    _event('shop_buy', {'item': 'heart_refill'});
     return true;
   }
 
@@ -244,8 +335,8 @@ class ProgressNotifier extends Notifier<UserProgress> {
     state = state.copyWith(
       points: state.points - price,
       streakFreezes: state.streakFreezes + 1,
-      unsyncedChanges: state.unsyncedChanges + 1,
     );
+    _event('shop_buy', {'item': 'streak_freeze'});
     return true;
   }
 
@@ -266,7 +357,15 @@ class ProgressNotifier extends Notifier<UserProgress> {
     required double accuracy,
     required int points,
     required Iterable<int> wordIds,
+    List<Map<String, dynamic>> answers = const [],
+    int seconds = 0,
   }) {
+    _event('lesson_finished', {
+      'lesson_id': lessonId,
+      'answers': answers,
+      'seconds': seconds,
+      'points_shown': points,
+    });
     final wasReached = state.dailyGoalReached;
     final retry = state.completed.containsKey(lessonId) || lessonId < 0;
     final best = state.completed[lessonId] ?? 0;
@@ -282,7 +381,6 @@ class ProgressNotifier extends Notifier<UserProgress> {
           ? null
           : {...state.completed, lessonId: accuracy > best ? accuracy : best},
       learnedWords: {...state.learnedWords, ...wordIds},
-      unsyncedChanges: state.unsyncedChanges + 1,
     );
     // Practicing gives back 1 heart.
     if (retry) _addHeart();
@@ -291,25 +389,28 @@ class ProgressNotifier extends Notifier<UserProgress> {
 
   void toggleStar(int wordId) {
     final s = {...state.starredWords};
-    s.contains(wordId) ? s.remove(wordId) : s.add(wordId);
-    state = state.copyWith(
-      starredWords: s,
-      unsyncedChanges: state.unsyncedChanges + 1,
-    );
+    final starred = !s.contains(wordId);
+    starred ? s.add(wordId) : s.remove(wordId);
+    state = state.copyWith(starredWords: s);
+    _event('star', {'item_id': wordId, 'starred': starred});
   }
 
-  void setDailyGoal(int points) => state = state.copyWith(dailyGoal: points);
+  void setDailyGoal(int points) {
+    state = state.copyWith(dailyGoal: points);
+    _event('profile', {'daily_goal': points});
+  }
 
-  void setAvatar(int avatar) => state = state.copyWith(avatar: avatar);
+  void setAvatar(int avatar) {
+    state = state.copyWith(avatar: avatar);
+    _event('profile', {'avatar': avatar});
+  }
 
   void setName(String name) {
     final n = name.trim();
     if (n.isEmpty) return;
-    state = state.copyWith(name: n, unsyncedChanges: state.unsyncedChanges + 1);
+    state = state.copyWith(name: n);
+    _event('profile', {'name': n});
   }
-
-  /// Called after a sync: everything is on the server now.
-  void markSynced() => state = state.copyWith(unsyncedChanges: 0);
 }
 
 final progressProvider = NotifierProvider<ProgressNotifier, UserProgress>(

@@ -12,6 +12,7 @@ import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
+import '../../data/sync.dart';
 import 'path_node.dart';
 import 'unit_banner.dart';
 
@@ -38,7 +39,12 @@ class HomeScreen extends ConsumerWidget {
           Expanded(
             child: RefreshIndicator(
               color: context.colors.primary,
-              onRefresh: () => ref.refresh(levelProvider.future),
+              onRefresh: () async {
+                await ref.read(syncProvider.notifier).sync();
+                ref.read(progressProvider.notifier).refillHearts();
+                ref.invalidate(levelProvider);
+                await ref.read(levelProvider.future);
+              },
               child: level.when(
                 data: (l) => _PathList(level: l, progress: p),
                 loading: () => const Center(child: CircularProgressIndicator()),

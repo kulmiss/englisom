@@ -10,6 +10,7 @@ import '../../core/widgets/tactile_button.dart';
 import '../../data/app_prefs.dart';
 import '../../data/progress.dart';
 import '../../data/settings.dart';
+import '../../data/sync.dart';
 
 /// Settings (Hagaajinta).
 class SettingsScreen extends ConsumerWidget {
@@ -147,7 +148,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
-    final unsynced = ref.read(progressProvider).unsyncedChanges > 0;
+    final unsynced = ref.read(syncProvider).pending > 0;
     if (unsynced) {
       final go = await _confirm(
         context,

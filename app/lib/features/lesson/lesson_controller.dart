@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
+import '../../data/sync.dart';
 import 'engine.dart';
 
 enum AnswerResult { none, correct, wrong }
@@ -135,6 +136,9 @@ class LessonController extends Notifier<LessonRun> {
   LessonController(this.lessonId);
   final int lessonId;
 
+  /// Every answer, sent to the server so it can check the points.
+  final _answers = <Map<String, dynamic>>[];
+
   @override
   LessonRun build() {
     final level = ref.read(levelProvider).requireValue;
@@ -158,6 +162,7 @@ class LessonController extends Notifier<LessonRun> {
     if (s.result != AnswerResult.none) return s.result;
     final ex = s.current;
     ref.read(progressProvider.notifier).recordAnswer(ex.item.id, isCorrect);
+    _answers.add({'item_id': ex.item.id, 'correct': isCorrect});
     if (isCorrect) {
       state = s.copyWith(
         result: AnswerResult.correct,
@@ -232,7 +237,11 @@ class LessonController extends Notifier<LessonRun> {
           accuracy: s.accuracy,
           points: total,
           wordIds: s.lesson.items.map((w) => w.id),
+          answers: List.of(_answers),
+          seconds: DateTime.now().difference(s.startedAt).inSeconds,
         );
+    // Send it now if there is internet; otherwise it waits on the phone.
+    ref.read(syncProvider.notifier).sync();
     return LessonSummary(
       points: total,
       accuracy: s.accuracy,
