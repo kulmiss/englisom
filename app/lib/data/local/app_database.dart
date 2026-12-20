@@ -76,6 +76,9 @@ class AppDatabase extends _$AppDatabase {
     return row.read(c) ?? 0;
   }
 
+  Future<void> deleteEvents(List<int> ids) =>
+      (delete(pendingEvents)..where((t) => t.id.isIn(ids))).go();
+
   Future<void> deleteEventsUpTo(int id) => (delete(
     pendingEvents,
   )..where((t) => t.id.isSmallerOrEqualValue(id))).go();

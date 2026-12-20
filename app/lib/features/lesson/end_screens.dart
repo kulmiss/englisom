@@ -364,9 +364,14 @@ class OutOfHeartsScreen extends ConsumerWidget {
                 icon: Icons.favorite_rounded,
                 style: TactileStyle.secondary,
                 onPressed: canBuy
-                    ? () {
-                        ref.read(progressProvider.notifier).buyHeartRefill();
-                        context.go('/home');
+                    ? () async {
+                        final error = await ref
+                            .read(progressProvider.notifier)
+                            .buyHeartRefill();
+                        if (!context.mounted) return;
+                        if (error == null) return context.go('/home');
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(error)));
                       }
                     : null,
               ),

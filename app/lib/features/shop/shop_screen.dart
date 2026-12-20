@@ -51,8 +51,7 @@ class ShopScreen extends ConsumerWidget {
                 : So.streakFreezeBody,
             price: s.streakFreezePrice,
             canBuy: p.points >= s.streakFreezePrice,
-            onBuy: () =>
-                toast(n.buyStreakFreeze() ? So.bought : So.notEnoughPoints),
+            onBuy: () async => toast(await n.buyStreakFreeze() ?? So.bought),
           ),
           const SizedBox(height: 12),
           _ShopItem(
@@ -63,10 +62,7 @@ class ShopScreen extends ConsumerWidget {
             body: So.heartRefillBody,
             price: s.heartRefillPrice,
             canBuy: p.points >= s.heartRefillPrice && p.hearts < p.maxHearts,
-            onBuy: () {
-              if (p.hearts >= p.maxHearts) return toast(So.heartsFull);
-              toast(n.buyHeartRefill() ? So.bought : So.notEnoughPoints);
-            },
+            onBuy: () async => toast(await n.buyHeartRefill() ?? So.bought),
           ),
           const SizedBox(height: 24),
           if (!p.isPlusAt(DateTime.now()))

@@ -13,6 +13,7 @@ class WordItem {
     this.exampleSomali,
     this.pronunciation,
     this.audioUrl,
+    this.audioSlowUrl,
     this.imageUrl,
     this.isPhrase = false,
   });
@@ -26,17 +27,20 @@ class WordItem {
   /// Pronunciation written in Somali letters, e.g. "maa-dhar".
   final String? pronunciation;
   final String? audioUrl;
+  final String? audioSlowUrl;
   final String? imageUrl;
   final bool isPhrase;
 
+  /// Reads an item from the API (unit pack) JSON.
   factory WordItem.fromJson(Map<String, dynamic> j) => WordItem(
-    id: j['id'] as int,
+    id: (j['id'] as num).toInt(),
     english: j['english'] as String,
     somali: j['somali'] as String,
-    example: j['example'] as String?,
-    exampleSomali: j['example_somali'] as String?,
-    pronunciation: j['pronunciation'] as String?,
+    example: (j['example_en'] ?? j['example']) as String?,
+    exampleSomali: (j['example_so'] ?? j['example_somali']) as String?,
+    pronunciation: (j['pronunciation_so'] ?? j['pronunciation']) as String?,
     audioUrl: j['audio_url'] as String?,
+    audioSlowUrl: j['audio_slow_url'] as String?,
     imageUrl: j['image_url'] as String?,
     isPhrase: (j['type'] as String?) == 'phrase',
   );
@@ -61,6 +65,7 @@ class Lesson {
     required this.title,
     required this.items,
     this.isPremium = false,
+    this.questionCount,
   });
 
   final int id;
@@ -69,16 +74,24 @@ class Lesson {
   final List<WordItem> items;
   final bool isPremium;
 
-  factory Lesson.fromJson(Map<String, dynamic> j) => Lesson(
-    id: j['id'] as int,
-    unitId: j['unit_id'] as int,
-    title: j['title'] as String,
+  /// How many questions the admin wants in this lesson (null = all).
+  final int? questionCount;
+
+  /// [unitId] is given when the lesson comes inside a unit pack.
+  factory Lesson.fromJson(Map<String, dynamic> j, {int? unitId}) => Lesson(
+    id: (j['id'] as num).toInt(),
+    unitId: unitId ?? (j['unit_id'] as num).toInt(),
+    title: (j['title_so'] ?? j['title']) as String,
     isPremium: (j['is_premium'] as bool?) ?? false,
+    questionCount: (j['question_count'] as num?)?.toInt(),
     items: [
       for (final i in (j['items'] as List? ?? const []))
         WordItem.fromJson(i as Map<String, dynamic>),
     ],
   );
+
+  /// False when the unit pack is not downloaded yet.
+  bool get isDownloaded => items.isNotEmpty;
 }
 
 class Unit {
@@ -88,6 +101,7 @@ class Unit {
     required this.title,
     required this.lessons,
     this.grammarTip,
+    this.packVersion,
   });
 
   final int id;
@@ -98,16 +112,23 @@ class Unit {
   /// Short grammar tip in Somali (shown from the book button).
   final String? grammarTip;
 
-  factory Unit.fromJson(Map<String, dynamic> j) => Unit(
-    id: j['id'] as int,
-    number: j['number'] as int,
-    title: j['title'] as String,
-    grammarTip: j['grammar_tip'] as String?,
-    lessons: [
-      for (final l in (j['lessons'] as List? ?? const []))
-        Lesson.fromJson(l as Map<String, dynamic>),
-    ],
-  );
+  /// Changes when the admin changes this unit (from GET /course).
+  final String? packVersion;
+
+  factory Unit.fromJson(Map<String, dynamic> j, {int? number}) {
+    final id = (j['id'] as num).toInt();
+    return Unit(
+      id: id,
+      number: number ?? (j['number'] as num?)?.toInt() ?? 1,
+      title: (j['title_so'] ?? j['title']) as String,
+      grammarTip: (j['grammar_tip_so'] ?? j['grammar_tip']) as String?,
+      packVersion: j['pack_version'] as String?,
+      lessons: [
+        for (final l in (j['lessons'] as List? ?? const []))
+          Lesson.fromJson(l as Map<String, dynamic>, unitId: id),
+      ],
+    );
+  }
 }
 
 class Level {
@@ -125,15 +146,22 @@ class Level {
   final String title;
   final List<Unit> units;
 
-  factory Level.fromJson(Map<String, dynamic> j) => Level(
-    id: j['id'] as int,
-    code: j['code'] as String,
-    title: j['title'] as String,
-    units: [
-      for (final u in (j['units'] as List? ?? const []))
-        Unit.fromJson(u as Map<String, dynamic>),
-    ],
-  );
+  /// Reads one level from GET /course.
+  factory Level.fromJson(Map<String, dynamic> j) {
+    final units = j['units'] as List? ?? const [];
+    return Level(
+      id: (j['id'] as num).toInt(),
+      code: j['code'] as String,
+      title: (j['title_so'] ?? j['title']) as String,
+      units: [
+        for (var i = 0; i < units.length; i++)
+          Unit.fromJson(units[i] as Map<String, dynamic>, number: i + 1),
+      ],
+    );
+  }
+
+  Level withUnits(List<Unit> units) =>
+      Level(id: id, code: code, title: title, units: units);
 }
 
 /// Where a lesson is on the path.

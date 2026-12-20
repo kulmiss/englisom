@@ -180,4 +180,10 @@ class So {
       'Codsigaaga waxaa eegi doona maamulaha. Akoonkaaga iyo horumarkaaga waa la tirtiri doonaa.';
   static const deleteSend = 'Dir codsiga';
   static const deleteSent = 'Codsigaaga waa la diray.';
+
+  static const maxFreezes = 'Waxaad haysataa inta ugu badan ee ilaaliye.';
+  static const needInternet = 'Ku xir internetka oo isku day mar kale.';
+  static const notDownloaded = 'Casharkan wali lama soo dejin';
+  static const notDownloadedBody =
+      'Ku xir internetka mar keliya, kadibna internet la\'aan ayuu shaqeyn doonaa.';
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,21 +7,21 @@ import 'local/database_provider.dart';
 import 'progress.dart';
 import 'remote/api_client.dart';
 
-/// What the learner did, saved first on the phone and sent to the
-/// server when there is internet. The server checks and counts points.
+/// Something the learner did, saved first on the phone and sent to the
+/// server when there is internet.
+///
+/// Two kinds:
+/// - [attempt]: a finished lesson or review, sent in a batch to POST /sync.
+///   The server checks the answers and counts the points.
+/// - [call]: one API call (star a word, change the profile), sent as is.
 class SyncEvent {
-  const SyncEvent(this.id, this.type, this.payload, this.at);
+  const SyncEvent(this.id, this.type, this.payload);
   final int id;
   final String type;
   final Map<String, dynamic> payload;
-  final DateTime at;
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'type': type,
-    'payload': payload,
-    'at': at.toUtc().toIso8601String(),
-  };
+  static const attempt = 'attempt';
+  static const call = 'call';
 }
 
 class SyncState {
@@ -31,9 +32,23 @@ class SyncState {
   final bool syncing;
 }
 
+/// A random id (UUID v4) so the server can ignore an attempt sent twice.
+String newClientId([Random? random]) {
+  final r = random ?? Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-'
+      '${h.substring(16, 20)}-${h.substring(20)}';
+}
+
 class SyncNotifier extends Notifier<SyncState> {
   final _memory = <SyncEvent>[];
   int _nextId = 1;
+
+  /// The server takes at most 50 attempts per call.
+  static const batchSize = 50;
 
   @override
   SyncState build() {
@@ -52,57 +67,103 @@ class SyncNotifier extends Notifier<SyncState> {
   Future<void> record(String type, Map<String, dynamic> payload) async {
     final db = ref.read(databaseProvider);
     if (db == null) {
-      _memory.add(SyncEvent(_nextId++, type, payload, DateTime.now()));
+      _memory.add(SyncEvent(_nextId++, type, payload));
     } else {
       await db.addEvent(type, jsonEncode(payload));
     }
     state = SyncState(pending: state.pending + 1, syncing: state.syncing);
   }
 
+  /// A finished lesson or review set.
+  Future<void> recordAttempt({
+    required String kind,
+    int? lessonId,
+    required List<Map<String, dynamic>> answers,
+    DateTime? finishedAt,
+  }) => record(SyncEvent.attempt, {
+    'client_id': newClientId(),
+    'kind': kind,
+    'lesson_id': ?lessonId,
+    'finished_at': (finishedAt ?? DateTime.now()).toUtc().toIso8601String(),
+    'answers': answers,
+  });
+
+  /// An API call to send when online.
+  Future<void> recordCall(
+    String method,
+    String path,
+    Map<String, dynamic> body,
+  ) => record(SyncEvent.call, {'method': method, 'path': path, 'body': body});
+
   Future<List<SyncEvent>> _events() async {
     final db = ref.read(databaseProvider);
     if (db == null) return [..._memory];
     return [
       for (final e in await db.allEvents())
-        SyncEvent(
-          e.id,
-          e.type,
-          jsonDecode(e.payload) as Map<String, dynamic>,
-          e.createdAt,
-        ),
+        SyncEvent(e.id, e.type, jsonDecode(e.payload) as Map<String, dynamic>),
     ];
   }
 
-  /// Sends saved events to the server. Returns true when all were sent.
+  Future<void> _remove(List<int> ids) async {
+    final db = ref.read(databaseProvider);
+    if (db == null) {
+      _memory.removeWhere((e) => ids.contains(e.id));
+    } else {
+      await db.deleteEvents(ids);
+    }
+  }
+
+  Future<int> _count() async {
+    final db = ref.read(databaseProvider);
+    return db == null ? _memory.length : db.countEvents();
+  }
+
+  /// Sends saved events to the server, oldest first, then loads the
+  /// server's copy of the progress. Returns true when nothing is left.
   /// Safe to call often: it does nothing when offline or already syncing.
   Future<bool> sync() async {
     final api = ref.read(apiClientProvider);
     if (api == null || ref.read(authTokenProvider) == null) return false;
     if (state.syncing) return false;
     final events = await _events();
-    if (events.isEmpty) return true;
     state = SyncState(pending: events.length, syncing: true);
+    final progress = ref.read(progressProvider.notifier);
     try {
-      final res = await api.post('/progress/sync', {
-        'events': [for (final e in events) e.toJson()],
-      });
-      final lastId = events.last.id;
-      final db = ref.read(databaseProvider);
-      if (db == null) {
-        _memory.removeWhere((e) => e.id <= lastId);
-      } else {
-        await db.deleteEventsUpTo(lastId);
+      // 1. Finished lessons, in batches.
+      final attempts = events
+          .where((e) => e.type == SyncEvent.attempt)
+          .toList();
+      for (var i = 0; i < attempts.length; i += batchSize) {
+        final batch = attempts.skip(i).take(batchSize).toList();
+        final res = await api.post('/sync', {
+          'attempts': [for (final e in batch) e.payload],
+        });
+        await _remove([for (final e in batch) e.id]);
+        final user = res['user'];
+        if (user is Map<String, dynamic>) progress.applyUser(user);
       }
-      final user = res['user'];
-      if (user is Map<String, dynamic>) {
-        ref.read(progressProvider.notifier).applyServer(user);
+      // 2. Other calls, one by one, in order.
+      for (final e in events.where((e) => e.type == SyncEvent.call)) {
+        try {
+          await api.send(
+            e.payload['method'] as String,
+            e.payload['path'] as String,
+            (e.payload['body'] as Map?)?.cast<String, dynamic>(),
+          );
+        } catch (err) {
+          // The server said no (for example the word was removed):
+          // drop it. No internet: stop and try later.
+          if (!isServerRefusal(err)) rethrow;
+        }
+        await _remove([e.id]);
       }
-      final left = db == null ? _memory.length : await db.countEvents();
+      // 3. The server's copy wins.
+      await progress.loadFromServer();
+      final left = await _count();
       state = SyncState(pending: left);
       return left == 0;
     } catch (_) {
-      // No internet or server error: try again later.
-      state = SyncState(pending: events.length);
+      state = SyncState(pending: await _count());
       return false;
     }
   }

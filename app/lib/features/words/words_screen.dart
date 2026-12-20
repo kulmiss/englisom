@@ -10,6 +10,7 @@ import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
+import '../../data/sync.dart';
 import 'word_tile.dart';
 
 /// Words tab: learned words and starred words, with a filter.
@@ -171,7 +172,11 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
               TextButton.icon(
                 onPressed: () {
                   Navigator.of(sheet).pop();
-                  // Sent to the admin inbox once the API is ready.
+                  // Goes to the admin inbox (sent when online).
+                  ref
+                      .read(syncProvider.notifier)
+                      .recordCall('POST', '/items/${w.id}/report', {});
+                  ref.read(syncProvider.notifier).sync();
                   ScaffoldMessenger.of(
                     context,
                   ).showSnackBar(const SnackBar(content: Text(So.reportSent)));

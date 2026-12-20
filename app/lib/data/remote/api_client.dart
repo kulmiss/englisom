@@ -53,12 +53,51 @@ class ApiClient {
     return _data(r);
   }
 
+  Future<Map<String, dynamic>> put(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final r = await _dio.put<Map<String, dynamic>>(path, data: body);
+    return _data(r);
+  }
+
+  /// Sends a saved call again (used by offline sync).
+  Future<Map<String, dynamic>> send(
+    String method,
+    String path,
+    Map<String, dynamic>? body,
+  ) async {
+    final r = await _dio.request<Map<String, dynamic>>(
+      path,
+      data: body,
+      options: Options(method: method),
+    );
+    return _data(r);
+  }
+
   /// Laravel resources wrap answers in {"data": ...}.
   Map<String, dynamic> _data(Response<Map<String, dynamic>> r) {
     final body = r.data ?? const {};
     final inner = body['data'];
     return inner is Map<String, dynamic> ? inner : body;
   }
+}
+
+/// True when the server answered with an error (4xx), so sending the
+/// same thing again will not help. False for "no internet".
+bool isServerRefusal(Object e) =>
+    e is DioException &&
+    e.response != null &&
+    e.response!.statusCode! >= 400 &&
+    e.response!.statusCode! < 500 &&
+    e.response!.statusCode != 401;
+
+/// The error key the server sent, e.g. "not_enough_points".
+String? serverErrorKey(Object e) {
+  if (e is! DioException) return null;
+  final data = e.response?.data;
+  if (data is Map) return (data['error'] ?? data['message'])?.toString();
+  return null;
 }
 
 /// The signed-in learner's API token (Sanctum). Set by sign-in.

@@ -16,7 +16,7 @@ import '../../data/sync.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static const goals = [10, 20, 30, 50];
+  static const goals = [10, 20, 30, 40];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -170,7 +170,11 @@ class SettingsScreen extends ConsumerWidget {
       confirm: So.deleteSend,
     );
     if (go == true && context.mounted) {
-      // The request goes to the admin inbox once the API is ready.
+      // Goes to the admin inbox, who approves it (sent when online).
+      final sync = ProviderScope.containerOf(context)
+          .read(syncProvider.notifier);
+      sync.recordCall('POST', '/me/deletion-request', {});
+      sync.sync();
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text(So.deleteSent)));
     }

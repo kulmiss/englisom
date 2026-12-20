@@ -111,7 +111,7 @@ class StrengthBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final filled = strength <= 1 ? 1 : (strength <= 3 ? 2 : 3);
+    final filled = strength <= 2 ? 1 : (strength <= 5 ? 2 : 3);
     final color = filled == 1 ? c.red : (filled == 2 ? c.gold : c.success);
     return Semantics(
       label: '$filled / 3',

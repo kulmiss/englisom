@@ -190,6 +190,10 @@ class _PathListState extends State<_PathList> {
       _showSheet(context, title: So.locked, body: So.lockedHint);
       return;
     }
+    if (!lesson.isDownloaded) {
+      _showSheet(context, title: So.notDownloaded, body: So.notDownloadedBody);
+      return;
+    }
     if (lesson.isPremium && !progress.isPlusAt(now)) {
       _showSheet(context, title: So.premiumLesson, body: So.premiumLessonHint);
       return;

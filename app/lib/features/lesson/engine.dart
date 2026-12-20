@@ -131,6 +131,16 @@ List<Exercise> buildExercises(
     final pairs = ([...items]..shuffle(rnd)).take(4).toList();
     out.add(MatchingExercise(pairs));
   }
+
+  // 4. Keep the lesson length the admin set (word cards do not count).
+  final max = lesson.questionCount;
+  if (max != null && max > 0) {
+    var questions = 0;
+    return [
+      for (final e in out)
+        if (e is IntroCard || questions++ < max) e,
+    ];
+  }
   return out;
 }
 

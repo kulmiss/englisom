@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/l10n/so.dart';
 import 'local/database_provider.dart';
 import 'models.dart';
 import 'remote/api_client.dart';
@@ -12,16 +13,16 @@ import 'sync.dart';
 class WordMemory {
   const WordMemory({required this.strength, required this.dueAt});
 
-  /// 0 = weak, 4 = strong.
+  /// 0 = weak, 7 = strong (the server's "box").
   final int strength;
 
   /// When the word should be reviewed again.
   final DateTime dueAt;
 
-  static const maxStrength = 4;
+  static const maxStrength = 7;
 
   /// Days to wait before the next review, by strength.
-  static const _gaps = [0, 1, 3, 7, 14];
+  static const _gaps = [0, 1, 2, 4, 7, 14, 30, 60];
 
   WordMemory answered(bool correct, DateTime now) {
     final s = correct ? (strength + 1).clamp(0, maxStrength) : 0;
@@ -242,11 +243,11 @@ final sampleProgress = UserProgress(
   learnedWords: const {1, 2, 3, 4, 5, 6, 7, 8, 9, 10},
   starredWords: const {3, 8},
   memory: {
-    1: WordMemory(strength: 3, dueAt: DateTime(2026, 1, 1)),
+    1: WordMemory(strength: 6, dueAt: DateTime(2026, 1, 1)),
     2: WordMemory(strength: 1, dueAt: DateTime(2026, 1, 1)),
-    3: WordMemory(strength: 2, dueAt: DateTime(2026, 1, 1)),
-    4: WordMemory(strength: 4, dueAt: DateTime(2099, 1, 1)),
-    5: WordMemory(strength: 4, dueAt: DateTime(2099, 1, 1)),
+    3: WordMemory(strength: 4, dueAt: DateTime(2026, 1, 1)),
+    4: WordMemory(strength: 7, dueAt: DateTime(2099, 1, 1)),
+    5: WordMemory(strength: 7, dueAt: DateTime(2099, 1, 1)),
   },
 );
 
@@ -277,8 +278,86 @@ class ProgressNotifier extends Notifier<UserProgress> {
   void applyServer(Map<String, dynamic> user) =>
       state = UserProgress.fromJson(user);
 
-  void _event(String type, Map<String, dynamic> payload) =>
-      ref.read(syncProvider.notifier).record(type, payload);
+  void _call(String method, String path, Map<String, dynamic> body) =>
+      ref.read(syncProvider.notifier).recordCall(method, path, body);
+
+  /// Updates the stats from the server's "user" object.
+  void applyUser(Map<String, dynamic> u) {
+    DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+    final avatar = u['avatar'];
+    state = UserProgress(
+      name: (u['name'] as String?) ?? state.name,
+      avatar: avatar is num
+          ? avatar.toInt()
+          : int.tryParse('${avatar ?? ''}') ?? state.avatar,
+      joinedAt: date(u['created_at']) ?? state.joinedAt,
+      points: (u['points'] as num?)?.toInt() ?? state.points,
+      streak: (u['streak_days'] as num?)?.toInt() ?? state.streak,
+      hearts: (u['hearts'] as num?)?.toInt() ?? state.hearts,
+      maxHearts: (u['hearts_max'] as num?)?.toInt() ?? state.maxHearts,
+      nextHeartAt: date(u['next_heart_at']),
+      dailyGoal: (u['daily_goal'] as num?)?.toInt() ?? state.dailyGoal,
+      streakFreezes:
+          (u['streak_freezes'] as num?)?.toInt() ?? state.streakFreezes,
+      plusUntil: u['has_plus'] == false ? null : date(u['plus_expires_at']),
+      todayPoints: state.todayPoints,
+      weekPoints: state.weekPoints,
+      completed: state.completed,
+      learnedWords: state.learnedWords,
+      starredWords: state.starredWords,
+      memory: state.memory,
+    );
+  }
+
+  /// Updates lessons and words from GET /progress.
+  void applyProgress(Map<String, dynamic> p) {
+    final completed = <int, double>{};
+    for (final l in (p['lessons'] as List? ?? const [])) {
+      final m = l as Map<String, dynamic>;
+      if (m['status'] != 'completed') continue;
+      completed[(m['lesson_id'] as num).toInt()] =
+          ((m['best_score'] as num?) ?? 0) / 100;
+    }
+    final memory = <int, WordMemory>{};
+    final starred = <int>{};
+    for (final w in (p['words'] as List? ?? const [])) {
+      final m = w as Map<String, dynamic>;
+      final id = (m['item_id'] as num).toInt();
+      memory[id] = WordMemory(
+        strength: ((m['box'] as num?) ?? 0).toInt(),
+        dueAt: DateTime.tryParse('${m['due_at']}') ?? DateTime.now(),
+      );
+      if (m['is_favorite'] == true) starred.add(id);
+    }
+    state = state.copyWith(
+      completed: completed,
+      memory: memory,
+      learnedWords: memory.keys.toSet(),
+      starredWords: starred,
+    );
+  }
+
+  /// Updates this week's points from GET /stats/weekly.
+  void applyWeekly(Map<String, dynamic> w) {
+    final days = [
+      for (final d in (w['days'] as List? ?? const []))
+        ((d as Map)['points'] as num? ?? 0).toInt(),
+    ];
+    if (days.isEmpty) return;
+    state = state.copyWith(weekPoints: days, todayPoints: days.last);
+  }
+
+  /// Loads the learner's stats, progress and week from the server.
+  Future<void> loadFromServer() async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    applyUser(await api.get('/me').then((r) => _user(r)));
+    applyProgress(await api.get('/progress'));
+    applyWeekly(await api.get('/stats/weekly'));
+  }
+
+  Map<String, dynamic> _user(Map<String, dynamic> r) =>
+      (r['user'] as Map<String, dynamic>?) ?? r;
 
   bool get _plus => state.isPlusAt(DateTime.now());
 
@@ -315,29 +394,54 @@ class ProgressNotifier extends Notifier<UserProgress> {
     );
   }
 
-  /// Fills all hearts with points. Returns false if there are not enough.
-  bool buyHeartRefill() {
+  /// Fills all hearts with points. Returns an error message, or null.
+  Future<String?> buyHeartRefill() async {
+    if (state.hearts >= state.maxHearts) return So.heartsFull;
     final price = ref.read(settingsProvider).heartRefillPrice;
-    if (state.points < price || state.hearts >= state.maxHearts) return false;
+    if (state.points < price) return So.notEnoughPoints;
+    final remote = await _buy('hearts_refill');
+    if (remote != _local) return remote;
     state = state.copyWith(
       points: state.points - price,
       hearts: state.maxHearts,
       nextHeartAt: () => null,
     );
-    _event('shop_buy', {'item': 'heart_refill'});
-    return true;
+    return null;
   }
 
-  /// Buys a streak freeze with points.
-  bool buyStreakFreeze() {
+  /// Buys a streak freeze with points. Returns an error message, or null.
+  Future<String?> buyStreakFreeze() async {
     final price = ref.read(settingsProvider).streakFreezePrice;
-    if (state.points < price) return false;
+    if (state.points < price) return So.notEnoughPoints;
+    final remote = await _buy('streak_freeze');
+    if (remote != _local) return remote;
     state = state.copyWith(
       points: state.points - price,
       streakFreezes: state.streakFreezes + 1,
     );
-    _event('shop_buy', {'item': 'streak_freeze'});
-    return true;
+    return null;
+  }
+
+  static const _local = '_local';
+
+  /// Buys on the server (it checks the points). Returns null on success,
+  /// a message on failure, or [_local] when there is no server.
+  Future<String?> _buy(String key) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return _local;
+    try {
+      final r = await api.post('/shop/$key/buy');
+      applyUser(_user(r));
+      return null;
+    } catch (e) {
+      return switch (serverErrorKey(e)) {
+        'not_enough_points' => So.notEnoughPoints,
+        'hearts_full' => So.heartsFull,
+        'max_freezes' => So.maxFreezes,
+        _ when isServerRefusal(e) => So.errorTitle,
+        _ => So.needInternet,
+      };
+    }
   }
 
   /// Updates how well a word is known after an answer.
@@ -360,12 +464,13 @@ class ProgressNotifier extends Notifier<UserProgress> {
     List<Map<String, dynamic>> answers = const [],
     int seconds = 0,
   }) {
-    _event('lesson_finished', {
-      'lesson_id': lessonId,
-      'answers': answers,
-      'seconds': seconds,
-      'points_shown': points,
-    });
+    ref
+        .read(syncProvider.notifier)
+        .recordAttempt(
+          kind: lessonId < 0 ? 'review' : 'lesson',
+          lessonId: lessonId < 0 ? null : lessonId,
+          answers: answers,
+        );
     final wasReached = state.dailyGoalReached;
     final retry = state.completed.containsKey(lessonId) || lessonId < 0;
     final best = state.completed[lessonId] ?? 0;
@@ -392,24 +497,24 @@ class ProgressNotifier extends Notifier<UserProgress> {
     final starred = !s.contains(wordId);
     starred ? s.add(wordId) : s.remove(wordId);
     state = state.copyWith(starredWords: s);
-    _event('star', {'item_id': wordId, 'starred': starred});
+    _call('PUT', '/items/$wordId/favorite', {'favorite': starred});
   }
 
   void setDailyGoal(int points) {
     state = state.copyWith(dailyGoal: points);
-    _event('profile', {'daily_goal': points});
+    _call('PATCH', '/me', {'daily_goal': points});
   }
 
   void setAvatar(int avatar) {
     state = state.copyWith(avatar: avatar);
-    _event('profile', {'avatar': avatar});
+    _call('PATCH', '/me', {'avatar': avatar});
   }
 
   void setName(String name) {
     final n = name.trim();
     if (n.isEmpty) return;
     state = state.copyWith(name: n);
-    _event('profile', {'name': n});
+    _call('PATCH', '/me', {'name': n});
   }
 }
 

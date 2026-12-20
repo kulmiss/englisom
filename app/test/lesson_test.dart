@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:englisom/data/content_repository.dart';
 import 'package:englisom/data/mock/mock_content.dart';
+import 'package:englisom/data/models.dart';
 import 'package:englisom/data/progress.dart';
 import 'package:englisom/features/lesson/engine.dart';
 import 'package:englisom/features/lesson/lesson_controller.dart';
@@ -20,6 +21,19 @@ void main() {
       expect(ex.whereType<TypingExercise>(), isNotEmpty);
       expect(ex.whereType<ListeningExercise>(), isNotEmpty);
       expect(ex.whereType<MatchingExercise>().length, 1);
+    });
+
+    test('keeps the lesson length the admin set', () {
+      final short = Lesson(
+        id: lesson.id,
+        unitId: lesson.unitId,
+        title: lesson.title,
+        items: lesson.items,
+        questionCount: 4,
+      );
+      final ex = buildExercises(short, random: Random(1));
+      expect(ex.where((e) => e is! IntroCard).length, 4);
+      expect(ex.whereType<IntroCard>().length, lesson.items.length);
     });
 
     test('a lesson done before has no word cards', () {
@@ -122,13 +136,13 @@ void main() {
       expect(c.read(progressProvider).nextHeartAt, isNull);
     });
 
-    test('buying a refill costs points', () {
+    test('buying a refill costs points', () async {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final n = c.read(progressProvider.notifier);
       n.loseHeart();
       final pts = c.read(progressProvider).points;
-      expect(n.buyHeartRefill(), isTrue);
+      expect(await n.buyHeartRefill(), isNull);
       expect(c.read(progressProvider).hearts, 5);
       expect(c.read(progressProvider).points, lessThan(pts));
     });
