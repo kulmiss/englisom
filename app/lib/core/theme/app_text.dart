@@ -7,16 +7,19 @@ class AppText {
 
   static const family = 'Nunito';
 
-  static TextStyle _s(double size, double height, int weight,
-          {double spacing = -0.2}) =>
-      TextStyle(
-        fontFamily: family,
-        fontSize: size,
-        height: height / size,
-        fontWeight: FontWeight.values[(weight ~/ 100) - 1],
-        fontVariations: [FontVariation('wght', weight.toDouble())],
-        letterSpacing: spacing,
-      );
+  static TextStyle _s(
+    double size,
+    double height,
+    int weight, {
+    double spacing = -0.2,
+  }) => TextStyle(
+    fontFamily: family,
+    fontSize: size,
+    height: height / size,
+    fontWeight: FontWeight.values[(weight ~/ 100) - 1],
+    fontVariations: [FontVariation('wght', weight.toDouble())],
+    letterSpacing: spacing,
+  );
 
   static final display = _s(30, 34, 800, spacing: -0.5);
   static final title = _s(24, 30, 800, spacing: -0.5);

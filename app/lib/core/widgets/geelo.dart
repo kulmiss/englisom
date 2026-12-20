@@ -52,7 +52,9 @@ class _GeeloPainter extends CustomPainter {
     // Legs
     p.color = _dark;
     final legs = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(24, 66, 8, 25), const Radius.circular(3));
+      const Rect.fromLTWH(24, 66, 8, 25),
+      const Radius.circular(3),
+    );
     canvas.drawRRect(legs, p);
     canvas.drawRRect(legs.shift(const Offset(30, 0)), p);
 
@@ -95,8 +97,13 @@ class _GeeloPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round;
-      canvas.drawArc(const Rect.fromLTWH(70, 18, 8, 7), math.pi, math.pi,
-          false, eyeLine);
+      canvas.drawArc(
+        const Rect.fromLTWH(70, 18, 8, 7),
+        math.pi,
+        math.pi,
+        false,
+        eyeLine,
+      );
     } else {
       p.color = _eye;
       canvas.drawCircle(const Offset(74, 22), 3.2, p);
@@ -124,8 +131,13 @@ class _GeeloPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     switch (mood) {
       case GeeloMood.happy:
-        canvas.drawArc(const Rect.fromLTWH(80, 28, 10, 6), 0.2, 2.6, false,
-            mouth);
+        canvas.drawArc(
+          const Rect.fromLTWH(80, 28, 10, 6),
+          0.2,
+          2.6,
+          false,
+          mouth,
+        );
       case GeeloMood.cheer:
         p.color = _eye;
         final open = Path()
@@ -134,14 +146,21 @@ class _GeeloPainter extends CustomPainter {
           ..close();
         canvas.drawPath(open, p);
       case GeeloMood.sad:
-        canvas.drawArc(const Rect.fromLTWH(81, 32, 9, 5), math.pi + 0.3,
-            math.pi - 0.6, false, mouth);
+        canvas.drawArc(
+          const Rect.fromLTWH(81, 32, 9, 5),
+          math.pi + 0.3,
+          math.pi - 0.6,
+          false,
+          mouth,
+        );
     }
 
     // Scarf with star
     p.color = _scarf;
     final scarf = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(62, 41, 17, 6), const Radius.circular(3));
+      const Rect.fromLTWH(62, 41, 17, 6),
+      const Radius.circular(3),
+    );
     canvas.save();
     canvas.translate(70, 44);
     canvas.rotate(-0.2);

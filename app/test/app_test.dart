@@ -31,18 +31,23 @@ void main() {
     expect(find.text(So.tabShop), findsWidgets);
   });
 
-  testWidgets('tactile button calls onPressed and is disabled when null',
-      (tester) async {
+  testWidgets('tactile button calls onPressed and is disabled when null', (
+    tester,
+  ) async {
     var taps = 0;
-    await tester.pumpWidget(MaterialApp(
-      theme: ThemeData(extensions: const [AppColors.light]),
-      home: Scaffold(
-        body: Column(children: [
-          TactileButton(label: 'Hubi', onPressed: () => taps++),
-          const TactileButton(label: 'Off', onPressed: null),
-        ]),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: const [AppColors.light]),
+        home: Scaffold(
+          body: Column(
+            children: [
+              TactileButton(label: 'Hubi', onPressed: () => taps++),
+              const TactileButton(label: 'Off', onPressed: null),
+            ],
+          ),
+        ),
       ),
-    ));
+    );
     await tester.tap(find.text('HUBI'));
     await tester.tap(find.text('OFF'));
     expect(taps, 1);

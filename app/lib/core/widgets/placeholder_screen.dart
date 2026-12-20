@@ -16,13 +16,16 @@ class PlaceholderScreen extends StatelessWidget {
     final c = context.colors;
     return SafeArea(
       child: Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Geelo(size: 140),
-          const SizedBox(height: 16),
-          Text(title, style: AppText.title.copyWith(color: c.ink)),
-          const SizedBox(height: 4),
-          Text(So.comingSoon, style: AppText.body.copyWith(color: c.muted)),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Geelo(size: 140),
+            const SizedBox(height: 16),
+            Text(title, style: AppText.title.copyWith(color: c.ink)),
+            const SizedBox(height: 4),
+            Text(So.comingSoon, style: AppText.body.copyWith(color: c.muted)),
+          ],
+        ),
       ),
     );
   }

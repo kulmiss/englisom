@@ -33,18 +33,22 @@ class AppShell extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-            child: Row(children: [
-              for (var i = 0; i < _tabs.length; i++)
-                Expanded(
-                  child: _TabItem(
-                    icon: _tabs[i].$1,
-                    label: _tabs[i].$2,
-                    selected: shell.currentIndex == i,
-                    onTap: () => shell.goBranch(i,
-                        initialLocation: i == shell.currentIndex),
+            child: Row(
+              children: [
+                for (var i = 0; i < _tabs.length; i++)
+                  Expanded(
+                    child: _TabItem(
+                      icon: _tabs[i].$1,
+                      label: _tabs[i].$2,
+                      selected: shell.currentIndex == i,
+                      onTap: () => shell.goBranch(
+                        i,
+                        initialLocation: i == shell.currentIndex,
+                      ),
+                    ),
                   ),
-                ),
-            ]),
+              ],
+            ),
           ),
         ),
       ),
@@ -86,15 +90,20 @@ class _TabItem extends StatelessWidget {
             color: selected ? c.primarySoft : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-                color: selected ? c.primary : Colors.transparent, width: 2),
-          ),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: color, size: 26),
-            const SizedBox(height: 2),
-            FittedBox(
-              child: Text(label, style: AppText.label.copyWith(color: color)),
+              color: selected ? c.primary : Colors.transparent,
+              width: 2,
             ),
-          ]),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 26),
+              const SizedBox(height: 2),
+              FittedBox(
+                child: Text(label, style: AppText.label.copyWith(color: color)),
+              ),
+            ],
+          ),
         ),
       ),
     );

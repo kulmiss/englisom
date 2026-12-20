@@ -32,8 +32,9 @@ class _TactileButtonState extends State<TactileButton> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final enabled = widget.onPressed != null;
-    final (Color face, Color edge, Color text, Color? line) = switch (
-        enabled ? widget.style : null) {
+    final (Color face, Color edge, Color text, Color? line) = switch (enabled
+        ? widget.style
+        : null) {
       null => (c.track, c.border, c.muted, null),
       TactileStyle.primary => (c.primary, c.primaryDeep, c.onPrimary, null),
       TactileStyle.success => (c.success, c.successDeep, c.onPrimary, null),
@@ -56,40 +57,47 @@ class _TactileButtonState extends State<TactileButton> {
         onTap: widget.onPressed,
         child: SizedBox(
           height: 56 + edgeH,
-          child: Stack(children: [
-            Positioned.fill(
-              top: edgeH,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: edge,
-                  borderRadius: BorderRadius.circular(18),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                top: edgeH,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: edge,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                 ),
               ),
-            ),
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 60),
-              left: 0,
-              right: 0,
-              top: pressed ? edgeH : 0,
-              height: 56,
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: face,
-                  borderRadius: BorderRadius.circular(18),
-                  border: line == null ? null : Border.all(color: line),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 60),
+                left: 0,
+                right: 0,
+                top: pressed ? edgeH : 0,
+                height: 56,
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: face,
+                    borderRadius: BorderRadius.circular(18),
+                    border: line == null ? null : Border.all(color: line),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Icon(widget.icon, color: text, size: 20),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        widget.label.toUpperCase(),
+                        style: AppText.button.copyWith(color: text),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (widget.icon != null) ...[
-                    Icon(widget.icon, color: text, size: 20),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(widget.label.toUpperCase(),
-                      style: AppText.button.copyWith(color: text)),
-                ]),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
