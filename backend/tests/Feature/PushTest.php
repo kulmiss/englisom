@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Announcement;
+use App\Models\PlusGrant;
+use App\Models\User;
+use App\Services\PushService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class PushTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // A throwaway key, only for this test.
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($key, $privateKey);
+        $path = tempnam(sys_get_temp_dir(), 'fcm');
+        file_put_contents($path, json_encode(['project_id' => 'englisom-test', 'client_email' => 'push@test', 'private_key' => $privateKey]));
+        config(['services.firebase.credentials' => $path]);
+
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'token']),
+            'fcm.googleapis.com/*' => Http::response(['name' => 'ok']),
+        ]);
+
+        $this->travelTo(now()->setTimezone('Africa/Mogadishu')->setTime(12, 0)->utc());
+    }
+
+    private function learner(): User
+    {
+        $user = User::factory()->create();
+        $user->devices()->create(['fcm_token' => 'phone-'.$user->id]);
+
+        return $user->fresh();
+    }
+
+    public function test_at_most_two_pushes_a_day(): void
+    {
+        $user = $this->learner();
+        $push = app(PushService::class);
+
+        $this->assertTrue($push->sendToUser($user, 'A', 'a'));
+        $this->assertTrue($push->sendToUser($user, 'B', 'b'));
+        $this->assertFalse($push->sendToUser($user, 'C', 'c'));
+
+        Http::assertSentCount(3); // 1 token + 2 pushes
+    }
+
+    public function test_no_pushes_at_night(): void
+    {
+        $user = $this->learner();
+        $this->travelTo(now()->setTimezone('Africa/Mogadishu')->setTime(23, 30)->utc());
+
+        $this->assertFalse(app(PushService::class)->sendToUser($user, 'A', 'a'));
+        Http::assertNothingSent();
+    }
+
+    public function test_announcements_are_sent_once(): void
+    {
+        $this->learner();
+        $this->learner();
+        Announcement::create(['title_so' => 'Ciid wanaagsan', 'body_so' => 'Dhibco labanlaab!']);
+
+        $this->artisan('englisom:send-announcements')->assertSuccessful();
+        $this->artisan('englisom:send-announcements')->assertSuccessful();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'englisom-test/messages:send') && $request['message']['notification']['title'] === 'Ciid wanaagsan');
+        $this->assertSame(2, collect(Http::recorded())->filter(fn ($r) => str_contains($r[0]->url(), 'messages:send'))->count());
+    }
+
+    public function test_plus_reminder_three_days_before_the_end(): void
+    {
+        $soon = $this->learner();
+        $later = $this->learner();
+        PlusGrant::create(['user_id' => $soon->id, 'plan' => 'monthly', 'starts_at' => now()->subMonth(), 'expires_at' => now()->addDays(2)]);
+        PlusGrant::create(['user_id' => $later->id, 'plan' => 'monthly', 'starts_at' => now(), 'expires_at' => now()->addDays(20)]);
+
+        $this->artisan('englisom:plus-reminders')->assertSuccessful();
+
+        $this->assertTrue(PlusGrant::where('user_id', $soon->id)->first()->expiry_reminder_sent);
+        $this->assertFalse(PlusGrant::where('user_id', $later->id)->first()->expiry_reminder_sent);
+    }
+
+    public function test_without_firebase_credentials_nothing_is_sent(): void
+    {
+        config(['services.firebase.credentials' => null]);
+
+        $this->assertFalse(app(PushService::class)->sendToUser($this->learner(), 'A', 'a'));
+        Http::assertNothingSent();
+    }
+}

@@ -12,3 +12,12 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Push announcements written in the admin panel.
+Schedule::command('englisom:send-announcements')->everyMinute()->withoutOverlapping();
+
+// Remind learners 3 days before Plus ends (late morning, Somalia time).
+Schedule::command('englisom:plus-reminders')->dailyAt('10:00')->timezone('Africa/Mogadishu');
+
+// Weekly progress summary, Friday afternoon.
+Schedule::command('englisom:weekly-summary')->weeklyOn(5, '16:00')->timezone('Africa/Mogadishu');
