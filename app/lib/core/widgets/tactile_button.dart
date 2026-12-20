@@ -1,0 +1,97 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/app_text.dart';
+
+enum TactileStyle { primary, success, red, gold, secondary }
+
+/// The main button: full width, 56 high, radius 18, with a 4 px "deep" edge.
+/// When pressed it moves down 4 px and the edge disappears.
+class TactileButton extends StatefulWidget {
+  const TactileButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.style = TactileStyle.primary,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final TactileStyle style;
+  final IconData? icon;
+
+  @override
+  State<TactileButton> createState() => _TactileButtonState();
+}
+
+class _TactileButtonState extends State<TactileButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final enabled = widget.onPressed != null;
+    final (Color face, Color edge, Color text, Color? line) = switch (
+        enabled ? widget.style : null) {
+      null => (c.track, c.border, c.muted, null),
+      TactileStyle.primary => (c.primary, c.primaryDeep, c.onPrimary, null),
+      TactileStyle.success => (c.success, c.successDeep, c.onPrimary, null),
+      TactileStyle.red => (c.red, c.redDeep, c.onPrimary, null),
+      TactileStyle.gold => (c.gold, c.goldDeep, c.onGold, null),
+      TactileStyle.secondary => (c.surface, c.border, c.ink, c.border),
+    };
+    const edgeH = 4.0;
+    final pressed = _down && enabled;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onPressed,
+        child: SizedBox(
+          height: 56 + edgeH,
+          child: Stack(children: [
+            Positioned.fill(
+              top: edgeH,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: edge,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 60),
+              left: 0,
+              right: 0,
+              top: pressed ? edgeH : 0,
+              height: 56,
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: face,
+                  borderRadius: BorderRadius.circular(18),
+                  border: line == null ? null : Border.all(color: line),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (widget.icon != null) ...[
+                    Icon(widget.icon, color: text, size: 20),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(widget.label.toUpperCase(),
+                      style: AppText.button.copyWith(color: text)),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}

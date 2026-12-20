@@ -1,0 +1,30 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/home/home_screen.dart';
+import '../features/profile/profile_screen.dart';
+import '../features/review/review_screen.dart';
+import '../features/shell/app_shell.dart';
+import '../features/shop/shop_screen.dart';
+import '../features/words/words_screen.dart';
+
+/// All app routes. Each tab keeps its own page stack.
+GoRouter buildRouter() => GoRouter(
+      initialLocation: '/home',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, shell) => AppShell(shell: shell),
+          branches: [
+            _tab('/home', const HomeScreen()),
+            _tab('/review', const ReviewScreen()),
+            _tab('/words', const WordsScreen()),
+            _tab('/shop', const ShopScreen()),
+            _tab('/profile', const ProfileScreen()),
+          ],
+        ),
+      ],
+    );
+
+StatefulShellBranch _tab(String path, Widget screen) => StatefulShellBranch(
+      routes: [GoRoute(path: path, builder: (_, _) => screen)],
+    );
