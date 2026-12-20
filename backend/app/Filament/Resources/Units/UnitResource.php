@@ -45,11 +45,11 @@ class UnitResource extends Resource
 
     /** The reasons a learner can pick in onboarding. */
     public const LEARNING_REASONS = [
-        'daily_life' => 'Daily life',
         'work' => 'Work',
         'study' => 'Study',
         'travel' => 'Travel',
         'family' => 'Family and friends',
+        'fun' => 'Fun',
     ];
 
     public static function form(Schema $schema): Schema
