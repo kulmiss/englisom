@@ -16,7 +16,11 @@ Last updated: 2026-12-20
 ## Content
 
 - Structure: **Level > Unit (topic) > Lesson > Items** (words and phrases).
-- Vocabulary and phrases first. About **300 words** for v1.
+- Vocabulary and phrases first. About **300 words** for v1: about **10 A1 units** of about 30 words each.
+- A **unit 0** teaches the English alphabet.
+- Topics: daily basics first, then practical topics.
+- Each unit has a short **grammar tip card** in Somali.
+- No "new content" badge.
 - Each item has: English, Somali, audio, an image (nouns only), one example sentence, and pronunciation help written in Somali letters.
 - The Somali translation fades out as the level goes up.
 - Content is drafted by AI (Claude, as CSV files), reviewed by the admin, and goes from **draft to publish**.
@@ -31,15 +35,20 @@ Last updated: 2026-12-20
 
 - Audio: free open-source TTS (**Kokoro or Piper**), generated on the person's PC as files and uploaded. Real recordings later.
 - Slow audio button.
+- Audio format: **Opus (OGG)**.
 - Images for nouns only. Resized automatically and saved as **WebP**.
 - Media files are stored on the shared hosting.
 
 ## Quizzes and learning
 
-- Quiz types: multiple choice, matching, typing, and listening.
+- Quiz types: multiple choice, matching, typing, listening, and **sentence building**.
+- Quizzes go both directions (English to Somali and Somali to English).
+- Typing quizzes forgive small typos.
+- The admin sets the pass mark for unit tests.
 - After an answer, show the correct answer and a **Somali explanation**.
 - Wrong questions repeat at the end of the lesson.
-- Spaced repetition: yes.
+- Spaced repetition: yes. Review comes as a daily review set and as old words mixed into new lessons.
+- Review earns fewer points than new lessons.
 - The admin sets the lesson length.
 - Favorite words: yes.
 - Later: pronunciation practice, word search, certificates.
@@ -75,6 +84,7 @@ Last updated: 2026-12-20
 - Sound effects, with a mute option.
 - Haptics (vibration) on answers, with an off switch.
 - Default text size only (no text size setting).
+- No data saver mode.
 - Push notifications through **Firebase**, including announcements sent from the admin.
 - Firebase **Crashlytics and Analytics**.
 - Force update: the admin sets a minimum app version.
@@ -99,6 +109,7 @@ Last updated: 2026-12-20
 - Monthly and yearly plans, with no free trial.
 - The admin decides what Plus includes and sets all prices.
 - Payments are made manually (EVC Plus or Zaad), and the admin grants Plus with an expiry date. Online payment can be added later.
+- No promo codes. Referral rewards later.
 - A push reminder is sent 3 days before Plus expires.
 
 ## Admin panel (Filament)
@@ -127,6 +138,14 @@ Last updated: 2026-12-20
 - Deploy with **git on the server** (needs SSH access on the hosting).
 - A **staging server** for testing before going live.
 - No automatic error alerts (Crashlytics covers the app).
+
+## Launch and marketing
+
+- v1 launches when **all of A1** is complete.
+- Launch focus: **Somalia**.
+- Marketing: **TikTok only**.
+- A one-page landing website with the Play Store link, the privacy policy page, and the account deletion page.
+- The Play Store listing is in Somali and English.
 
 ## Legal and publishing
 
