@@ -4,11 +4,16 @@ import 'package:englisom/core/theme/app_colors.dart';
 import 'package:englisom/core/widgets/tactile_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('app opens on Home and shows 5 Somali tabs', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: EngliSomApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
+    );
     await tester.pumpAndSettle();
 
     for (final t in [
@@ -23,7 +28,9 @@ void main() {
   });
 
   testWidgets('tapping a tab switches the screen', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: EngliSomApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel(So.tabShop));

@@ -11,6 +11,8 @@ class AppPrefs {
     this.autoplayAudio = true,
     this.reminder = const TimeOfDay(hour: 20, minute: 0),
     this.wifiOnlyDownloads = false,
+    this.onboarded = false,
+    this.learningReason,
   });
 
   final ThemeMode themeMode;
@@ -20,6 +22,12 @@ class AppPrefs {
   final TimeOfDay reminder;
   final bool wifiOnlyDownloads;
 
+  /// The learner finished the welcome steps.
+  final bool onboarded;
+
+  /// Why they learn: work, study, travel, family or fun.
+  final String? learningReason;
+
   AppPrefs copyWith({
     ThemeMode? themeMode,
     bool? sounds,
@@ -27,6 +35,8 @@ class AppPrefs {
     bool? autoplayAudio,
     TimeOfDay? reminder,
     bool? wifiOnlyDownloads,
+    bool? onboarded,
+    String? learningReason,
   }) => AppPrefs(
     themeMode: themeMode ?? this.themeMode,
     sounds: sounds ?? this.sounds,
@@ -34,6 +44,8 @@ class AppPrefs {
     autoplayAudio: autoplayAudio ?? this.autoplayAudio,
     reminder: reminder ?? this.reminder,
     wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
+    onboarded: onboarded ?? this.onboarded,
+    learningReason: learningReason ?? this.learningReason,
   );
 }
 
@@ -57,6 +69,8 @@ class AppPrefsNotifier extends Notifier<AppPrefs> {
         minute: sp.getInt('reminderMinute') ?? 0,
       ),
       wifiOnlyDownloads: sp.getBool('wifiOnly') ?? false,
+      onboarded: sp.getBool('onboarded') ?? false,
+      learningReason: sp.getString('learningReason'),
     );
   }
 
@@ -84,6 +98,16 @@ class AppPrefsNotifier extends Notifier<AppPrefs> {
     state = state.copyWith(reminder: t);
     _sp?.setInt('reminderHour', t.hour);
     _sp?.setInt('reminderMinute', t.minute);
+  }
+
+  void setOnboarded(bool v) {
+    state = state.copyWith(onboarded: v);
+    _sp?.setBool('onboarded', v);
+  }
+
+  void setLearningReason(String v) {
+    state = state.copyWith(learningReason: v);
+    _sp?.setString('learningReason', v);
   }
 
   void setWifiOnly(bool v) {

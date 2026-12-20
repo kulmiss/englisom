@@ -8,6 +8,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/app_prefs.dart';
+import '../../data/auth.dart';
 import '../../data/progress.dart';
 import '../../data/settings.dart';
 import '../../data/sync.dart';
@@ -158,8 +159,8 @@ class SettingsScreen extends ConsumerWidget {
       );
       if (go != true) return;
     }
-    // Sign-in is added in a later step; then this signs out for real.
-    if (context.mounted) context.go('/home');
+    await ref.read(authProvider).signOut();
+    if (context.mounted) context.go('/sign-in');
   }
 
   Future<void> _deleteAccount(BuildContext context) async {

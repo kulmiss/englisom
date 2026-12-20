@@ -23,12 +23,16 @@ class LessonScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final level = ref.watch(levelProvider);
+    final level = lessonId == trialLessonId
+        ? ref.watch(trialLessonProvider).whenData((_) => null)
+        : ref.watch(levelProvider);
     return Scaffold(
       body: SafeArea(
         child: level.when(
           data: (l) =>
-              lessonId != reviewLessonId && findLesson(l, lessonId) == null
+              l != null &&
+                  lessonId != reviewLessonId &&
+                  findLesson(l, lessonId) == null
               ? Center(
                   child: GeeloMessage(
                     title: So.errorTitle,
@@ -44,7 +48,9 @@ class LessonScreen extends ConsumerWidget {
               title: So.errorTitle,
               message: So.errorBody,
               actionLabel: So.tryAgain,
-              onAction: () => ref.invalidate(levelProvider),
+              onAction: () => lessonId == trialLessonId
+                  ? ref.invalidate(trialLessonProvider)
+                  : ref.invalidate(levelProvider),
             ),
           ),
         ),
@@ -151,7 +157,8 @@ class _PlayerState extends ConsumerState<_Player> {
     }
     final ex = run.current;
     final revealed = run.result != AnswerResult.none;
-    final unitTitle = run.lesson.id == reviewLessonId
+    final unitTitle =
+        widget.lessonId == reviewLessonId || widget.lessonId == trialLessonId
         ? run.lesson.title
         : ref
               .read(levelProvider)

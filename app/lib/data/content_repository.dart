@@ -151,3 +151,14 @@ final contentRepositoryProvider = Provider<ContentRepository>((ref) {
 final FutureProvider<Level> levelProvider = FutureProvider<Level>(
   (ref) => ref.watch(contentRepositoryProvider).getLevel('A1'),
 );
+
+/// The 1 lesson a learner can try before signing in (GET /trial-lesson).
+final trialLessonProvider = FutureProvider<Lesson>((ref) async {
+  final api = ref.watch(apiClientProvider);
+  if (api == null) return mockLevel.units.first.lessons.first;
+  final res = await api.get('/trial-lesson');
+  return Lesson.fromJson(
+    res['lesson'] as Map<String, dynamic>,
+    unitId: (res['unit_id'] as num).toInt(),
+  );
+});

@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/home/home_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
+import '../features/onboarding/sign_in_screen.dart';
+import '../features/onboarding/splash_screen.dart';
+import '../features/onboarding/welcome_screen.dart';
 import '../features/lesson/end_screens.dart';
 import '../features/lesson/lesson_controller.dart';
 import '../features/lesson/lesson_screen.dart';
@@ -13,9 +17,13 @@ import '../features/shop/shop_screen.dart';
 import '../features/words/words_screen.dart';
 
 /// All app routes. Each tab keeps its own page stack.
-GoRouter buildRouter() => GoRouter(
-  initialLocation: '/home',
+GoRouter buildRouter({String initialLocation = '/splash'}) => GoRouter(
+  initialLocation: initialLocation,
   routes: [
+    GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+    GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+    GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+    GoRoute(path: '/sign-in', builder: (_, _) => const SignInScreen()),
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell),
       branches: [

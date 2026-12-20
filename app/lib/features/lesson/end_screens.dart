@@ -8,6 +8,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/tactile_button.dart';
+import '../../data/auth.dart';
 import '../../data/progress.dart';
 import '../../data/settings.dart';
 import 'lesson_controller.dart';
@@ -103,9 +104,16 @@ class LessonDoneScreen extends ConsumerWidget {
               const SizedBox(height: 20),
               TactileButton(
                 label: So.continueBtn,
-                onPressed: () => s.dailyGoalReached
-                    ? context.pushReplacement('/daily-goal')
-                    : context.go('/home'),
+                onPressed: () {
+                  // A guest who tried the first lesson signs in next.
+                  final auth = ref.read(authProvider);
+                  if (auth.hasServer && !auth.signedIn) {
+                    return context.go('/sign-in');
+                  }
+                  s.dailyGoalReached
+                      ? context.pushReplacement('/daily-goal')
+                      : context.go('/home');
+                },
               ),
             ],
           ),

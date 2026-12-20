@@ -6,8 +6,10 @@ import 'package:englisom/features/lesson/lesson_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers.dart';
+
 Future<ProviderContainer> _open(WidgetTester tester, String tab) async {
-  final container = ProviderContainer();
+  final container = homeContainer();
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const EngliSomApp()),

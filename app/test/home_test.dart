@@ -6,6 +6,8 @@ import 'package:englisom/data/progress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers.dart';
+
 void main() {
   group('lessonStates', () {
     test('first lesson is current for a new learner', () {
@@ -34,7 +36,9 @@ void main() {
   });
 
   testWidgets('home shows stats, units and the BILOW bubble', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: EngliSomApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('380'), findsOneWidget);
@@ -43,7 +47,9 @@ void main() {
   });
 
   testWidgets('tapping the current lesson opens its sheet', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: EngliSomApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text(So.start.toUpperCase()));
@@ -55,7 +61,9 @@ void main() {
   testWidgets('starting a lesson shows the word card then a question', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: EngliSomApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text(So.start.toUpperCase()));

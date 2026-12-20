@@ -186,4 +186,44 @@ class So {
   static const notDownloaded = 'Casharkan wali lama soo dejin';
   static const notDownloadedBody =
       'Ku xir internetka mar keliya, kadibna internet la\'aan ayuu shaqeyn doonaa.';
+
+  // Welcome and onboarding
+  static const tagline = 'Ku baro Ingiriisiga af Soomaali.';
+  static const taglineBody =
+      'Casharro gaagaaban, maalin kasta. Xitaa internet la\'aan way shaqeeyaan.';
+  static const getStarted = 'Bilow';
+  static const haveAccount = 'Akoon baan haystaa';
+  static const stepOf = 'Tallaabada';
+  static const whyLearn = 'Maxaad Ingiriisi u baranaysaa?';
+  static const reasons = {
+    'work': 'Shaqo',
+    'study': 'Waxbarasho',
+    'travel': 'Safar',
+    'family': 'Qoys iyo saaxiibo',
+    'fun': 'Madadaalo',
+  };
+  static const howMuchDaily = 'Maalintii intee baad rabtaa inaad barato?';
+  static const goalLevels = ['Fudud', 'Caadi', 'Dhab ah', 'Adag'];
+  static const minutesShort = 'daqiiqo';
+  static const whenRemind = 'Goorma ayaan ku xasuusiyaa?';
+  static const reminderHint = 'Hal fariin maalintii. Habeenkii ma soo dirno.';
+  static const howMuchEnglish = 'Intee le\'eg ayaad Ingiriisi taqaan?';
+  static const levelsSelf = [
+    'Waxba ma aqaan',
+    'Erayo yar ayaan aqaan',
+    'Wax yar ayaan ku hadlaa',
+    'Si fiican ayaan u hadlaa',
+  ];
+  static const placementLater =
+      'Waxaad ka bilaabaysaa bilowga. Imtixaanka heerka dhowaan ayuu imanayaa, wuxuuna kuu furi doonaa casharrada aad taqaan.';
+  static const signInTitle = 'Keydi horumarkaaga';
+  static const signInBody =
+      'Ku gal Google si horumarkaagu u keydsamo, taleefan kastana uga sii wadato.';
+  static const signInGoogle = 'Ku gal Google';
+  static const tryFirst = 'Marka hore isku day 1 cashar';
+  static const terms = 'Markaad gasho, waxaad aqbashay shuruudaha.';
+  static const noServer =
+      'Tijaabo: server lama xirin, xog tusaale ah ayaa la isticmaalayaa.';
+  static const signInCancelled = 'Gelitaanka waa la joojiyay.';
+  static const signInBlocked = 'Akoonkan waa la xiray. La xiriir caawimada.';
 }

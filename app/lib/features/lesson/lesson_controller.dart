@@ -104,6 +104,9 @@ class LessonSummary {
 /// Id used for the daily review set.
 const reviewLessonId = -1;
 
+/// Id used for the try-before-sign-in lesson.
+const trialLessonId = -2;
+
 /// Most words in one review set.
 const reviewSize = 8;
 
@@ -141,11 +144,16 @@ class LessonController extends Notifier<LessonRun> {
 
   @override
   LessonRun build() {
-    final level = ref.read(levelProvider).requireValue;
     final p = ref.read(progressProvider);
-    final lesson = lessonId == reviewLessonId
-        ? buildReviewLesson(level, p, DateTime.now())
-        : findLesson(level, lessonId)!;
+    final Lesson lesson;
+    if (lessonId == trialLessonId) {
+      lesson = ref.read(trialLessonProvider).requireValue;
+    } else {
+      final level = ref.read(levelProvider).requireValue;
+      lesson = lessonId == reviewLessonId
+          ? buildReviewLesson(level, p, DateTime.now())
+          : findLesson(level, lessonId)!;
+    }
     final retry =
         lessonId == reviewLessonId || p.completed.containsKey(lessonId);
     return LessonRun(
