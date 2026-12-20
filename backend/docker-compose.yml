@@ -15,6 +15,22 @@ services:
     depends_on:
       - mysql
 
+  # Runs scheduled jobs and background jobs (like CSV imports), as cron does on the live server.
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - ./:/var/www/html
+    environment:
+      SKIP_SETUP: "1"
+      DB_HOST: mysql
+      DB_USERNAME: englisom
+      DB_PASSWORD: secret
+    depends_on:
+      - app
+
   mysql:
     image: mysql:8.0
     environment:

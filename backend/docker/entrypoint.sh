@@ -3,6 +3,12 @@
 set -e
 cd /var/www/html
 
+# The scheduler container only waits for the app container to finish setup.
+if [ "$SKIP_SETUP" = "1" ]; then
+    until [ -f vendor/autoload.php ] && [ -f .env ]; do sleep 3; done
+    exec "$@"
+fi
+
 # First start: install PHP packages and make the .env file.
 if [ ! -f vendor/autoload.php ]; then
     composer install --no-interaction --prefer-dist

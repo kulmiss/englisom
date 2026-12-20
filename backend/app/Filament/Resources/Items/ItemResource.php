@@ -7,6 +7,7 @@ use App\Filament\Resources\Items\Pages\CreateItem;
 use App\Filament\Resources\Items\Pages\EditItem;
 use App\Filament\Resources\Items\Pages\ListItems;
 use App\Filament\Support\ContentActions;
+use App\Filament\Support\ImageUpload;
 use App\Models\Item;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -77,8 +78,7 @@ class ItemResource extends Resource
                     ->disk('public')->directory('audio')->acceptedFileTypes(self::AUDIO_TYPES),
                 FileUpload::make('example_audio_path')->label('Example sentence audio')
                     ->disk('public')->directory('audio')->acceptedFileTypes(self::AUDIO_TYPES),
-                FileUpload::make('image_path')->label('Image (nouns only)')
-                    ->image()->disk('public')->directory('images'),
+                ImageUpload::make('image_path', 'images')->label('Image (nouns only)'),
             ]),
         ]);
     }

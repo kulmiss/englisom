@@ -3,11 +3,11 @@
 namespace App\Filament\Resources\Badges;
 
 use App\Filament\Resources\Badges\Pages\ManageBadges;
+use App\Filament\Support\ImageUpload;
 use App\Models\Badge;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -43,7 +43,7 @@ class BadgeResource extends Resource
                 'points' => 'Total points',
             ])->required(),
             TextInput::make('threshold')->label('Earned at')->integer()->minValue(1)->required(),
-            FileUpload::make('icon_path')->label('Icon')->image()->disk('public')->directory('badges'),
+            ImageUpload::make('icon_path', 'badges')->label('Icon'),
             Toggle::make('is_active')->label('Active')->default(true),
         ]);
     }

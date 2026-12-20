@@ -3,11 +3,11 @@
 namespace App\Filament\Resources\ShopItems;
 
 use App\Filament\Resources\ShopItems\Pages\ManageShopItems;
+use App\Filament\Support\ImageUpload;
 use App\Models\ShopItem;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -38,7 +38,7 @@ class ShopItemResource extends Resource
             TextInput::make('title_so')->label('Title (Somali)')->required(),
             TextInput::make('description_so')->label('Description (Somali)')->columnSpanFull(),
             TextInput::make('price_points')->label('Price (points)')->integer()->minValue(0)->required(),
-            FileUpload::make('icon_path')->label('Icon')->image()->disk('public')->directory('shop'),
+            ImageUpload::make('icon_path', 'shop')->label('Icon'),
             Toggle::make('is_active')->label('For sale')->default(true),
         ]);
     }

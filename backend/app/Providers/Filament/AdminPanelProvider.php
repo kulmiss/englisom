@@ -27,6 +27,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->authGuard('admin')
             ->login()
+            ->databaseNotifications()
             ->brandName('EngliSom')
             ->font('Plus Jakarta Sans')
             // EngliSom colors (see UI-UX-STANDARDS.md)
