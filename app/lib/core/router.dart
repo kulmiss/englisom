@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/home/home_screen.dart';
+import '../features/lesson/end_screens.dart';
+import '../features/lesson/lesson_controller.dart';
 import '../features/lesson/lesson_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/review/review_screen.dart';
@@ -27,6 +29,17 @@ GoRouter buildRouter() => GoRouter(
       path: '/lesson/:id',
       builder: (_, state) =>
           LessonScreen(lessonId: int.parse(state.pathParameters['id']!)),
+    ),
+    GoRoute(
+      path: '/lesson-done',
+      redirect: (_, state) => state.extra is LessonSummary ? null : '/home',
+      builder: (_, state) =>
+          LessonDoneScreen(summary: state.extra! as LessonSummary),
+    ),
+    GoRoute(path: '/daily-goal', builder: (_, _) => const DailyGoalScreen()),
+    GoRoute(
+      path: '/out-of-hearts',
+      builder: (_, _) => const OutOfHeartsScreen(),
     ),
   ],
 );

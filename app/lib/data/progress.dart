@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'models.dart';
+import 'settings.dart';
 
 /// The learner's progress and stats.
 /// The server checks points later; this copy is for showing them fast.
@@ -18,6 +19,7 @@ class UserProgress {
     this.learnedWords = const {},
     this.starredWords = const {},
     this.plusUntil,
+    this.nextHeartAt,
     this.unsyncedChanges = 0,
   });
 
@@ -39,6 +41,9 @@ class UserProgress {
 
   /// When EngliSom Plus ends. Null = free user.
   final DateTime? plusUntil;
+
+  /// When the next heart comes back (null = hearts are full).
+  final DateTime? nextHeartAt;
 
   /// Changes made offline that are not on the server yet.
   final int unsyncedChanges;
@@ -62,6 +67,7 @@ class UserProgress {
     Set<int>? learnedWords,
     Set<int>? starredWords,
     DateTime? plusUntil,
+    DateTime? Function()? nextHeartAt,
     int? unsyncedChanges,
   }) => UserProgress(
     name: name ?? this.name,
@@ -76,6 +82,7 @@ class UserProgress {
     learnedWords: learnedWords ?? this.learnedWords,
     starredWords: starredWords ?? this.starredWords,
     plusUntil: plusUntil ?? this.plusUntil,
+    nextHeartAt: nextHeartAt != null ? nextHeartAt() : this.nextHeartAt,
     unsyncedChanges: unsyncedChanges ?? this.unsyncedChanges,
   );
 }
@@ -112,6 +119,97 @@ class ProgressNotifier extends Notifier<UserProgress> {
     learnedWords: {1, 2, 3, 4, 5, 6, 7, 8, 9, 10},
     starredWords: {3, 8},
   );
+
+  bool get _plus => state.isPlusAt(DateTime.now());
+
+  /// A wrong answer costs 1 heart (Plus has unlimited hearts).
+  void loseHeart() {
+    if (_plus || state.hearts == 0) return;
+    final wait = Duration(
+      minutes: ref.read(settingsProvider).heartRefillMinutes,
+    );
+    state = state.copyWith(
+      hearts: state.hearts - 1,
+      nextHeartAt: () => state.nextHeartAt ?? DateTime.now().add(wait),
+    );
+  }
+
+  /// Gives back hearts whose wait time has passed.
+  void refillHearts([DateTime? at]) {
+    final now = at ?? DateTime.now();
+    var next = state.nextHeartAt;
+    var hearts = state.hearts;
+    final wait = Duration(
+      minutes: ref.read(settingsProvider).heartRefillMinutes,
+    );
+    while (next != null && !next.isAfter(now) && hearts < state.maxHearts) {
+      hearts++;
+      next = hearts < state.maxHearts ? next.add(wait) : null;
+    }
+    if (hearts == state.maxHearts) next = null;
+    state = state.copyWith(hearts: hearts, nextHeartAt: () => next);
+  }
+
+  void _addHeart() {
+    final full = state.hearts + 1 >= state.maxHearts;
+    state = state.copyWith(
+      hearts: full ? state.maxHearts : state.hearts + 1,
+      nextHeartAt: full ? () => null : null,
+    );
+  }
+
+  /// Fills all hearts with points. Returns false if there are not enough.
+  bool buyHeartRefill() {
+    final price = ref.read(settingsProvider).heartRefillPrice;
+    if (state.points < price || state.hearts >= state.maxHearts) return false;
+    state = state.copyWith(
+      points: state.points - price,
+      hearts: state.maxHearts,
+      nextHeartAt: () => null,
+      unsyncedChanges: state.unsyncedChanges + 1,
+    );
+    return true;
+  }
+
+  /// Buys a streak freeze with points.
+  bool buyStreakFreeze() {
+    final price = ref.read(settingsProvider).streakFreezePrice;
+    if (state.points < price) return false;
+    state = state.copyWith(
+      points: state.points - price,
+      streakFreezes: state.streakFreezes + 1,
+      unsyncedChanges: state.unsyncedChanges + 1,
+    );
+    return true;
+  }
+
+  /// Saves a finished lesson. Returns true if the daily goal was
+  /// reached by this lesson (to show the celebration).
+  bool finishLesson({
+    required int lessonId,
+    required double accuracy,
+    required int points,
+    required Iterable<int> wordIds,
+  }) {
+    final wasReached = state.dailyGoalReached;
+    final retry = state.completed.containsKey(lessonId);
+    final best = state.completed[lessonId] ?? 0;
+    final firstToday = state.todayPoints == 0;
+    state = state.copyWith(
+      points: state.points + points,
+      todayPoints: state.todayPoints + points,
+      streak: firstToday ? state.streak + 1 : state.streak,
+      completed: {
+        ...state.completed,
+        lessonId: accuracy > best ? accuracy : best,
+      },
+      learnedWords: {...state.learnedWords, ...wordIds},
+      unsyncedChanges: state.unsyncedChanges + 1,
+    );
+    // Practicing an old lesson gives back 1 heart.
+    if (retry) _addHeart();
+    return !wasReached && state.dailyGoalReached;
+  }
 
   void toggleStar(int wordId) {
     final s = {...state.starredWords};

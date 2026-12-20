@@ -51,4 +51,21 @@ void main() {
     expect(find.text('Qoyska'), findsOneWidget);
     expect(find.text('5 ${So.words}'), findsOneWidget);
   });
+
+  testWidgets('starting a lesson shows the word card then a question', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: EngliSomApp()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(So.start.toUpperCase()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(So.start.toUpperCase()).last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mother'), findsOneWidget);
+    await tester.tap(find.text(So.next.toUpperCase()));
+    await tester.pumpAndSettle();
+    expect(find.text(So.pickPicture), findsOneWidget);
+  });
 }
