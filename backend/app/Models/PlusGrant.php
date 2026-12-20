@@ -26,10 +26,13 @@ class PlusGrant extends Model
 
     protected static function booted(): void
     {
-        static::saved(function (PlusGrant $grant) {
+        $sync = function (PlusGrant $grant) {
             $latest = static::where('user_id', $grant->user_id)->max('expires_at');
             $grant->user->forceFill(['plus_expires_at' => $latest])->save();
-        });
+        };
+
+        static::saved($sync);
+        static::deleted($sync);
     }
 
     public function user(): BelongsTo
