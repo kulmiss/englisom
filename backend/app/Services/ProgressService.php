@@ -6,6 +6,8 @@ use App\Enums\AttemptKind;
 use App\Enums\LessonStatus;
 use App\Enums\PointReason;
 use App\Models\DailyActivity;
+use App\Models\Item;
+use App\Models\ItemProgress;
 use App\Models\Lesson;
 use App\Models\LessonAttempt;
 use App\Models\LessonProgress;
@@ -15,6 +17,7 @@ use App\Models\Unit;
 use App\Models\UnitProgress;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,8 +27,21 @@ use Illuminate\Validation\ValidationException;
  */
 class ProgressService
 {
-    /** Results older than this are kept but earn no points. */
-    public const MAX_OFFLINE_DAYS = 14;
+    /**
+     * Results older than this are kept (progress and review schedule) but earn
+     * no points, no streak day and no hearts. Short, so a learner can't
+     * invent a streak with back-dated results.
+     */
+    public const MAX_OFFLINE_DAYS = 2;
+
+    /** A lesson may have up to this many answers per question (wrong ones repeat). */
+    public const ANSWERS_PER_QUESTION = 2;
+
+    /** Practice gives back a heart only with this many due words... */
+    public const REVIEW_MIN_WORDS_FOR_HEART = 3;
+
+    /** ...and at most this many times a day. */
+    public const REVIEW_HEARTS_PER_DAY = 5;
 
     /**
      * @param  array{client_id: string, kind: string, lesson_id?: ?int, unit_id?: ?int, answers: array<int, array{item_id?: ?int, correct: bool}>, finished_at: string}  $data
@@ -44,22 +60,22 @@ class ProgressService
             $kind = AttemptKind::from($data['kind']);
             [$lesson, $unit] = $this->content($user, $kind, $data);
 
-            $answers = collect($data['answers']);
+            $finishedAt = $this->finishedAt($data['finished_at']);
+            $recent = $finishedAt->gt(now()->subDays(self::MAX_OFFLINE_DAYS));
+            $localDay = $finishedAt->copy()->setTimezone($user->timezone ?: config('app.timezone'));
+
+            $answers = $this->checkedAnswers($user, $kind, $lesson, $unit, collect($data['answers']));
             $total = $answers->count();
             $correct = $answers->where('correct', true)->count();
             $score = (int) round($correct / max(1, $total) * 100);
-            $finishedAt = $this->finishedAt($data['finished_at']);
-            $countsForPoints = $finishedAt->gt(now()->subDays(self::MAX_OFFLINE_DAYS));
 
-            // Words: spaced repetition.
-            foreach ($answers as $answer) {
-                if (! empty($answer['item_id'])) {
-                    SpacedRepetition::answer($user, (int) $answer['item_id'], (bool) $answer['correct']);
-                }
+            // Words: spaced repetition (once per word per attempt).
+            foreach ($answers->filter(fn ($a) => ! empty($a['item_id']))->groupBy('item_id') as $itemId => $tries) {
+                SpacedRepetition::answer($user, (int) $itemId, (bool) $tries->every('correct'));
             }
 
             // Points.
-            $points = $countsForPoints ? $this->points($user, $kind, $lesson, $correct) : 0;
+            $points = $recent ? $this->points($user, $kind, $lesson, $unit, $answers, $localDay) : 0;
 
             // Lesson and unit progress.
             $unitTestPassed = null;
@@ -70,17 +86,20 @@ class ProgressService
                 $unitTestPassed = $this->saveUnitTest($user, $unit, $score, $finishedAt);
             }
 
-            // Hearts: a wrong answer in a lesson costs a heart; practice gives one back.
-            if ($kind === AttemptKind::Lesson) {
-                Hearts::change($user, -($total - $correct));
-            } elseif ($kind === AttemptKind::Review) {
-                Hearts::change($user, 1);
+            // Hearts: a wrong answer in a lesson costs a heart; real practice gives one back.
+            $heartsChange = 0;
+            if ($recent && $kind === AttemptKind::Lesson) {
+                $heartsChange = -($total - $correct);
+            } elseif ($recent && $kind === AttemptKind::Review && $this->reviewEarnsHeart($user, $answers, $localDay)) {
+                $heartsChange = 1;
             }
+            Hearts::change($user, $heartsChange);
 
             // Streak and the day's activity.
-            $localDay = $finishedAt->copy()->setTimezone($user->timezone ?: config('app.timezone'));
-            $firstToday = Streak::registerActivity($user, $localDay);
-            $bonus = ($firstToday && $user->streak_days > 1 && $countsForPoints) ? (int) Setting::get('points_streak_bonus') : 0;
+            // A review with no real due words does not count as a day of learning.
+            $realWork = $kind !== AttemptKind::Review || $total > 0;
+            $firstToday = $recent && $realWork && Streak::registerActivity($user, $localDay);
+            $bonus = ($firstToday && $user->streak_days > 1) ? (int) Setting::get('points_streak_bonus') : 0;
 
             $attempt = LessonAttempt::create([
                 'user_id' => $user->id,
@@ -92,6 +111,7 @@ class ProgressService
                 'total' => $total,
                 'score' => $score,
                 'points' => $points + $bonus,
+                'hearts_change' => $heartsChange,
                 'finished_at' => $finishedAt,
             ]);
 
@@ -153,25 +173,103 @@ class ProgressService
         return [$lesson, $lesson->unit];
     }
 
-    private function points(User $user, AttemptKind $kind, ?Lesson $lesson, int $correct): int
+    private function points(User $user, AttemptKind $kind, ?Lesson $lesson, ?Unit $unit, Collection $answers, Carbon $localDay): int
     {
-        $points = $correct * (int) Setting::get('points_per_correct_answer');
+        $perCorrect = (int) Setting::get('points_per_correct_answer');
 
-        if ($kind === AttemptKind::Lesson) {
-            $points += (int) Setting::get('points_per_lesson');
+        // Each word earns points once per attempt, so repeating a word adds nothing.
+        $correctWords = $answers->where('correct', true)->map(fn ($a) => $a['item_id'] ?? 'q'.$a['_index'])->unique()->count();
 
-            $doneBefore = LessonProgress::where('user_id', $user->id)->where('lesson_id', $lesson->id)
-                ->where('status', LessonStatus::Completed)->exists();
-            if ($doneBefore) {
-                $points = (int) floor($points * (int) Setting::get('retry_points_percent') / 100);
-            }
-        }
-
-        if ($kind === AttemptKind::Review) {
-            $points = (int) floor($points * (int) Setting::get('review_points_percent') / 100);
-        }
+        $points = match ($kind) {
+            AttemptKind::Lesson => $this->lessonPoints($user, $lesson, min($correctWords, $this->questionCount($lesson)) * $perCorrect, $localDay),
+            AttemptKind::Review => (int) floor($correctWords * $perCorrect * (int) Setting::get('review_points_percent') / 100),
+            // A unit test earns points until it is passed once.
+            AttemptKind::UnitTest => UnitProgress::where('user_id', $user->id)->where('unit_id', $unit->id)->whereNotNull('test_passed_at')->exists()
+                ? 0 : $correctWords * $perCorrect,
+        };
 
         return $points * PointBoost::currentMultiplier();
+    }
+
+    /**
+     * Full points the first time. A retry earns retry_points_percent,
+     * but only the first retry of that lesson each day.
+     */
+    private function lessonPoints(User $user, Lesson $lesson, int $answerPoints, Carbon $localDay): int
+    {
+        $points = $answerPoints + (int) Setting::get('points_per_lesson');
+
+        $progress = LessonProgress::where('user_id', $user->id)->where('lesson_id', $lesson->id)
+            ->where('status', LessonStatus::Completed)->first();
+        if (! $progress) {
+            return $points;
+        }
+
+        $attempts = LessonAttempt::where('user_id', $user->id)->where('lesson_id', $lesson->id)->where('kind', AttemptKind::Lesson);
+        $firstId = (clone $attempts)->min('id');
+
+        $retriedToday = $attempts->where('points', '>', 0)
+            ->when($firstId, fn ($q) => $q->whereKeyNot($firstId))
+            ->whereBetween('finished_at', [$localDay->copy()->startOfDay()->setTimezone('UTC'), $localDay->copy()->endOfDay()->setTimezone('UTC')])
+            ->exists();
+
+        return $retriedToday ? 0 : (int) floor($points * (int) Setting::get('retry_points_percent') / 100);
+    }
+
+    private function questionCount(?Lesson $lesson): int
+    {
+        return (int) ($lesson?->question_count ?? Setting::get('lesson_question_count'));
+    }
+
+    /**
+     * Only answers about real words of this lesson, unit or review set count.
+     * Too many answers is refused.
+     */
+    private function checkedAnswers(User $user, AttemptKind $kind, ?Lesson $lesson, ?Unit $unit, Collection $answers): Collection
+    {
+        $answers = $answers->values()->map(fn ($a, $i) => [...$a, '_index' => $i]);
+        $itemIds = $answers->pluck('item_id')->filter()->unique();
+
+        if ($kind === AttemptKind::Review) {
+            // Only words that are really due for this learner. Others are ignored.
+            $due = ItemProgress::where('user_id', $user->id)->whereIn('item_id', $itemIds)
+                ->where('due_at', '<=', now())->pluck('item_id')->all();
+
+            return $answers->filter(fn ($a) => in_array($a['item_id'] ?? null, $due))->values();
+        }
+
+        $lessonIds = $kind === AttemptKind::Lesson ? [$lesson->id] : $unit->lessons()->published()->pluck('id')->all();
+        $allowed = Item::published()->whereIn('lesson_id', $lessonIds)
+            ->when(! $user->hasPlus(), fn ($q) => $q->where('is_premium', false))
+            ->pluck('id')->all();
+
+        if ($itemIds->diff($allowed)->isNotEmpty()) {
+            throw ValidationException::withMessages(['answers' => 'An answer is about a word that is not in this lesson.']);
+        }
+
+        $max = $kind === AttemptKind::Lesson
+            ? $this->questionCount($lesson) * self::ANSWERS_PER_QUESTION
+            : max($unit->questions()->published()->count(), (int) Setting::get('lesson_question_count')) * self::ANSWERS_PER_QUESTION;
+
+        if ($answers->count() > $max) {
+            throw ValidationException::withMessages(['answers' => 'Too many answers for this lesson.']);
+        }
+
+        return $answers;
+    }
+
+    private function reviewEarnsHeart(User $user, Collection $answers, Carbon $localDay): bool
+    {
+        if ($answers->pluck('item_id')->unique()->count() < self::REVIEW_MIN_WORDS_FOR_HEART) {
+            return false;
+        }
+
+        $heartsToday = LessonAttempt::where('user_id', $user->id)->where('kind', AttemptKind::Review)
+            ->where('hearts_change', '>', 0)
+            ->whereBetween('finished_at', [$localDay->copy()->startOfDay()->setTimezone('UTC'), $localDay->copy()->endOfDay()->setTimezone('UTC')])
+            ->count();
+
+        return $heartsToday < self::REVIEW_HEARTS_PER_DAY;
     }
 
     private function addPoints(User $user, int $amount, PointReason $reason, ?LessonAttempt $source = null): void

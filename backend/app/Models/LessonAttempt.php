@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'client_id', 'kind', 'lesson_id', 'unit_id', 'correct', 'total', 'score', 'points', 'finished_at'])]
+#[Fillable(['user_id', 'client_id', 'kind', 'lesson_id', 'unit_id', 'correct', 'total', 'score', 'points', 'hearts_change', 'finished_at'])]
 class LessonAttempt extends Model
 {
     protected function casts(): array

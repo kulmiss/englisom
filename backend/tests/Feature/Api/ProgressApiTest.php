@@ -144,10 +144,11 @@ class ProgressApiTest extends TestCase
 
     public function test_review_earns_fewer_points_and_gives_a_heart_back(): void
     {
-        $this->sync($this->attempt([false, true]));
+        $this->sync($this->attempt([false, true, true, true]));
+        $this->travel(1)->day(); // the words are due for review tomorrow
 
         $this->sync([...$this->attempt([true, true, true, true]), 'kind' => 'review', 'lesson_id' => null])
-            ->assertJsonPath('results.0.points', 2)
+            ->assertJsonPath('results.0.points', 2 + 5) // 4 words × 1 × 50%, plus the day-2 streak bonus
             ->assertJsonPath('user.hearts', 5);
     }
 

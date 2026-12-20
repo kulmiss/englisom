@@ -23,6 +23,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('total');
             $table->unsignedTinyInteger('score');
             $table->unsignedInteger('points');
+            $table->smallInteger('hearts_change')->default(0);
             $table->timestamp('finished_at');
             $table->timestamps();
             $table->unique(['user_id', 'client_id']);
