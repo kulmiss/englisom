@@ -70,6 +70,8 @@ Last updated: 2026-12-20
 - Seasonal Geelo themes for Ramadan and Eid.
 - Notifications: none at night, and at most **2 pushes per day**.
 - Basic badges.
+- Perfect lesson bonus.
+- **Shop:** the currency is points (**Dhibco**). At launch the shop sells streak freezes and hearts.
 - Weekly leagues later, but plan the database for them now.
 - Social features later.
 
@@ -115,6 +117,15 @@ Last updated: 2026-12-20
 - Audio autoplay is a setting.
 - Typing quizzes also have a word-bank option.
 - The Plus paywall shows **only when hearts run out**.
+- **Words tab:** shows learned and starred words, with a filter.
+- **Lesson end screen:** points, accuracy, time, and words learned.
+- Combo messages for answer streaks inside a lesson.
+- Full-screen celebration when the daily goal is reached.
+- Pull to refresh on the home screen.
+- No offline indicator.
+- Friendly error messages from Geelo.
+- Logout warns the learner if their progress hasn't synced yet.
+- Profile shows a gold Plus badge and the days left of Plus.
 
 ## Design
 
@@ -180,7 +191,7 @@ Last updated: 2026-12-20
 
 ## How we work
 
-- Build order: **backend and admin panel first**, then the Flutter app.
+- Build order: backend and admin panel first. The Flutter app is now being built in parallel, in a separate thread.
 - Claude builds everything and writes short notes that explain each step in simple English.
 - Small PRs. The person approves every push, PR, and repo change first.
 - Testing is done by the person only.
