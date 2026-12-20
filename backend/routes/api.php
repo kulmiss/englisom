@@ -5,6 +5,9 @@ use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\ItemController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\ProgressController;
+use App\Http\Controllers\Api\ShopController;
+use App\Http\Controllers\Api\StatsController;
 use App\Http\Middleware\EnsureAppIsAvailable;
 use Illuminate\Support\Facades\Route;
 
@@ -32,5 +35,13 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::post('items/{item}/report', [ItemController::class, 'report']);
         Route::put('items/{item}/favorite', [ItemController::class, 'favorite']);
         Route::get('favorites', [ItemController::class, 'favorites']);
+
+        Route::post('sync', [ProgressController::class, 'sync']);
+        Route::get('progress', [ProgressController::class, 'show']);
+        Route::get('review', [ProgressController::class, 'review']);
+
+        Route::post('shop/{key}/buy', [ShopController::class, 'buy']);
+        Route::get('badges', [StatsController::class, 'badges']);
+        Route::get('stats/weekly', [StatsController::class, 'weekly']);
     });
 });

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\User;
 use App\Services\Hearts;
+use App\Services\Streak;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,7 +26,8 @@ class UserResource extends JsonResource
             'timezone' => $this->timezone,
             'placement_level_id' => $this->placement_level_id,
             'points' => $this->points,
-            'streak_days' => $this->streak_days,
+            'streak_days' => Streak::current($this->resource),
+            'can_repair_streak' => Streak::canRepair($this->resource),
             'longest_streak' => $this->longest_streak,
             'last_streak_date' => $this->last_streak_date?->toDateString(),
             'streak_freezes' => $this->streak_freezes,
