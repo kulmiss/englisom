@@ -7,7 +7,7 @@ Last updated: 2026-12-20
 
 ## Learners and levels
 
-- For adults.
+- For adults. Minimum age: **13**.
 - Covers all levels. Build **A1 only** first.
 - The placement test is **optional**. It unlocks content up to the learner's level.
 - Unit skip test: yes. Lessons unlock in order, and a test lets the learner skip ahead.
@@ -45,7 +45,11 @@ Last updated: 2026-12-20
 - Quizzes go both directions (English to Somali and Somali to English).
 - Typing quizzes forgive small typos.
 - The admin sets the pass mark for unit tests.
-- After an answer, show the correct answer and a **Somali explanation**.
+- After an answer, show the correct answer and an explanation in **Somali**.
+- Audio questions have a "can't listen now" skip.
+- Lessons can be retried for fewer points.
+- If the learner leaves mid-lesson, they can resume later.
+- When the admin edits content, learner progress is kept.
 - Wrong questions repeat at the end of the lesson.
 - Spaced repetition: yes. Review comes as a daily review set and as old words mixed into new lessons.
 - Review earns fewer points than new lessons.
@@ -56,12 +60,15 @@ Last updated: 2026-12-20
 ## Motivation
 
 - **Points** per lesson, per correct answer, and as a streak bonus.
-- **Streak** is daily and resets at the learner's local midnight. A streak freeze can be bought with points.
+- **Streak** is daily and resets at the learner's local midnight. A streak freeze can be bought with points. A lost streak can be repaired with points within 24 hours. The admin sets the streak milestones.
 - **Hearts** are called **"wadnaha"** in the app. Free users have hearts and Plus users have unlimited hearts. The admin sets the number of hearts and the refill time. Hearts also refill by doing practice.
 - The learner picks their daily goal.
 - The learner picks their reminder time.
 - A weekly progress summary, shown in the app and sent as a push.
 - A streak share card for WhatsApp and TikTok.
+- The admin schedules double-points events.
+- Seasonal Geelo themes for Ramadan and Eid.
+- Notifications: none at night, and at most **2 pushes per day**.
 - Basic badges.
 - Weekly leagues later, but plan the database for them now.
 - Social features later.
@@ -77,7 +84,8 @@ Last updated: 2026-12-20
 - Account required, with **Google login only**.
 - A learner can try **1 lesson** before signing in with Google.
 - A learner can log in on any number of devices.
-- Profile: name, photo, and stats.
+- Profile: name, avatar, and stats. The display name comes from Google and can be edited. The avatar is a **Geelo avatar** the learner picks (not the Google photo).
+- Inactive accounts are kept forever.
 - Account deletion: the learner requests it in the app and the admin approves it.
 - "Report error" button on words. Reports go to the admin inbox.
 - Dark mode: yes.
@@ -114,7 +122,7 @@ Last updated: 2026-12-20
 
 ## Admin panel (Filament)
 
-- URL: `/admin`. In English. One admin, who logs in with a password only.
+- URL: `/admin`. In English. One admin, who logs in with a **separate email and password** (not Google).
 - EngliSom colors and logo.
 - Dashboard with key numbers and charts.
 - Nested editing: Level > Unit > Lesson > Items, with drag-and-drop ordering.
@@ -136,7 +144,7 @@ Last updated: 2026-12-20
 - Manual database backups.
 - Scheduled jobs run with a **cPanel cron** job.
 - Deploy with **git on the server** (needs SSH access on the hosting).
-- A **staging server** for testing before going live.
+- **No staging server:** one live server only. Test locally and in CI.
 - No automatic error alerts (Crashlytics covers the app).
 
 ## Launch and marketing
@@ -146,6 +154,8 @@ Last updated: 2026-12-20
 - Marketing: **TikTok only**.
 - A one-page landing website with the Play Store link, the privacy policy page, and the account deletion page.
 - The Play Store listing is in Somali and English.
+- Android package name: `com.kulmis.englisom`.
+- Play Store category: Education.
 
 ## Legal and publishing
 
@@ -160,4 +170,5 @@ Last updated: 2026-12-20
 - Testing is done by the person only.
 - CI runs automated tests for both the backend and the app.
 - Never commit `.env` files or secrets.
+- The repo is public for CI now and will be made private later.
 - No deadline.
