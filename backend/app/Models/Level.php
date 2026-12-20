@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ContentStatus;
+use App\Models\Concerns\HasPublishStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['code', 'title', 'title_so', 'description_so', 'sort_order', 'status'])]
+class Level extends Model
+{
+    use HasFactory, HasPublishStatus;
+
+    protected function casts(): array
+    {
+        return ['status' => ContentStatus::class];
+    }
+
+    public function units(): HasMany
+    {
+        return $this->hasMany(Unit::class)->orderBy('sort_order');
+    }
+}

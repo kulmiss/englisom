@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ContentStatus;
+use App\Models\Concerns\HasPublishStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['unit_id', 'title', 'title_so', 'question_count', 'sort_order', 'status', 'is_premium'])]
+class Lesson extends Model
+{
+    use HasFactory, HasPublishStatus;
+
+    protected function casts(): array
+    {
+        return [
+            'status' => ContentStatus::class,
+            'is_premium' => 'boolean',
+        ];
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(Item::class)->orderBy('sort_order');
+    }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(Question::class)->orderBy('sort_order');
+    }
+}
