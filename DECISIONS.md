@@ -76,19 +76,21 @@ Last updated: 2026-12-20
 ## App
 
 - **Android only.** Minimum Android 8 (API 26). Download size under 20 MB.
-- App UI in **Somali**.
+- App UI in **Somali only**.
 - **Onboarding in 6 steps:** goal, learning reason, daily time, reminder time, level test, sign in.
 - Lessons work **fully offline**.
-- Lesson packs are downloaded **per unit**.
+- Lesson packs are downloaded **per unit**, both automatically and with a manual download button. No storage management screen.
+- Data on the phone is stored with **Drift (SQLite)**.
 - Progress made offline syncs automatically when the phone is back online.
 - Account required, with **Google login only**.
 - A learner can try **1 lesson** before signing in with Google.
 - A learner can log in on any number of devices.
+- The learner stays logged in until they log out.
 - Profile: name, avatar, and stats. The display name comes from Google and can be edited. The avatar is a **Geelo avatar** the learner picks (not the Google photo).
 - Inactive accounts are kept forever.
 - Account deletion: the learner requests it in the app and the admin approves it.
 - "Report error" button on words. Reports go to the admin inbox.
-- Dark mode: yes.
+- Dark mode: yes. It follows the phone's setting.
 - Sound effects, with a mute option.
 - Haptics (vibration) on answers, with an off switch.
 - Default text size only (no text size setting).
@@ -102,6 +104,17 @@ Last updated: 2026-12-20
 - Ask for a Play Store rating after wins.
 - WhatsApp support link. The admin sets the number.
 - No ads.
+
+## App screens and behavior
+
+- **Startup:** a splash of about 1 second with Geelo on navy, then a welcome screen for new learners or the home path for returning ones.
+- **5 tabs:** Home, Review, Words, Shop, Profile.
+- Progress rings on each lesson.
+- Portrait only.
+- Animations are reduced automatically on old phones.
+- Audio autoplay is a setting.
+- Typing quizzes also have a word-bank option.
+- The Plus paywall shows **only when hearts run out**.
 
 ## Design
 
@@ -118,6 +131,7 @@ Last updated: 2026-12-20
 - The admin decides what Plus includes and sets all prices.
 - Payments are made manually (EVC Plus or Zaad), and the admin grants Plus with an expiry date. Online payment can be added later.
 - No promo codes. Referral rewards later.
+- How to buy Plus: the learner contacts us on WhatsApp, pays with EVC Plus or Zaad, and the admin activates Plus. **PENDING:** Google Play policy may not allow pointing learners to outside payments. This needs checking before launch.
 - A push reminder is sent 3 days before Plus expires.
 
 ## Admin panel (Filament)
