@@ -1,0 +1,115 @@
+# EngliSom: Decisions
+
+This file lists the product decisions for EngliSom, an English learning app for Somali speakers.
+When a decision changes, update it here.
+
+Last updated: 2026-12-20
+
+## Learners and levels
+
+- For adults.
+- Covers all levels. Build **A1 only** first.
+- The placement test is **optional**. It unlocks content up to the learner's level.
+- Unit skip test: yes. Lessons unlock in order, and a test lets the learner skip ahead.
+- English variety: **American English**.
+
+## Content
+
+- Structure: **Level > Unit (topic) > Lesson > Items** (words and phrases).
+- Vocabulary and phrases first. About **300 words** for v1.
+- Each item has: English, Somali, audio, an image (nouns only), one example sentence, and pronunciation help written in Somali letters.
+- The Somali translation fades out as the level goes up.
+- Content is drafted by AI (Claude, as CSV files), reviewed by the admin, and goes from **draft to publish**.
+- The admin can mark any content as premium.
+- Content updates in the app automatically, at any time.
+
+## Audio and images
+
+- Audio: free open-source TTS (**Kokoro or Piper**), generated on the person's PC as files and uploaded. Real recordings later.
+- Slow audio button.
+- Images for nouns only. Resized automatically and saved as **WebP**.
+- Media files are stored on the shared hosting.
+
+## Quizzes and learning
+
+- Quiz types: multiple choice, matching, typing, and listening.
+- After an answer, show the correct answer and a **Somali explanation**.
+- Wrong questions repeat at the end of the lesson.
+- Spaced repetition: yes.
+- The admin sets the lesson length.
+- Favorite words: yes.
+- Later: pronunciation practice, word search, certificates.
+
+## Motivation
+
+- **Points** per lesson, per correct answer, and as a streak bonus.
+- **Streak** is daily and resets at the learner's local midnight. A streak freeze can be bought with points.
+- **Hearts** are called **"wadnaha"** in the app. Free users have hearts and Plus users have unlimited hearts. The admin sets the number of hearts and the refill time. Hearts also refill by doing practice.
+- The learner picks their daily goal.
+- Basic badges.
+- Weekly leagues later, but plan the database for them now.
+- Social features later.
+
+## App
+
+- **Android only.** Minimum Android 8 (API 26). Download size under 20 MB.
+- App UI in **Somali**.
+- Lessons work **fully offline**.
+- Account required, with **Google login only**.
+- Profile: name, photo, and stats.
+- Account deletion: the learner requests it in the app and the admin approves it.
+- "Report error" button on words. Reports go to the admin inbox.
+- Dark mode: yes.
+- Sound effects, with a mute option.
+- Push notifications through **Firebase**, including announcements sent from the admin.
+- Firebase **Crashlytics and Analytics**.
+- Force update: the admin sets a minimum app version.
+- Ask for a Play Store rating after wins.
+- WhatsApp support link. The admin sets the number.
+- No ads.
+
+## Design
+
+- **Original game style** with a lesson path (design option B) and a premium look.
+- Mascot: **Geelo**, an original camel.
+
+## Premium: EngliSom Plus
+
+- Free and premium. Premium is called **EngliSom Plus**.
+- Monthly and yearly plans, with no free trial.
+- The admin decides what Plus includes and sets all prices.
+- Payments are made manually (EVC Plus or Zaad), and the admin grants Plus with an expiry date. Online payment can be added later.
+
+## Admin panel (Filament)
+
+- URL: `/admin`. In English. One admin, who logs in with a password only.
+- EngliSom colors and logo.
+- Dashboard with key numbers and charts.
+- Nested editing: Level > Unit > Lesson > Items, with drag-and-drop ordering.
+- Phone-style lesson preview.
+- Bulk import from CSV and Excel. CSV export.
+- User management: view, block, edit, grant Plus, and reset hearts.
+- One settings page for all app settings (prices, hearts, refill time, minimum version, WhatsApp number, and more).
+- Activity log.
+- One inbox for word error reports and account deletion requests.
+- Badges and shop items are editable.
+
+## Backend and hosting
+
+- Laravel API, MySQL, Sanctum auth.
+- **Shared hosting.** The person has a domain (name to be decided).
+- Manual database backups.
+
+## Legal and publishing
+
+- Claude drafts the privacy policy and terms.
+- The person has a Google Play developer account.
+
+## How we work
+
+- Build order: **backend and admin panel first**, then the Flutter app.
+- Claude builds everything and writes short notes that explain each step in simple English.
+- Small PRs. The person approves every push, PR, and repo change first.
+- Testing is done by the person only.
+- Never commit `.env` files or secrets.
+- No deadline.
