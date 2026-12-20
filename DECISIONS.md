@@ -140,10 +140,12 @@ Last updated: 2026-12-20
 - The server checks and calculates points, so the app can't cheat.
 - API rate limiting.
 - API docs are generated automatically.
-- **Shared hosting.** The person has a domain (name to be decided).
+- **Shared hosting**, with SSH and terminal access.
+- Production domain: **englisom.kulmiss.com**.
+- Local development runs in **Docker** on the person's Windows PC.
 - Manual database backups.
 - Scheduled jobs run with a **cPanel cron** job.
-- Deploy with **git on the server** (needs SSH access on the hosting).
+- Deploy with **git on the server** over SSH.
 - **No staging server:** one live server only. Test locally and in CI.
 - No automatic error alerts (Crashlytics covers the app).
 
