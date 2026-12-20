@@ -22,6 +22,10 @@ Last updated: 2026-12-20
 - Content is drafted by AI (Claude, as CSV files), reviewed by the admin, and goes from **draft to publish**.
 - The admin can mark any content as premium.
 - Content updates in the app automatically, at any time.
+- Content follows Islamic-friendly rules.
+- Example sentences use Somali names.
+- Somali text uses standard Somali spelling. The person checks all Somali text.
+- The learning reason the learner picks tailors which topics they see.
 
 ## Audio and images
 
@@ -46,6 +50,9 @@ Last updated: 2026-12-20
 - **Streak** is daily and resets at the learner's local midnight. A streak freeze can be bought with points.
 - **Hearts** are called **"wadnaha"** in the app. Free users have hearts and Plus users have unlimited hearts. The admin sets the number of hearts and the refill time. Hearts also refill by doing practice.
 - The learner picks their daily goal.
+- The learner picks their reminder time.
+- A weekly progress summary, shown in the app and sent as a push.
+- A streak share card for WhatsApp and TikTok.
 - Basic badges.
 - Weekly leagues later, but plan the database for them now.
 - Social features later.
@@ -54,16 +61,20 @@ Last updated: 2026-12-20
 
 - **Android only.** Minimum Android 8 (API 26). Download size under 20 MB.
 - App UI in **Somali**.
+- **Onboarding in 6 steps:** goal, learning reason, daily time, reminder time, level test, sign in.
 - Lessons work **fully offline**.
 - Lesson packs are downloaded **per unit**.
 - Progress made offline syncs automatically when the phone is back online.
 - Account required, with **Google login only**.
+- A learner can try **1 lesson** before signing in with Google.
 - A learner can log in on any number of devices.
 - Profile: name, photo, and stats.
 - Account deletion: the learner requests it in the app and the admin approves it.
 - "Report error" button on words. Reports go to the admin inbox.
 - Dark mode: yes.
 - Sound effects, with a mute option.
+- Haptics (vibration) on answers, with an off switch.
+- Default text size only (no text size setting).
 - Push notifications through **Firebase**, including announcements sent from the admin.
 - Firebase **Crashlytics and Analytics**.
 - Force update: the admin sets a minimum app version.
@@ -78,6 +89,9 @@ Last updated: 2026-12-20
 
 - **Original game style** with a lesson path (design option B) and a premium look.
 - Mascot: **Geelo**, an original camel.
+- Geelo is animated with **Lottie**.
+- The app icon is Geelo's face.
+- Font: **Nunito**.
 
 ## Premium: EngliSom Plus
 
