@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Google sign-in. The app's OAuth client ids (comma separated) from Google Cloud / Firebase.
+    'google' => [
+        'client_ids' => array_filter(explode(',', (string) env('GOOGLE_CLIENT_IDS', ''))),
+    ],
+
 ];
