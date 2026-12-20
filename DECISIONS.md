@@ -55,7 +55,10 @@ Last updated: 2026-12-20
 - **Android only.** Minimum Android 8 (API 26). Download size under 20 MB.
 - App UI in **Somali**.
 - Lessons work **fully offline**.
+- Lesson packs are downloaded **per unit**.
+- Progress made offline syncs automatically when the phone is back online.
 - Account required, with **Google login only**.
+- A learner can log in on any number of devices.
 - Profile: name, photo, and stats.
 - Account deletion: the learner requests it in the app and the admin approves it.
 - "Report error" button on words. Reports go to the admin inbox.
@@ -64,6 +67,9 @@ Last updated: 2026-12-20
 - Push notifications through **Firebase**, including announcements sent from the admin.
 - Firebase **Crashlytics and Analytics**.
 - Force update: the admin sets a minimum app version.
+- App UI texts (translations) are editable in the admin panel.
+- Feature switches in the admin panel turn features on or off.
+- Maintenance mode switch in the admin panel.
 - Ask for a Play Store rating after wins.
 - WhatsApp support link. The admin sets the number.
 - No ads.
@@ -79,6 +85,7 @@ Last updated: 2026-12-20
 - Monthly and yearly plans, with no free trial.
 - The admin decides what Plus includes and sets all prices.
 - Payments are made manually (EVC Plus or Zaad), and the admin grants Plus with an expiry date. Online payment can be added later.
+- A push reminder is sent 3 days before Plus expires.
 
 ## Admin panel (Filament)
 
@@ -97,8 +104,15 @@ Last updated: 2026-12-20
 ## Backend and hosting
 
 - Laravel API, MySQL, Sanctum auth.
+- The server checks and calculates points, so the app can't cheat.
+- API rate limiting.
+- API docs are generated automatically.
 - **Shared hosting.** The person has a domain (name to be decided).
 - Manual database backups.
+- Scheduled jobs run with a **cPanel cron** job.
+- Deploy with **git on the server** (needs SSH access on the hosting).
+- A **staging server** for testing before going live.
+- No automatic error alerts (Crashlytics covers the app).
 
 ## Legal and publishing
 
@@ -111,5 +125,6 @@ Last updated: 2026-12-20
 - Claude builds everything and writes short notes that explain each step in simple English.
 - Small PRs. The person approves every push, PR, and repo change first.
 - Testing is done by the person only.
+- CI runs automated tests for both the backend and the app.
 - Never commit `.env` files or secrets.
 - No deadline.
