@@ -131,7 +131,7 @@ Last updated: 2026-12-20
 - The admin decides what Plus includes and sets all prices.
 - Payments are made manually (EVC Plus or Zaad), and the admin grants Plus with an expiry date. Online payment can be added later.
 - No promo codes. Referral rewards later.
-- How to buy Plus: the learner contacts us on WhatsApp, pays with EVC Plus or Zaad, and the admin activates Plus. **PENDING:** Google Play policy may not allow pointing learners to outside payments. This needs checking before launch.
+- How to buy Plus: the learner contacts us on WhatsApp, pays with EVC Plus or Zaad, and the admin activates Plus. Confirmed: the person already sells premium this way in their other apps.
 - A push reminder is sent 3 days before Plus expires.
 
 ## Admin panel (Filament)
