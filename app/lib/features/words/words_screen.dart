@@ -1,12 +1,245 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
-import '../../core/widgets/placeholder_screen.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/geelo_message.dart';
+import '../../core/widgets/tactile_button.dart';
+import '../../data/content_repository.dart';
+import '../../data/models.dart';
+import '../../data/progress.dart';
+import 'word_tile.dart';
 
-class WordsScreen extends StatelessWidget {
+/// Words tab: learned words and starred words, with a filter.
+class WordsScreen extends ConsumerStatefulWidget {
   const WordsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const PlaceholderScreen(title: So.tabWords);
+  ConsumerState<WordsScreen> createState() => _WordsScreenState();
+}
+
+class _WordsScreenState extends ConsumerState<WordsScreen> {
+  bool _starredOnly = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final level = ref.watch(levelProvider).value;
+    final p = ref.watch(progressProvider);
+    final all = <WordItem>[
+      if (level != null)
+        for (final u in level.units)
+          for (final l in u.lessons)
+            for (final w in l.items)
+              if (p.learnedWords.contains(w.id) ||
+                  p.starredWords.contains(w.id))
+                w,
+    ];
+    final words = _starredOnly
+        ? all.where((w) => p.starredWords.contains(w.id)).toList()
+        : all;
+
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(So.tabWords, style: AppText.title.copyWith(color: c.ink)),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                _FilterChip(
+                  label: '${So.all} · ${all.length}',
+                  selected: !_starredOnly,
+                  onTap: () => setState(() => _starredOnly = false),
+                ),
+                const SizedBox(width: 8),
+                _FilterChip(
+                  label: '${So.starred} · ${p.starredWords.length}',
+                  icon: Icons.star_rounded,
+                  selected: _starredOnly,
+                  onTap: () => setState(() => _starredOnly = true),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: words.isEmpty
+                  ? Center(
+                      child: GeeloMessage(
+                        title: _starredOnly ? So.starredEmpty : So.wordsEmpty,
+                        message: _starredOnly
+                            ? So.starredEmptyBody
+                            : So.wordsEmptyBody,
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      itemCount: words.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) {
+                        final w = words[i];
+                        final star = p.starredWords.contains(w.id);
+                        return WordTile(
+                          key: ValueKey('word-${w.id}'),
+                          item: w,
+                          onTap: () => _showWord(context, w),
+                          trailing: IconButton(
+                            tooltip: So.starred,
+                            onPressed: () => ref
+                                .read(progressProvider.notifier)
+                                .toggleStar(w.id),
+                            icon: Icon(
+                              star
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              color: star ? c.gold : c.muted,
+                              size: 28,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showWord(BuildContext context, WordItem w) {
+    final c = context.colors;
+    final audio = ref.read(audioProvider);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: c.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      w.english,
+                      style: AppText.title.copyWith(color: c.ink),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: So.listen,
+                    onPressed: () => audio.play(w.audioUrl),
+                    icon: Icon(Icons.volume_up_rounded, color: c.primary),
+                  ),
+                ],
+              ),
+              Text(w.somali, style: AppText.heading.copyWith(color: c.primary)),
+              if (w.pronunciation != null)
+                Text(
+                  '/${w.pronunciation}/',
+                  style: AppText.body.copyWith(color: c.muted),
+                ),
+              if (w.example != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  So.example.toUpperCase(),
+                  style: AppText.caption.copyWith(color: c.muted),
+                ),
+                const SizedBox(height: 4),
+                Text(w.example!, style: AppText.body.copyWith(color: c.ink)),
+                if (w.exampleSomali != null)
+                  Text(
+                    w.exampleSomali!,
+                    style: AppText.body.copyWith(color: c.muted),
+                  ),
+              ],
+              const SizedBox(height: 24),
+              TactileButton(
+                label: So.ok,
+                style: TactileStyle.secondary,
+                onPressed: () => Navigator.of(sheet).pop(),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.of(sheet).pop();
+                  // Sent to the admin inbox once the API is ready.
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text(So.reportSent)));
+                },
+                icon: Icon(Icons.flag_outlined, color: c.muted, size: 18),
+                label: Text(
+                  So.reportError,
+                  style: AppText.label.copyWith(color: c.muted),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: selected ? c.primarySoft : c.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? c.primary : c.border,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: selected ? c.primary : c.gold),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: AppText.label.copyWith(
+                  color: selected ? c.primary : c.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

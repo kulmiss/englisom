@@ -6,6 +6,7 @@ import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/geelo.dart';
 import '../../core/widgets/geelo_message.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
@@ -26,7 +27,8 @@ class LessonScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: level.when(
-          data: (l) => findLesson(l, lessonId) == null
+          data: (l) =>
+              lessonId != reviewLessonId && findLesson(l, lessonId) == null
               ? Center(
                   child: GeeloMessage(
                     title: So.errorTitle,
@@ -136,14 +138,27 @@ class _PlayerState extends ConsumerState<_Player> {
       }
     });
 
+    if (run.queue.isEmpty) {
+      return Center(
+        child: GeeloMessage(
+          mood: GeeloMood.cheer,
+          title: So.reviewNone,
+          message: So.reviewNoneBody,
+          actionLabel: So.ok,
+          onAction: () => context.go('/home'),
+        ),
+      );
+    }
     final ex = run.current;
     final revealed = run.result != AnswerResult.none;
-    final unitTitle = ref
-        .read(levelProvider)
-        .requireValue
-        .units
-        .firstWhere((u) => u.id == run.lesson.unitId)
-        .title;
+    final unitTitle = run.lesson.id == reviewLessonId
+        ? run.lesson.title
+        : ref
+              .read(levelProvider)
+              .requireValue
+              .units
+              .firstWhere((u) => u.id == run.lesson.unitId)
+              .title;
 
     final Widget body = switch (ex) {
       IntroCard() => IntroView(item: ex.item, unitTitle: unitTitle),

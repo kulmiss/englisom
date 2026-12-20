@@ -3,27 +3,59 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'models.dart';
 import 'settings.dart';
 
+/// How well the learner knows one word (spaced repetition).
+class WordMemory {
+  const WordMemory({required this.strength, required this.dueAt});
+
+  /// 0 = weak, 4 = strong.
+  final int strength;
+
+  /// When the word should be reviewed again.
+  final DateTime dueAt;
+
+  static const maxStrength = 4;
+
+  /// Days to wait before the next review, by strength.
+  static const _gaps = [0, 1, 3, 7, 14];
+
+  WordMemory answered(bool correct, DateTime now) {
+    final s = correct ? (strength + 1).clamp(0, maxStrength) : 0;
+    return WordMemory(
+      strength: s,
+      dueAt: now.add(Duration(days: _gaps[s])),
+    );
+  }
+}
+
 /// The learner's progress and stats.
 /// The server checks points later; this copy is for showing them fast.
 class UserProgress {
   const UserProgress({
     this.name = 'Barte',
+    this.avatar = 0,
+    this.joinedAt,
     this.points = 0,
     this.streak = 0,
     this.hearts = 5,
     this.maxHearts = 5,
     this.dailyGoal = 30,
     this.todayPoints = 0,
+    this.weekPoints = const [0, 0, 0, 0, 0, 0, 0],
     this.streakFreezes = 0,
     this.completed = const {},
     this.learnedWords = const {},
     this.starredWords = const {},
+    this.memory = const {},
     this.plusUntil,
     this.nextHeartAt,
     this.unsyncedChanges = 0,
   });
 
   final String name;
+
+  /// Which Geelo avatar the learner picked.
+  final int avatar;
+  final DateTime? joinedAt;
   final int points;
   final int streak;
   final int hearts;
@@ -32,12 +64,18 @@ class UserProgress {
   /// Points per day the learner wants to earn.
   final int dailyGoal;
   final int todayPoints;
+
+  /// Points for the last 7 days, oldest first; the last one is today.
+  final List<int> weekPoints;
   final int streakFreezes;
 
   /// Lesson id -> best accuracy (0.0 to 1.0).
   final Map<int, double> completed;
   final Set<int> learnedWords;
   final Set<int> starredWords;
+
+  /// Word id -> how well it is known.
+  final Map<int, WordMemory> memory;
 
   /// When EngliSom Plus ends. Null = free user.
   final DateTime? plusUntil;
@@ -55,32 +93,51 @@ class UserProgress {
 
   bool get dailyGoalReached => todayPoints >= dailyGoal;
 
+  /// Learned words that are due for review, weakest first.
+  List<int> dueWords(DateTime now) {
+    final ids = learnedWords.where((id) {
+      final m = memory[id];
+      return m == null || !m.dueAt.isAfter(now);
+    }).toList();
+    ids.sort((a, b) => strengthOf(a).compareTo(strengthOf(b)));
+    return ids;
+  }
+
+  int strengthOf(int wordId) => memory[wordId]?.strength ?? 0;
+
   UserProgress copyWith({
     String? name,
+    int? avatar,
     int? points,
     int? streak,
     int? hearts,
     int? dailyGoal,
     int? todayPoints,
+    List<int>? weekPoints,
     int? streakFreezes,
     Map<int, double>? completed,
     Set<int>? learnedWords,
     Set<int>? starredWords,
+    Map<int, WordMemory>? memory,
     DateTime? plusUntil,
     DateTime? Function()? nextHeartAt,
     int? unsyncedChanges,
   }) => UserProgress(
     name: name ?? this.name,
+    avatar: avatar ?? this.avatar,
+    joinedAt: joinedAt,
     points: points ?? this.points,
     streak: streak ?? this.streak,
     hearts: hearts ?? this.hearts,
     maxHearts: maxHearts,
     dailyGoal: dailyGoal ?? this.dailyGoal,
     todayPoints: todayPoints ?? this.todayPoints,
+    weekPoints: weekPoints ?? this.weekPoints,
     streakFreezes: streakFreezes ?? this.streakFreezes,
     completed: completed ?? this.completed,
     learnedWords: learnedWords ?? this.learnedWords,
     starredWords: starredWords ?? this.starredWords,
+    memory: memory ?? this.memory,
     plusUntil: plusUntil ?? this.plusUntil,
     nextHeartAt: nextHeartAt != null ? nextHeartAt() : this.nextHeartAt,
     unsyncedChanges: unsyncedChanges ?? this.unsyncedChanges,
@@ -107,30 +164,42 @@ Map<int, LessonState> lessonStates(Level level, UserProgress p) {
   return result;
 }
 
+/// Sample learner, so the screens have something to show.
+final sampleProgress = UserProgress(
+  name: 'Amina Xasan',
+  avatar: 0,
+  joinedAt: DateTime(2026, 12, 1),
+  points: 380,
+  streak: 8,
+  todayPoints: 10,
+  weekPoints: const [40, 15, 0, 25, 60, 20, 10],
+  completed: const {101: 1.0, 102: 0.8},
+  learnedWords: const {1, 2, 3, 4, 5, 6, 7, 8, 9, 10},
+  starredWords: const {3, 8},
+  memory: {
+    1: WordMemory(strength: 3, dueAt: DateTime(2026, 1, 1)),
+    2: WordMemory(strength: 1, dueAt: DateTime(2026, 1, 1)),
+    3: WordMemory(strength: 2, dueAt: DateTime(2026, 1, 1)),
+    4: WordMemory(strength: 4, dueAt: DateTime(2099, 1, 1)),
+    5: WordMemory(strength: 4, dueAt: DateTime(2099, 1, 1)),
+  },
+);
+
 class ProgressNotifier extends Notifier<UserProgress> {
   @override
-  UserProgress build() => const UserProgress(
-    // Sample learner, so the screens have something to show.
-    name: 'Xaliimo',
-    points: 380,
-    streak: 8,
-    todayPoints: 10,
-    completed: {101: 1.0, 102: 0.8},
-    learnedWords: {1, 2, 3, 4, 5, 6, 7, 8, 9, 10},
-    starredWords: {3, 8},
-  );
+  UserProgress build() => sampleProgress;
 
   bool get _plus => state.isPlusAt(DateTime.now());
+
+  Duration get _heartWait =>
+      Duration(minutes: ref.read(settingsProvider).heartRefillMinutes);
 
   /// A wrong answer costs 1 heart (Plus has unlimited hearts).
   void loseHeart() {
     if (_plus || state.hearts == 0) return;
-    final wait = Duration(
-      minutes: ref.read(settingsProvider).heartRefillMinutes,
-    );
     state = state.copyWith(
       hearts: state.hearts - 1,
-      nextHeartAt: () => state.nextHeartAt ?? DateTime.now().add(wait),
+      nextHeartAt: () => state.nextHeartAt ?? DateTime.now().add(_heartWait),
     );
   }
 
@@ -139,14 +208,11 @@ class ProgressNotifier extends Notifier<UserProgress> {
     final now = at ?? DateTime.now();
     var next = state.nextHeartAt;
     var hearts = state.hearts;
-    final wait = Duration(
-      minutes: ref.read(settingsProvider).heartRefillMinutes,
-    );
     while (next != null && !next.isAfter(now) && hearts < state.maxHearts) {
       hearts++;
-      next = hearts < state.maxHearts ? next.add(wait) : null;
+      next = hearts < state.maxHearts ? next.add(_heartWait) : null;
     }
-    if (hearts == state.maxHearts) next = null;
+    if (hearts >= state.maxHearts) next = null;
     state = state.copyWith(hearts: hearts, nextHeartAt: () => next);
   }
 
@@ -183,8 +249,18 @@ class ProgressNotifier extends Notifier<UserProgress> {
     return true;
   }
 
+  /// Updates how well a word is known after an answer.
+  void recordAnswer(int wordId, bool correct, [DateTime? at]) {
+    final now = at ?? DateTime.now();
+    final old = state.memory[wordId] ?? WordMemory(strength: 0, dueAt: now);
+    state = state.copyWith(
+      memory: {...state.memory, wordId: old.answered(correct, now)},
+    );
+  }
+
   /// Saves a finished lesson. Returns true if the daily goal was
   /// reached by this lesson (to show the celebration).
+  /// A negative [lessonId] is a review set: it is not saved as a lesson.
   bool finishLesson({
     required int lessonId,
     required double accuracy,
@@ -192,21 +268,23 @@ class ProgressNotifier extends Notifier<UserProgress> {
     required Iterable<int> wordIds,
   }) {
     final wasReached = state.dailyGoalReached;
-    final retry = state.completed.containsKey(lessonId);
+    final retry = state.completed.containsKey(lessonId) || lessonId < 0;
     final best = state.completed[lessonId] ?? 0;
     final firstToday = state.todayPoints == 0;
+    final week = [...state.weekPoints];
+    if (week.isNotEmpty) week[week.length - 1] += points;
     state = state.copyWith(
       points: state.points + points,
       todayPoints: state.todayPoints + points,
+      weekPoints: week,
       streak: firstToday ? state.streak + 1 : state.streak,
-      completed: {
-        ...state.completed,
-        lessonId: accuracy > best ? accuracy : best,
-      },
+      completed: lessonId < 0
+          ? null
+          : {...state.completed, lessonId: accuracy > best ? accuracy : best},
       learnedWords: {...state.learnedWords, ...wordIds},
       unsyncedChanges: state.unsyncedChanges + 1,
     );
-    // Practicing an old lesson gives back 1 heart.
+    // Practicing gives back 1 heart.
     if (retry) _addHeart();
     return !wasReached && state.dailyGoalReached;
   }
@@ -219,6 +297,19 @@ class ProgressNotifier extends Notifier<UserProgress> {
       unsyncedChanges: state.unsyncedChanges + 1,
     );
   }
+
+  void setDailyGoal(int points) => state = state.copyWith(dailyGoal: points);
+
+  void setAvatar(int avatar) => state = state.copyWith(avatar: avatar);
+
+  void setName(String name) {
+    final n = name.trim();
+    if (n.isEmpty) return;
+    state = state.copyWith(name: n, unsyncedChanges: state.unsyncedChanges + 1);
+  }
+
+  /// Called after a sync: everything is on the server now.
+  void markSynced() => state = state.copyWith(unsyncedChanges: 0);
 }
 
 final progressProvider = NotifierProvider<ProgressNotifier, UserProgress>(

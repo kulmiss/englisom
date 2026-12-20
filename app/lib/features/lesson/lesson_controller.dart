@@ -100,6 +100,28 @@ class LessonSummary {
   final bool dailyGoalReached;
 }
 
+/// Id used for the daily review set.
+const reviewLessonId = -1;
+
+/// Most words in one review set.
+const reviewSize = 8;
+
+/// A lesson made of the learned words that are due for review.
+Lesson buildReviewLesson(Level level, UserProgress p, DateTime now) {
+  final byId = {
+    for (final u in level.units)
+      for (final l in u.lessons)
+        for (final w in l.items) w.id: w,
+  };
+  final ids = p.dueWords(now).where(byId.containsKey).take(reviewSize);
+  return Lesson(
+    id: reviewLessonId,
+    unitId: level.units.first.id,
+    title: 'Dib u eeg',
+    items: [for (final id in ids) byId[id]!],
+  );
+}
+
 Lesson? findLesson(Level level, int id) {
   for (final u in level.units) {
     for (final l in u.lessons) {
@@ -116,8 +138,12 @@ class LessonController extends Notifier<LessonRun> {
   @override
   LessonRun build() {
     final level = ref.read(levelProvider).requireValue;
-    final lesson = findLesson(level, lessonId)!;
-    final retry = ref.read(progressProvider).completed.containsKey(lessonId);
+    final p = ref.read(progressProvider);
+    final lesson = lessonId == reviewLessonId
+        ? buildReviewLesson(level, p, DateTime.now())
+        : findLesson(level, lessonId)!;
+    final retry =
+        lessonId == reviewLessonId || p.completed.containsKey(lessonId);
     return LessonRun(
       lesson: lesson,
       queue: buildExercises(lesson, review: retry),
@@ -131,6 +157,7 @@ class LessonController extends Notifier<LessonRun> {
     final s = state;
     if (s.result != AnswerResult.none) return s.result;
     final ex = s.current;
+    ref.read(progressProvider.notifier).recordAnswer(ex.item.id, isCorrect);
     if (isCorrect) {
       state = s.copyWith(
         result: AnswerResult.correct,

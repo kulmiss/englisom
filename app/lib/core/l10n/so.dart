@@ -91,4 +91,93 @@ class So {
   static const minutes = 'daqiiqo';
   static const whatsappMissing = 'Lambarka WhatsApp wali lama dhigin.';
   static const plusMessage = 'Asc, waxaan rabaa EngliSom Plus.';
+
+  // Review
+  static const reviewReady = 'eray ayaa diyaar u ah dib u eegis maanta';
+  static const reviewNone = 'Maanta wax dib u eegis ah ma jiraan';
+  static const reviewNoneBody =
+      'Baro casharro cusub, Geelo ayaa kuu soo celin doona erayada.';
+  static const wordsToReview = 'Erayada aad iloobi karto';
+  static const startReview = 'Bilow dib u eegista';
+
+  // Words
+  static const all = 'Dhammaan';
+  static const starred = 'Xiddigle';
+  static const wordsEmpty = 'Wali eray ma baran';
+  static const wordsEmptyBody =
+      'Erayada aad barato halkan ayay ku soo bixi doonaan.';
+  static const starredEmpty = 'Wali eray xiddig ma saarin';
+  static const starredEmptyBody = 'Taabo xiddigga si aad eray u keydiso.';
+  static const reportError = 'Soo sheeg qalad';
+  static const reportSent = 'Mahadsanid! Waan eegi doonnaa.';
+  static const example = 'Tusaale';
+
+  // Shop
+  static const streakFreeze = 'Ilaaliye streak';
+  static const streakFreezeBody = 'Ilaali streak-kaaga hal maalin';
+  static const heartRefill = 'Buuxi wadnayaasha';
+  static const heartRefillBody = 'Hel 5 wadne hadda';
+  static const youHave = 'Waxaad haysaa';
+  static const buy = 'Iibso';
+  static const bought = 'Waa la iibsaday!';
+  static const heartsFull = 'Wadnayaashaadu way buuxaan.';
+  static const plusBody = 'Wadnayaal aan xad lahayn iyo wax badan.';
+  static const see = 'Eeg';
+
+  // Profile
+  static const level1 = 'Heerka 1';
+  static const joined = 'Ku biiray';
+  static const streakLabel = 'Maalmood streak';
+  static const pointsLabel = 'Dhibcood';
+  static const wordsLearnedLabel = 'Eray la bartay';
+  static const lessonsLabel = 'Cashar';
+  static const thisWeek = 'Toddobaadkan';
+  static const plusDaysLeft = 'maalmood ayaa ka harsan Plus';
+  static const weekDays = ['Sab', 'Axd', 'Isn', 'Tal', 'Arb', 'Kha', 'Jim'];
+  static const months = [
+    'Janaayo',
+    'Febraayo',
+    'Maarso',
+    'Abriil',
+    'Maajo',
+    'Juun',
+    'Luulyo',
+    'Ogosto',
+    'Sebtembar',
+    'Oktoobar',
+    'Nofembar',
+    'Diseembar',
+  ];
+  static const pickAvatar = 'Dooro Geelo-gaaga';
+  static const editName = 'Magacaaga';
+  static const save = 'Keydi';
+
+  // Settings
+  static const settings = 'Hagaajinta';
+  static const dailyGoal = 'Hadafka maalinlaha';
+  static const pointsShort = 'dhibco';
+  static const darkMode = 'Habka mugdiga';
+  static const followPhone = 'Sida taleefanka';
+  static const light = 'Iftiin';
+  static const dark = 'Mugdi';
+  static const reminder = 'Xusuusin maalinle';
+  static const sounds = 'Codadka';
+  static const soundsBody = 'Codka jawaabaha';
+  static const haptics = 'Gariirka';
+  static const hapticsBody = 'Gariir marka aad jawaabto';
+  static const autoplay = 'Si toos ah u daar codka';
+  static const wifiOnly = 'Ku soo deji Wi-Fi oo keliya';
+  static const support = 'Caawimo (WhatsApp)';
+  static const logout = 'Ka bax';
+  static const logoutUnsynced = 'Horumarkaagii qaar wali lama keydin';
+  static const logoutUnsyncedBody =
+      'Haddii aad hadda ka baxdo, waad lumin kartaa. Ku xir internetka marka hore.';
+  static const logoutAnyway = 'Haa, ka bax';
+  static const cancel = 'Jooji';
+  static const deleteAccount = 'Tirtir akoonka';
+  static const deleteTitle = 'Ma hubtaa?';
+  static const deleteBody =
+      'Codsigaaga waxaa eegi doona maamulaha. Akoonkaaga iyo horumarkaaga waa la tirtiri doonaa.';
+  static const deleteSend = 'Dir codsiga';
+  static const deleteSent = 'Codsigaaga waa la diray.';
 }
