@@ -81,7 +81,7 @@ class So {
   static const outOfHearts = 'Wadnayaashaadu way dhammaadeen';
   static const nextHeartIn = 'Wadne cusub wuxuu imanayaa';
   static const after = 'kadib';
-  static const practiceForHeart = 'Ku celi cashar hore · +1 wadne';
+  static const practiceForHeart = 'Dib u eeg erayada · +1 wadne';
   static const refillWithPoints = 'Buuxi';
   static const notEnoughPoints = 'Dhibco kuguma filna.';
   static const getPlus = 'Hel EngliSom Plus';

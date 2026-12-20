@@ -233,6 +233,14 @@ class LessonController extends Notifier<LessonRun> {
     state = s.copyWith(index: i, result: AnswerResult.none, lastTypo: false);
   }
 
+  /// The server accepts at most question_count x 2 answers per lesson.
+  int _maxAnswers(LessonRun s) {
+    final questions =
+        s.lesson.questionCount ??
+        s.queue.where((e) => e is! IntroCard && e is! MatchingExercise).length;
+    return questions * 2;
+  }
+
   /// Saves the lesson and returns the numbers for the end screen.
   LessonSummary finish() {
     final s = state;
@@ -245,7 +253,7 @@ class LessonController extends Notifier<LessonRun> {
           accuracy: s.accuracy,
           points: total,
           wordIds: s.lesson.items.map((w) => w.id),
-          answers: List.of(_answers),
+          answers: _answers.take(_maxAnswers(s)).toList(),
           seconds: DateTime.now().difference(s.startedAt).inSeconds,
         );
     // Send it now if there is internet; otherwise it waits on the phone.

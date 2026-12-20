@@ -359,11 +359,9 @@ class OutOfHeartsScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               TactileButton(
                 label: So.practiceForHeart,
-                onPressed: () {
-                  final ids = p.completed.keys.toList();
-                  if (ids.isEmpty) return context.go('/home');
-                  context.pushReplacement('/lesson/${ids.last}');
-                },
+                // Reviewing 3+ due words gives back a heart.
+                onPressed: () =>
+                    context.pushReplacement('/lesson/$reviewLessonId'),
               ),
               const SizedBox(height: 8),
               TactileButton(

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:englisom/data/remote/api_client.dart';
 
 /// A pretend backend with the same answers as the Laravel API.
@@ -9,6 +10,9 @@ class FakeApi extends ApiClient {
   final calls = <String>[];
   final bodies = <String, Map<String, dynamic>?>{};
   int points = 0;
+
+  /// Attempts for this lesson get a 422, like the server's anti-cheat.
+  int? refuseLessonId;
 
   void _check(String what) {
     calls.add(what);
@@ -102,6 +106,18 @@ class FakeApi extends ApiClient {
     Map<String, dynamic>? body,
   ]) async {
     _check('POST $path');
+    final attempts = (body?['attempts'] as List?) ?? const [];
+    if (attempts.any((a) => (a as Map)['lesson_id'] == refuseLessonId)) {
+      final req = RequestOptions(path: path);
+      throw DioException(
+        requestOptions: req,
+        response: Response(
+          requestOptions: req,
+          statusCode: 422,
+          data: {'message': 'answers'},
+        ),
+      );
+    }
     bodies[path] = body;
     points += 50;
     return {

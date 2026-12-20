@@ -472,7 +472,6 @@ class ProgressNotifier extends Notifier<UserProgress> {
           answers: answers,
         );
     final wasReached = state.dailyGoalReached;
-    final retry = state.completed.containsKey(lessonId) || lessonId < 0;
     final best = state.completed[lessonId] ?? 0;
     final firstToday = state.todayPoints == 0;
     final week = [...state.weekPoints];
@@ -487,8 +486,8 @@ class ProgressNotifier extends Notifier<UserProgress> {
           : {...state.completed, lessonId: accuracy > best ? accuracy : best},
       learnedWords: {...state.learnedWords, ...wordIds},
     );
-    // Practicing gives back 1 heart.
-    if (retry) _addHeart();
+    // A review of 3 or more due words gives back 1 heart (server rule).
+    if (lessonId < 0 && wordIds.length >= 3) _addHeart();
     return !wasReached && state.dailyGoalReached;
   }
 

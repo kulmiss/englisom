@@ -91,6 +91,18 @@ void main() {
       expect((attempt['client_id'] as String).length, 36);
     });
 
+    test('one refused attempt does not block the others', () async {
+      final api = FakeApi()..refuseLessonId = 99;
+      final c = make(api);
+      final sync = c.read(syncProvider.notifier);
+      await sync.recordAttempt(kind: 'lesson', lessonId: 99, answers: []);
+      await sync.recordAttempt(kind: 'lesson', lessonId: 70, answers: []);
+      expect(await sync.sync(), isTrue);
+      expect(await db.countEvents(), 0);
+      final sent = (api.bodies['/sync']!['attempts'] as List).single as Map;
+      expect(sent['lesson_id'], 70);
+    });
+
     test('stars are sent as PUT /items/{id}/favorite', () async {
       final api = FakeApi();
       final c = make(api);

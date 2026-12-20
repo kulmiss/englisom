@@ -118,6 +118,17 @@ class SyncNotifier extends Notifier<SyncState> {
     return db == null ? _memory.length : db.countEvents();
   }
 
+  Future<void> _sendAttempts(ApiClient api, List<SyncEvent> batch) async {
+    final res = await api.post('/sync', {
+      'attempts': [for (final e in batch) e.payload],
+    });
+    await _remove([for (final e in batch) e.id]);
+    final user = res['user'];
+    if (user is Map<String, dynamic>) {
+      ref.read(progressProvider.notifier).applyUser(user);
+    }
+  }
+
   /// Sends saved events to the server, oldest first, then loads the
   /// server's copy of the progress. Returns true when nothing is left.
   /// Safe to call often: it does nothing when offline or already syncing.
@@ -135,12 +146,21 @@ class SyncNotifier extends Notifier<SyncState> {
           .toList();
       for (var i = 0; i < attempts.length; i += batchSize) {
         final batch = attempts.skip(i).take(batchSize).toList();
-        final res = await api.post('/sync', {
-          'attempts': [for (final e in batch) e.payload],
-        });
-        await _remove([for (final e in batch) e.id]);
-        final user = res['user'];
-        if (user is Map<String, dynamic>) progress.applyUser(user);
+        try {
+          await _sendAttempts(api, batch);
+        } catch (err) {
+          if (!isServerRefusal(err)) rethrow;
+          // The server refused the batch (422). Send each one alone, so
+          // one bad attempt cannot block the others forever.
+          for (final e in batch) {
+            try {
+              await _sendAttempts(api, [e]);
+            } catch (one) {
+              if (!isServerRefusal(one)) rethrow;
+              await _remove([e.id]);
+            }
+          }
+        }
       }
       // 2. Other calls, one by one, in order.
       for (final e in events.where((e) => e.type == SyncEvent.call)) {
