@@ -158,6 +158,22 @@ class BugHuntFixesTest extends TestCase
         $this->patchJson('/api/v1/me', ['placement_level_id' => $this->lesson->unit->level_id])->assertUnprocessable();
     }
 
+    public function test_results_sent_on_a_later_day_give_points_but_no_streak(): void
+    {
+        $answers = [['item_id' => $this->free->id, 'correct' => true]];
+        $yesterday = now()->subDay()->toIso8601String();
+
+        $this->postJson('/api/v1/sync', ['attempts' => [$this->attempt('lesson', $answers, ['finished_at' => $yesterday])]])->assertOk();
+
+        $user = $this->user->fresh();
+        $this->assertGreaterThan(0, $user->points);
+        $this->assertSame(0, $user->streak_days);
+
+        // Sent the same day it was done (even after being offline): counts.
+        $this->postJson('/api/v1/sync', ['attempts' => [$this->attempt('lesson', $answers, ['finished_at' => now()->subHours(3)->toIso8601String()])]])->assertOk();
+        $this->assertSame(1, $this->user->fresh()->streak_days);
+    }
+
     public function test_avatar_can_be_a_number(): void
     {
         $this->patchJson('/api/v1/me', ['avatar' => 3])->assertOk()->assertJsonPath('user.avatar', '3');

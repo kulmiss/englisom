@@ -101,7 +101,11 @@ class ProgressService
             // Streak and the day's activity.
             // A review with no real due words does not count as a day of learning.
             $realWork = ! $abandoned && ($kind !== AttemptKind::Review || $total > 0);
-            $firstToday = $recent && $realWork && Streak::registerActivity($user, $localDay);
+            // Only results that reach the server on the same day count for the
+            // streak. Results sent on a later day (made offline) still give
+            // points, but no streak day.
+            $sameDay = $localDay->toDateString() === Streak::today($user)->toDateString();
+            $firstToday = $recent && $realWork && $sameDay && Streak::registerActivity($user, $localDay);
             $bonus = ($firstToday && $user->streak_days > 1) ? (int) Setting::get('points_streak_bonus') : 0;
 
             $attempt = LessonAttempt::create([
