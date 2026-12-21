@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../core/pictures.dart';
 import '../../data/models.dart';
 
 /// One step in a lesson. Pure Dart, so it is easy to test.
@@ -26,12 +27,15 @@ class ChoiceExercise extends Exercise {
     super.item, {
     required this.toSomali,
     required this.options,
-    this.withPictures = false,
+    this.pictures = const {},
   });
 
   final bool toSomali;
   final List<String> options;
-  final bool withPictures;
+
+  /// Option text -> picture asset. Empty = a text-only question.
+  final Map<String, String> pictures;
+  bool get withPictures => pictures.isNotEmpty;
 
   String get prompt => toSomali ? item.english : item.somali;
   String get answer => toSomali ? item.somali : item.english;
@@ -85,14 +89,7 @@ List<Exercise> buildExercises(
   // 1. Meet each word, then answer one quick question about it.
   for (final w in items) {
     if (!review) out.add(IntroCard(w));
-    out.add(
-      ChoiceExercise(
-        w,
-        toSomali: true,
-        options: _options(w, pool, (x) => x.somali, rnd),
-        withPictures: !w.isPhrase,
-      ),
-    );
+    out.add(_firstQuestion(w, pool, rnd));
   }
 
   // 2. Practice in the other direction and with other quiz types.
@@ -142,6 +139,34 @@ List<Exercise> buildExercises(
     ];
   }
   return out;
+}
+
+/// The first question about a word: with pictures when the word and
+/// 3 other words have one, otherwise text only.
+ChoiceExercise _firstQuestion(WordItem w, List<WordItem> pool, Random rnd) {
+  final picture = pictureFor(w.english);
+  if (picture != null) {
+    final seen = {w.somali};
+    final others = <WordItem>[];
+    for (final x in [...pool]..shuffle(rnd)) {
+      if (others.length == 3) break;
+      if (pictureFor(x.english) != null && seen.add(x.somali)) others.add(x);
+    }
+    if (others.length == 3) {
+      final items = [w, ...others]..shuffle(rnd);
+      return ChoiceExercise(
+        w,
+        toSomali: true,
+        options: [for (final x in items) x.somali],
+        pictures: {for (final x in items) x.somali: pictureFor(x.english)!},
+      );
+    }
+  }
+  return ChoiceExercise(
+    w,
+    toSomali: true,
+    options: _options(w, pool, (x) => x.somali, rnd),
+  );
 }
 
 List<String> _options(

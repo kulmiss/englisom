@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/pictures.dart';
 import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
@@ -61,8 +62,12 @@ class IntroView extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          if (!item.isPhrase)
-            PicturePlaceholder(height: 160, tint: c.gold.withValues(alpha: .2)),
+          if (pictureFor(item.english) case final picture?)
+            WordPicture(
+              asset: picture,
+              height: 160,
+              tint: c.gold.withValues(alpha: .2),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             child: Column(
@@ -271,7 +276,8 @@ class _ChoiceViewState extends ConsumerState<ChoiceView> {
                   child: Column(
                     children: [
                       Expanded(
-                        child: PicturePlaceholder(
+                        child: WordPicture(
+                          asset: ex.pictures[o]!,
                           tint: _picked == o
                               ? c.gold.withValues(alpha: .2)
                               : null,
