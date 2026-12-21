@@ -239,4 +239,24 @@ class So {
   static String questReview(int n) =>
       n == 1 ? 'Samee dib u eegis' : 'Samee $n dib u eegis';
   static String questWords(int n) => 'Baro $n eray oo cusub';
+
+  // Daily reminders
+  static const remindersOn = 'Xusuusin';
+  static const remindersOnBody = 'Fariin yar haddii aadan maanta baran.';
+  static const reminderMessages = [
+    (
+      'Geelo ayaa ku sugaya! 🐪',
+      'Hal cashar oo gaaban maanta? 5 daqiiqo ayuun.',
+    ),
+    (
+      'Ha lumin xariggaaga 🔥',
+      'Cashar yar samee si aad u ilaaliso xariggaaga.',
+    ),
+    ('Waqtigii Ingiriisiga ⏰', 'Erayo cusub ayaa ku sugaya. Aan bilowno!'),
+    (
+      'Wax yar maalin kasta 📚',
+      'Wax yar oo joogto ah ayaa ka fiican wax badan hal mar.',
+    ),
+    ('Hawlaha maanta 🏁', 'Hawlahaaga maanta weli waa furan yihiin.'),
+  ];
 }

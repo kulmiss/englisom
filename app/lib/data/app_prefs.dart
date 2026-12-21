@@ -10,6 +10,7 @@ class AppPrefs {
     this.haptics = true,
     this.autoplayAudio = true,
     this.reminder = const TimeOfDay(hour: 20, minute: 0),
+    this.remindersOn = true,
     this.wifiOnlyDownloads = false,
     this.onboarded = false,
     this.learningReason,
@@ -20,6 +21,9 @@ class AppPrefs {
   final bool haptics;
   final bool autoplayAudio;
   final TimeOfDay reminder;
+
+  /// Daily study reminder on or off.
+  final bool remindersOn;
   final bool wifiOnlyDownloads;
 
   /// The learner finished the welcome steps.
@@ -34,6 +38,7 @@ class AppPrefs {
     bool? haptics,
     bool? autoplayAudio,
     TimeOfDay? reminder,
+    bool? remindersOn,
     bool? wifiOnlyDownloads,
     bool? onboarded,
     String? learningReason,
@@ -43,6 +48,7 @@ class AppPrefs {
     haptics: haptics ?? this.haptics,
     autoplayAudio: autoplayAudio ?? this.autoplayAudio,
     reminder: reminder ?? this.reminder,
+    remindersOn: remindersOn ?? this.remindersOn,
     wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
     onboarded: onboarded ?? this.onboarded,
     learningReason: learningReason ?? this.learningReason,
@@ -68,6 +74,7 @@ class AppPrefsNotifier extends Notifier<AppPrefs> {
         hour: sp.getInt('reminderHour') ?? 20,
         minute: sp.getInt('reminderMinute') ?? 0,
       ),
+      remindersOn: sp.getBool('remindersOn') ?? true,
       wifiOnlyDownloads: sp.getBool('wifiOnly') ?? false,
       onboarded: sp.getBool('onboarded') ?? false,
       learningReason: sp.getString('learningReason'),
@@ -98,6 +105,11 @@ class AppPrefsNotifier extends Notifier<AppPrefs> {
     state = state.copyWith(reminder: t);
     _sp?.setInt('reminderHour', t.hour);
     _sp?.setInt('reminderMinute', t.minute);
+  }
+
+  void setRemindersOn(bool v) {
+    state = state.copyWith(remindersOn: v);
+    _sp?.setBool('remindersOn', v);
   }
 
   void setOnboarded(bool v) {
