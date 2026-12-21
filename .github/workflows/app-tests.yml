@@ -1,0 +1,31 @@
+name: App tests
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/app-tests.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/app-tests.yml']
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Build debug APK (checks the Android build works)
+        run: flutter build apk --debug

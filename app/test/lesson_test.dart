@@ -1,0 +1,150 @@
+import 'dart:math';
+
+import 'package:englisom/data/content_repository.dart';
+import 'package:englisom/data/mock/mock_content.dart';
+import 'package:englisom/data/models.dart';
+import 'package:englisom/data/progress.dart';
+import 'package:englisom/features/lesson/engine.dart';
+import 'package:englisom/features/lesson/lesson_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final lesson = mockLevel.units[1].lessons.first; // Qoyska, 5 words
+
+  group('buildExercises', () {
+    test('new lesson starts with a word card and has every type', () {
+      final ex = buildExercises(lesson, random: Random(1));
+      expect(ex.first, isA<IntroCard>());
+      expect(ex.whereType<IntroCard>().length, lesson.items.length);
+      expect(ex.whereType<ChoiceExercise>(), isNotEmpty);
+      expect(ex.whereType<TypingExercise>(), isNotEmpty);
+      expect(ex.whereType<ListeningExercise>(), isNotEmpty);
+      expect(ex.whereType<MatchingExercise>().length, 1);
+    });
+
+    test('keeps the lesson length the admin set', () {
+      final short = Lesson(
+        id: lesson.id,
+        unitId: lesson.unitId,
+        title: lesson.title,
+        items: lesson.items,
+        questionCount: 4,
+      );
+      final ex = buildExercises(short, random: Random(1));
+      expect(ex.where((e) => e is! IntroCard).length, 4);
+      expect(ex.whereType<IntroCard>().length, lesson.items.length);
+    });
+
+    test('a lesson done before has no word cards', () {
+      final ex = buildExercises(lesson, review: true, random: Random(1));
+      expect(ex.whereType<IntroCard>(), isEmpty);
+    });
+
+    test('choice options hold the answer once and no repeats', () {
+      for (final e in buildExercises(
+        lesson,
+        random: Random(2),
+      ).whereType<ChoiceExercise>()) {
+        expect(e.options.where((o) => o == e.answer).length, 1);
+        expect(e.options.toSet().length, e.options.length);
+      }
+    });
+  });
+
+  group('typing', () {
+    test('forgives small typos in longer words', () {
+      expect(typingMatches('mothr', 'Mother'), isTrue);
+      expect(typingMatches('  MOTHER ', 'Mother'), isTrue);
+      expect(hasTypo('mothr', 'Mother'), isTrue);
+      expect(typingMatches('father', 'Mother'), isFalse);
+    });
+
+    test('short words must be exact', () {
+      expect(typingMatches('yes', 'Yes'), isTrue);
+      expect(typingMatches('yas', 'Yes'), isFalse);
+    });
+
+    test('ignores punctuation', () {
+      expect(typingMatches('how are you', 'How are you?'), isTrue);
+    });
+  });
+
+  test('combo messages at 3, 5 and 10', () {
+    expect(comboMessage(3), isNotNull);
+    expect(comboMessage(4), isNull);
+    expect(comboMessage(10), isNotNull);
+  });
+
+  group('LessonController', () {
+    late ProviderContainer container;
+
+    setUp(() async {
+      container = ProviderContainer();
+      await container.read(levelProvider.future);
+    });
+    tearDown(() => container.dispose());
+
+    LessonController ctrl() =>
+        container.read(lessonControllerProvider(lesson.id).notifier);
+    LessonRun run() => container.read(lessonControllerProvider(lesson.id));
+
+    test('wrong answer costs a heart and repeats at the end', () {
+      container.listen(lessonControllerProvider(lesson.id), (_, _) {});
+      final before = run().queue.length;
+      while (run().current is IntroCard) {
+        ctrl().markSeen();
+      }
+      final heartsBefore = container.read(progressProvider).hearts;
+      ctrl().answer(false);
+      expect(run().queue.length, before + 1);
+      expect(run().combo, 0);
+      expect(container.read(progressProvider).hearts, heartsBefore - 1);
+    });
+
+    test('perfect lesson gets the bonus and saves progress', () {
+      container.listen(lessonControllerProvider(lesson.id), (_, _) {});
+      while (!run().finished) {
+        if (run().current is IntroCard || run().current is MatchingExercise) {
+          ctrl().markSeen(award: run().current is MatchingExercise);
+        } else {
+          ctrl().answer(true);
+          ctrl().next();
+        }
+      }
+      final pointsBefore = container.read(progressProvider).points;
+      final s = ctrl().finish();
+      expect(s.perfectBonus, Points.perfectBonus);
+      expect(s.accuracy, 1.0);
+      expect(s.wordsLearned, lesson.items.length);
+      final p = container.read(progressProvider);
+      expect(p.points, pointsBefore + s.points);
+      expect(p.completed[lesson.id], 1.0);
+    });
+  });
+
+  group('hearts', () {
+    test('refill brings hearts back over time', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final n = c.read(progressProvider.notifier);
+      n.loseHeart();
+      n.loseHeart();
+      expect(c.read(progressProvider).hearts, 3);
+      n.refillHearts(DateTime.now().add(const Duration(hours: 9)));
+      expect(c.read(progressProvider).hearts, 5);
+      expect(c.read(progressProvider).nextHeartAt, isNull);
+    });
+
+    test('buying a refill costs points', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final n = c.read(progressProvider.notifier);
+      n.loseHeart();
+      final pts = c.read(progressProvider).points;
+      expect(await n.buyHeartRefill(), isNull);
+      expect(c.read(progressProvider).hearts, 5);
+      expect(c.read(progressProvider).points, lessThan(pts));
+    });
+  });
+}

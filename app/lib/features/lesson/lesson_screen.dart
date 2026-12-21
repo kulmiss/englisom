@@ -1,0 +1,415 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/audio.dart';
+import '../../core/l10n/so.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/geelo.dart';
+import '../../core/widgets/geelo_message.dart';
+import '../../core/widgets/tactile_button.dart';
+import '../../data/content_repository.dart';
+import '../../data/progress.dart';
+import 'engine.dart';
+import 'exercises.dart';
+import 'lesson_controller.dart';
+
+/// Plays one lesson: word cards and questions, one at a time.
+class LessonScreen extends ConsumerWidget {
+  const LessonScreen({super.key, required this.lessonId});
+
+  final int lessonId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final level = lessonId == trialLessonId
+        ? ref.watch(trialLessonProvider).whenData((_) => null)
+        : ref.watch(levelProvider);
+    return Scaffold(
+      body: SafeArea(
+        child: level.when(
+          data: (l) =>
+              l != null &&
+                  lessonId != reviewLessonId &&
+                  findLesson(l, lessonId) == null
+              ? Center(
+                  child: GeeloMessage(
+                    title: So.errorTitle,
+                    message: So.errorBody,
+                    actionLabel: So.ok,
+                    onAction: () => context.go('/home'),
+                  ),
+                )
+              : _Player(lessonId: lessonId),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => Center(
+            child: GeeloMessage(
+              title: So.errorTitle,
+              message: So.errorBody,
+              actionLabel: So.tryAgain,
+              onAction: () => lessonId == trialLessonId
+                  ? ref.invalidate(trialLessonProvider)
+                  : ref.invalidate(levelProvider),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Player extends ConsumerStatefulWidget {
+  const _Player({required this.lessonId});
+  final int lessonId;
+
+  @override
+  ConsumerState<_Player> createState() => _PlayerState();
+}
+
+class _PlayerState extends ConsumerState<_Player> {
+  Checked Function()? _check;
+
+  LessonController get _ctrl =>
+      ref.read(lessonControllerProvider(widget.lessonId).notifier);
+
+  void _onCheck() {
+    final checked = _check?.call();
+    if (checked == null) return;
+    final r = _ctrl.answer(checked.ok, typo: checked.typo);
+    final audio = ref.read(audioProvider);
+    r == AnswerResult.correct ? audio.correct() : audio.wrong();
+  }
+
+  void _onContinue() {
+    final p = ref.read(progressProvider);
+    final outOfHearts = p.hearts == 0 && !p.isPlusAt(DateTime.now());
+    if (outOfHearts) {
+      context.pushReplacement('/out-of-hearts');
+      return;
+    }
+    _check = null;
+    _ctrl.next();
+  }
+
+  Future<void> _confirmQuit() async {
+    final c = context.colors;
+    final quit = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: c.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(So.quitTitle, style: AppText.heading.copyWith(color: c.ink)),
+              const SizedBox(height: 6),
+              Text(So.quitBody, style: AppText.body.copyWith(color: c.muted)),
+              const SizedBox(height: 24),
+              TactileButton(
+                label: So.keepLearning,
+                onPressed: () => Navigator.of(sheet).pop(false),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.of(sheet).pop(true),
+                child: Text(
+                  So.quit.toUpperCase(),
+                  style: AppText.label.copyWith(color: c.red),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (quit == true && mounted) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final run = ref.watch(lessonControllerProvider(widget.lessonId));
+    final progress = ref.watch(progressProvider);
+    final c = context.colors;
+
+    ref.listen(lessonControllerProvider(widget.lessonId), (prev, next) {
+      if (next.finished && !(prev?.finished ?? false)) {
+        final summary = _ctrl.finish();
+        context.pushReplacement('/lesson-done', extra: summary);
+      }
+    });
+
+    if (run.queue.isEmpty) {
+      return Center(
+        child: GeeloMessage(
+          mood: GeeloMood.cheer,
+          title: So.reviewNone,
+          message: So.reviewNoneBody,
+          actionLabel: So.ok,
+          onAction: () => context.go('/home'),
+        ),
+      );
+    }
+    final ex = run.current;
+    final revealed = run.result != AnswerResult.none;
+    final unitTitle =
+        widget.lessonId == reviewLessonId || widget.lessonId == trialLessonId
+        ? run.lesson.title
+        : ref
+              .read(levelProvider)
+              .requireValue
+              .units
+              .firstWhere((u) => u.id == run.lesson.unitId)
+              .title;
+
+    final Widget body = switch (ex) {
+      IntroCard() => IntroView(item: ex.item, unitTitle: unitTitle),
+      ChoiceExercise() => ChoiceView(
+        ex: ex,
+        revealed: revealed,
+        onPending: _setCheck,
+      ),
+      TypingExercise() => TypingView(
+        ex: ex,
+        revealed: revealed,
+        onPending: _setCheck,
+      ),
+      ListeningExercise() => ListeningView(
+        ex: ex,
+        revealed: revealed,
+        onPending: _setCheck,
+        onSkip: _ctrl.skipListening,
+      ),
+      SentenceExercise() => SentenceView(
+        ex: ex,
+        revealed: revealed,
+        onPending: _setCheck,
+      ),
+      MatchingExercise() => MatchingView(
+        ex: ex,
+        onDone: () => _ctrl.markSeen(award: true),
+      ),
+    };
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmQuit();
+      },
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              _TopBar(
+                progress: run.progress,
+                hearts: progress.hearts,
+                unlimited: progress.isPlusAt(DateTime.now()),
+                onClose: _confirmQuit,
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: KeyedSubtree(
+                      // A new key per step resets the answer widgets.
+                      key: ValueKey('step-${run.index}'),
+                      child: body,
+                    ),
+                  ),
+                ),
+              ),
+              if (ex is! MatchingExercise)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: ex is IntroCard
+                      ? TactileButton(
+                          label: So.next,
+                          onPressed: () => _ctrl.markSeen(),
+                        )
+                      : TactileButton(
+                          label: So.check,
+                          style: TactileStyle.success,
+                          onPressed: _check == null || revealed
+                              ? null
+                              : _onCheck,
+                        ),
+                ),
+            ],
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AnimatedSlide(
+              offset: revealed && ex is! IntroCard && ex is! MatchingExercise
+                  ? Offset.zero
+                  : const Offset(0, 1.2),
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              child: _FeedbackSheet(run: run, bg: c, onContinue: _onContinue),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _setCheck(Checked Function()? check) {
+    if (!mounted) return;
+    setState(() => _check = check);
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.progress,
+    required this.hearts,
+    required this.unlimited,
+    required this.onClose,
+  });
+
+  final double progress;
+  final int hearts;
+  final bool unlimited;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: So.quit,
+            iconSize: 30,
+            icon: Icon(Icons.close_rounded, color: c.muted),
+            onPressed: onClose,
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: progress),
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                builder: (_, v, _) => LinearProgressIndicator(
+                  value: v,
+                  minHeight: 14,
+                  color: c.success,
+                  backgroundColor: c.track,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Icon(Icons.favorite_rounded, color: c.red, size: 24),
+          const SizedBox(width: 4),
+          Text(
+            unlimited ? '∞' : '$hearts',
+            style: AppText.stat.copyWith(color: c.red),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedbackSheet extends StatelessWidget {
+  const _FeedbackSheet({
+    required this.run,
+    required this.bg,
+    required this.onContinue,
+  });
+
+  final LessonRun run;
+  final AppColors bg;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = bg;
+    final ok = run.result != AnswerResult.wrong;
+    final ex = run.current;
+    final answer = switch (ex) {
+      ChoiceExercise() => ex.answer,
+      TypingExercise() => ex.answer,
+      ListeningExercise() => ex.answer,
+      SentenceExercise() => ex.answer,
+      _ => ex.item.english,
+    };
+    final color = ok ? c.success : c.red;
+    final combo = ok ? comboMessage(run.combo) : null;
+    final gained = Points.forCorrect(retry: run.retry);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      decoration: BoxDecoration(
+        color: ok ? c.successSoft : c.redSoft,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    ok ? Icons.check_rounded : Icons.close_rounded,
+                    color: c.surface,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    ok ? (combo ?? So.correctTitle) : So.wrongTitle,
+                    style: AppText.heading.copyWith(color: color),
+                  ),
+                ),
+                if (ok)
+                  Text(
+                    '+$gained',
+                    style: AppText.heading.copyWith(color: c.goldText),
+                  ),
+              ],
+            ),
+            if (!ok || run.lastTypo) ...[
+              const SizedBox(height: 10),
+              if (run.lastTypo)
+                Text(So.typoNote, style: AppText.body.copyWith(color: c.ink)),
+              Text(answer, style: AppText.heading.copyWith(color: c.ink)),
+              const SizedBox(height: 4),
+              Text(
+                '"${ex.item.english}" ${So.meaningIs} "${ex.item.somali}".',
+                style: AppText.body.copyWith(color: c.muted),
+              ),
+            ],
+            const SizedBox(height: 16),
+            TactileButton(
+              label: ok ? So.continueBtn : So.gotIt,
+              style: ok ? TactileStyle.success : TactileStyle.red,
+              onPressed: onContinue,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

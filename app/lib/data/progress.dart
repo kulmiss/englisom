@@ -1,0 +1,522 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/l10n/so.dart';
+import 'local/database_provider.dart';
+import 'models.dart';
+import 'remote/api_client.dart';
+import 'settings.dart';
+import 'sync.dart';
+
+/// How well the learner knows one word (spaced repetition).
+class WordMemory {
+  const WordMemory({required this.strength, required this.dueAt});
+
+  /// 0 = weak, 7 = strong (the server's "box").
+  final int strength;
+
+  /// When the word should be reviewed again.
+  final DateTime dueAt;
+
+  static const maxStrength = 7;
+
+  /// Days to wait before the next review, by strength.
+  static const _gaps = [0, 1, 2, 4, 7, 14, 30, 60];
+
+  WordMemory answered(bool correct, DateTime now) {
+    final s = correct ? (strength + 1).clamp(0, maxStrength) : 0;
+    return WordMemory(
+      strength: s,
+      dueAt: now.add(Duration(days: _gaps[s])),
+    );
+  }
+}
+
+/// The learner's progress and stats.
+/// The server checks points later; this copy is for showing them fast.
+class UserProgress {
+  const UserProgress({
+    this.name = 'Barte',
+    this.avatar = 0,
+    this.joinedAt,
+    this.points = 0,
+    this.streak = 0,
+    this.hearts = 5,
+    this.maxHearts = 5,
+    this.dailyGoal = 30,
+    this.todayPoints = 0,
+    this.weekPoints = const [0, 0, 0, 0, 0, 0, 0],
+    this.streakFreezes = 0,
+    this.completed = const {},
+    this.learnedWords = const {},
+    this.starredWords = const {},
+    this.memory = const {},
+    this.plusUntil,
+    this.nextHeartAt,
+  });
+
+  final String name;
+
+  /// Which Geelo avatar the learner picked.
+  final int avatar;
+  final DateTime? joinedAt;
+  final int points;
+  final int streak;
+  final int hearts;
+  final int maxHearts;
+
+  /// Points per day the learner wants to earn.
+  final int dailyGoal;
+  final int todayPoints;
+
+  /// Points for the last 7 days, oldest first; the last one is today.
+  final List<int> weekPoints;
+  final int streakFreezes;
+
+  /// Lesson id -> best accuracy (0.0 to 1.0).
+  final Map<int, double> completed;
+  final Set<int> learnedWords;
+  final Set<int> starredWords;
+
+  /// Word id -> how well it is known.
+  final Map<int, WordMemory> memory;
+
+  /// When EngliSom Plus ends. Null = free user.
+  final DateTime? plusUntil;
+
+  /// When the next heart comes back (null = hearts are full).
+  final DateTime? nextHeartAt;
+
+  bool isPlusAt(DateTime now) => plusUntil != null && plusUntil!.isAfter(now);
+
+  int plusDaysLeft(DateTime now) =>
+      isPlusAt(now) ? (plusUntil!.difference(now).inHours + 23) ~/ 24 : 0;
+
+  bool get dailyGoalReached => todayPoints >= dailyGoal;
+
+  /// Learned words that are due for review, weakest first.
+  List<int> dueWords(DateTime now) {
+    final ids = learnedWords.where((id) {
+      final m = memory[id];
+      return m == null || !m.dueAt.isAfter(now);
+    }).toList();
+    ids.sort((a, b) => strengthOf(a).compareTo(strengthOf(b)));
+    return ids;
+  }
+
+  int strengthOf(int wordId) => memory[wordId]?.strength ?? 0;
+
+  /// Same shape as the API's "user" object.
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'avatar': avatar,
+    'joined_at': joinedAt?.toIso8601String(),
+    'points': points,
+    'streak': streak,
+    'hearts': hearts,
+    'max_hearts': maxHearts,
+    'daily_goal': dailyGoal,
+    'today_points': todayPoints,
+    'week_points': weekPoints,
+    'streak_freezes': streakFreezes,
+    'completed': {for (final e in completed.entries) '${e.key}': e.value},
+    'learned_words': learnedWords.toList(),
+    'starred_words': starredWords.toList(),
+    'memory': {
+      for (final e in memory.entries)
+        '${e.key}': {
+          'strength': e.value.strength,
+          'due_at': e.value.dueAt.toIso8601String(),
+        },
+    },
+    'plus_until': plusUntil?.toIso8601String(),
+    'next_heart_at': nextHeartAt?.toIso8601String(),
+  };
+
+  factory UserProgress.fromJson(Map<String, dynamic> j) {
+    DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+    Set<int> ids(Object? v) => {
+      for (final x in (v as List? ?? const [])) (x as num).toInt(),
+    };
+    return UserProgress(
+      name: (j['name'] as String?) ?? 'Barte',
+      avatar: (j['avatar'] as num?)?.toInt() ?? 0,
+      joinedAt: date(j['joined_at']),
+      points: (j['points'] as num?)?.toInt() ?? 0,
+      streak: (j['streak'] as num?)?.toInt() ?? 0,
+      hearts: (j['hearts'] as num?)?.toInt() ?? 5,
+      maxHearts: (j['max_hearts'] as num?)?.toInt() ?? 5,
+      dailyGoal: (j['daily_goal'] as num?)?.toInt() ?? 30,
+      todayPoints: (j['today_points'] as num?)?.toInt() ?? 0,
+      weekPoints: [
+        for (final x
+            in (j['week_points'] as List? ?? const [0, 0, 0, 0, 0, 0, 0]))
+          (x as num).toInt(),
+      ],
+      streakFreezes: (j['streak_freezes'] as num?)?.toInt() ?? 0,
+      completed: {
+        for (final e in ((j['completed'] as Map?) ?? const {}).entries)
+          int.parse('${e.key}'): (e.value as num).toDouble(),
+      },
+      learnedWords: ids(j['learned_words']),
+      starredWords: ids(j['starred_words']),
+      memory: {
+        for (final e in ((j['memory'] as Map?) ?? const {}).entries)
+          int.parse('${e.key}'): WordMemory(
+            strength: ((e.value as Map)['strength'] as num).toInt(),
+            dueAt: date(e.value['due_at']) ?? DateTime.now(),
+          ),
+      },
+      plusUntil: date(j['plus_until']),
+      nextHeartAt: date(j['next_heart_at']),
+    );
+  }
+
+  UserProgress copyWith({
+    String? name,
+    int? avatar,
+    int? points,
+    int? streak,
+    int? hearts,
+    int? dailyGoal,
+    int? todayPoints,
+    List<int>? weekPoints,
+    int? streakFreezes,
+    Map<int, double>? completed,
+    Set<int>? learnedWords,
+    Set<int>? starredWords,
+    Map<int, WordMemory>? memory,
+    DateTime? plusUntil,
+    DateTime? Function()? nextHeartAt,
+  }) => UserProgress(
+    name: name ?? this.name,
+    avatar: avatar ?? this.avatar,
+    joinedAt: joinedAt,
+    points: points ?? this.points,
+    streak: streak ?? this.streak,
+    hearts: hearts ?? this.hearts,
+    maxHearts: maxHearts,
+    dailyGoal: dailyGoal ?? this.dailyGoal,
+    todayPoints: todayPoints ?? this.todayPoints,
+    weekPoints: weekPoints ?? this.weekPoints,
+    streakFreezes: streakFreezes ?? this.streakFreezes,
+    completed: completed ?? this.completed,
+    learnedWords: learnedWords ?? this.learnedWords,
+    starredWords: starredWords ?? this.starredWords,
+    memory: memory ?? this.memory,
+    plusUntil: plusUntil ?? this.plusUntil,
+    nextHeartAt: nextHeartAt != null ? nextHeartAt() : this.nextHeartAt,
+  );
+}
+
+/// Works out which lessons are done, which one is next, and which are locked.
+/// Lessons unlock in order across all units.
+Map<int, LessonState> lessonStates(Level level, UserProgress p) {
+  final result = <int, LessonState>{};
+  var currentGiven = false;
+  for (final unit in level.units) {
+    for (final lesson in unit.lessons) {
+      if (p.completed.containsKey(lesson.id)) {
+        result[lesson.id] = LessonState.done;
+      } else if (!currentGiven) {
+        result[lesson.id] = LessonState.current;
+        currentGiven = true;
+      } else {
+        result[lesson.id] = LessonState.locked;
+      }
+    }
+  }
+  return result;
+}
+
+/// Sample learner, so the screens have something to show.
+final sampleProgress = UserProgress(
+  name: 'Amina Xasan',
+  avatar: 0,
+  joinedAt: DateTime(2026, 12, 1),
+  points: 380,
+  streak: 8,
+  todayPoints: 10,
+  weekPoints: const [40, 15, 0, 25, 60, 20, 10],
+  completed: const {101: 1.0, 102: 0.8},
+  learnedWords: const {1, 2, 3, 4, 5, 6, 7, 8, 9, 10},
+  starredWords: const {3, 8},
+  memory: {
+    1: WordMemory(strength: 6, dueAt: DateTime(2026, 1, 1)),
+    2: WordMemory(strength: 1, dueAt: DateTime(2026, 1, 1)),
+    3: WordMemory(strength: 4, dueAt: DateTime(2026, 1, 1)),
+    4: WordMemory(strength: 7, dueAt: DateTime(2099, 1, 1)),
+    5: WordMemory(strength: 7, dueAt: DateTime(2099, 1, 1)),
+  },
+);
+
+class ProgressNotifier extends Notifier<UserProgress> {
+  static const _key = 'progress';
+
+  @override
+  UserProgress build() {
+    final db = ref.watch(databaseProvider);
+    if (db != null) {
+      _load();
+      listenSelf((_, next) => db.saveValue(_key, jsonEncode(next.toJson())));
+    }
+    // With a server, start empty until the saved copy or the server loads.
+    return ref.watch(apiClientProvider) == null
+        ? sampleProgress
+        : const UserProgress();
+  }
+
+  Future<void> _load() async {
+    final raw = await ref.read(databaseProvider)?.readValue(_key);
+    if (raw != null) {
+      state = UserProgress.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    }
+  }
+
+  /// The server's copy wins (it checks and counts the points).
+  void applyServer(Map<String, dynamic> user) =>
+      state = UserProgress.fromJson(user);
+
+  void _call(String method, String path, Map<String, dynamic> body) =>
+      ref.read(syncProvider.notifier).recordCall(method, path, body);
+
+  /// Updates the stats from the server's "user" object.
+  void applyUser(Map<String, dynamic> u) {
+    DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+    final avatar = u['avatar'];
+    state = UserProgress(
+      name: (u['name'] as String?) ?? state.name,
+      avatar: avatar is num
+          ? avatar.toInt()
+          : int.tryParse('${avatar ?? ''}') ?? state.avatar,
+      joinedAt: date(u['created_at']) ?? state.joinedAt,
+      points: (u['points'] as num?)?.toInt() ?? state.points,
+      streak: (u['streak_days'] as num?)?.toInt() ?? state.streak,
+      hearts: (u['hearts'] as num?)?.toInt() ?? state.hearts,
+      maxHearts: (u['hearts_max'] as num?)?.toInt() ?? state.maxHearts,
+      nextHeartAt: date(u['next_heart_at']),
+      dailyGoal: (u['daily_goal'] as num?)?.toInt() ?? state.dailyGoal,
+      streakFreezes:
+          (u['streak_freezes'] as num?)?.toInt() ?? state.streakFreezes,
+      plusUntil: u['has_plus'] == false ? null : date(u['plus_expires_at']),
+      todayPoints: state.todayPoints,
+      weekPoints: state.weekPoints,
+      completed: state.completed,
+      learnedWords: state.learnedWords,
+      starredWords: state.starredWords,
+      memory: state.memory,
+    );
+  }
+
+  /// Updates lessons and words from GET /progress.
+  void applyProgress(Map<String, dynamic> p) {
+    final completed = <int, double>{};
+    for (final l in (p['lessons'] as List? ?? const [])) {
+      final m = l as Map<String, dynamic>;
+      if (m['status'] != 'completed') continue;
+      completed[(m['lesson_id'] as num).toInt()] =
+          ((m['best_score'] as num?) ?? 0) / 100;
+    }
+    final memory = <int, WordMemory>{};
+    final starred = <int>{};
+    for (final w in (p['words'] as List? ?? const [])) {
+      final m = w as Map<String, dynamic>;
+      final id = (m['item_id'] as num).toInt();
+      memory[id] = WordMemory(
+        strength: ((m['box'] as num?) ?? 0).toInt(),
+        dueAt: DateTime.tryParse('${m['due_at']}') ?? DateTime.now(),
+      );
+      if (m['is_favorite'] == true) starred.add(id);
+    }
+    state = state.copyWith(
+      completed: completed,
+      memory: memory,
+      learnedWords: memory.keys.toSet(),
+      starredWords: starred,
+    );
+  }
+
+  /// Updates this week's points from GET /stats/weekly.
+  void applyWeekly(Map<String, dynamic> w) {
+    final days = [
+      for (final d in (w['days'] as List? ?? const []))
+        ((d as Map)['points'] as num? ?? 0).toInt(),
+    ];
+    if (days.isEmpty) return;
+    state = state.copyWith(weekPoints: days, todayPoints: days.last);
+  }
+
+  /// Loads the learner's stats, progress and week from the server.
+  Future<void> loadFromServer() async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    applyUser(await api.get('/me').then((r) => _user(r)));
+    applyProgress(await api.get('/progress'));
+    applyWeekly(await api.get('/stats/weekly'));
+  }
+
+  Map<String, dynamic> _user(Map<String, dynamic> r) =>
+      (r['user'] as Map<String, dynamic>?) ?? r;
+
+  bool get _plus => state.isPlusAt(DateTime.now());
+
+  Duration get _heartWait =>
+      Duration(minutes: ref.read(settingsProvider).heartRefillMinutes);
+
+  /// A wrong answer costs 1 heart (Plus has unlimited hearts).
+  void loseHeart() {
+    if (_plus || state.hearts == 0) return;
+    state = state.copyWith(
+      hearts: state.hearts - 1,
+      nextHeartAt: () => state.nextHeartAt ?? DateTime.now().add(_heartWait),
+    );
+  }
+
+  /// Gives back hearts whose wait time has passed.
+  void refillHearts([DateTime? at]) {
+    final now = at ?? DateTime.now();
+    var next = state.nextHeartAt;
+    var hearts = state.hearts;
+    while (next != null && !next.isAfter(now) && hearts < state.maxHearts) {
+      hearts++;
+      next = hearts < state.maxHearts ? next.add(_heartWait) : null;
+    }
+    if (hearts >= state.maxHearts) next = null;
+    state = state.copyWith(hearts: hearts, nextHeartAt: () => next);
+  }
+
+  void _addHeart() {
+    final full = state.hearts + 1 >= state.maxHearts;
+    state = state.copyWith(
+      hearts: full ? state.maxHearts : state.hearts + 1,
+      nextHeartAt: full ? () => null : null,
+    );
+  }
+
+  /// Fills all hearts with points. Returns an error message, or null.
+  Future<String?> buyHeartRefill() async {
+    if (state.hearts >= state.maxHearts) return So.heartsFull;
+    final price = ref.read(settingsProvider).heartRefillPrice;
+    if (state.points < price) return So.notEnoughPoints;
+    final remote = await _buy('hearts_refill');
+    if (remote != _local) return remote;
+    state = state.copyWith(
+      points: state.points - price,
+      hearts: state.maxHearts,
+      nextHeartAt: () => null,
+    );
+    return null;
+  }
+
+  /// Buys a streak freeze with points. Returns an error message, or null.
+  Future<String?> buyStreakFreeze() async {
+    final price = ref.read(settingsProvider).streakFreezePrice;
+    if (state.points < price) return So.notEnoughPoints;
+    final remote = await _buy('streak_freeze');
+    if (remote != _local) return remote;
+    state = state.copyWith(
+      points: state.points - price,
+      streakFreezes: state.streakFreezes + 1,
+    );
+    return null;
+  }
+
+  static const _local = '_local';
+
+  /// Buys on the server (it checks the points). Returns null on success,
+  /// a message on failure, or [_local] when there is no server.
+  Future<String?> _buy(String key) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return _local;
+    try {
+      final r = await api.post('/shop/$key/buy');
+      applyUser(_user(r));
+      return null;
+    } catch (e) {
+      return switch (serverErrorKey(e)) {
+        'not_enough_points' => So.notEnoughPoints,
+        'hearts_full' => So.heartsFull,
+        'max_freezes' => So.maxFreezes,
+        _ when isServerRefusal(e) => So.errorTitle,
+        _ => So.needInternet,
+      };
+    }
+  }
+
+  /// Updates how well a word is known after an answer.
+  void recordAnswer(int wordId, bool correct, [DateTime? at]) {
+    final now = at ?? DateTime.now();
+    final old = state.memory[wordId] ?? WordMemory(strength: 0, dueAt: now);
+    state = state.copyWith(
+      memory: {...state.memory, wordId: old.answered(correct, now)},
+    );
+  }
+
+  /// Saves a finished lesson. Returns true if the daily goal was
+  /// reached by this lesson (to show the celebration).
+  /// A negative [lessonId] is a review set: it is not saved as a lesson.
+  bool finishLesson({
+    required int lessonId,
+    required double accuracy,
+    required int points,
+    required Iterable<int> wordIds,
+    List<Map<String, dynamic>> answers = const [],
+    int seconds = 0,
+  }) {
+    ref
+        .read(syncProvider.notifier)
+        .recordAttempt(
+          kind: lessonId < 0 ? 'review' : 'lesson',
+          lessonId: lessonId < 0 ? null : lessonId,
+          answers: answers,
+        );
+    final wasReached = state.dailyGoalReached;
+    final best = state.completed[lessonId] ?? 0;
+    final firstToday = state.todayPoints == 0;
+    final week = [...state.weekPoints];
+    if (week.isNotEmpty) week[week.length - 1] += points;
+    state = state.copyWith(
+      points: state.points + points,
+      todayPoints: state.todayPoints + points,
+      weekPoints: week,
+      streak: firstToday ? state.streak + 1 : state.streak,
+      completed: lessonId < 0
+          ? null
+          : {...state.completed, lessonId: accuracy > best ? accuracy : best},
+      learnedWords: {...state.learnedWords, ...wordIds},
+    );
+    // A review of 3 or more due words gives back 1 heart (server rule).
+    if (lessonId < 0 && wordIds.length >= 3) _addHeart();
+    return !wasReached && state.dailyGoalReached;
+  }
+
+  void toggleStar(int wordId) {
+    final s = {...state.starredWords};
+    final starred = !s.contains(wordId);
+    starred ? s.add(wordId) : s.remove(wordId);
+    state = state.copyWith(starredWords: s);
+    _call('PUT', '/items/$wordId/favorite', {'favorite': starred});
+  }
+
+  void setDailyGoal(int points) {
+    state = state.copyWith(dailyGoal: points);
+    _call('PATCH', '/me', {'daily_goal': points});
+  }
+
+  void setAvatar(int avatar) {
+    state = state.copyWith(avatar: avatar);
+    _call('PATCH', '/me', {'avatar': avatar});
+  }
+
+  void setName(String name) {
+    final n = name.trim();
+    if (n.isEmpty) return;
+    state = state.copyWith(name: n);
+    _call('PATCH', '/me', {'name': n});
+  }
+}
+
+final progressProvider = NotifierProvider<ProgressNotifier, UserProgress>(
+  ProgressNotifier.new,
+);

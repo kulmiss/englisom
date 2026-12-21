@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash background: EngliSom navy -->
+    <color name="englisom_navy">#17153A</color>
+</resources>
