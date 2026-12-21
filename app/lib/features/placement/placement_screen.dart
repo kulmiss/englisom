@@ -6,6 +6,7 @@ import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/celebration.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/app_prefs.dart';
@@ -260,15 +261,14 @@ class _Result extends StatelessWidget {
         : skipped > 0
         ? (So.placementSkipped(skipped), So.placementSkippedBody)
         : (So.placementFromStart, So.placementFromStartBody);
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Spacer(),
         Center(
-          child: Geelo(
-            size: 180,
-            mood: skipped > 0 ? GeeloMood.cheer : GeeloMood.happy,
-          ),
+          child: skipped > 0
+              ? const CelebratingGeelo(size: 170)
+              : const Geelo(size: 180),
         ),
         const SizedBox(height: 20),
         Text(
@@ -288,5 +288,6 @@ class _Result extends StatelessWidget {
         TactileButton(label: So.continueBtn, onPressed: onDone),
       ],
     );
+    return skipped > 0 ? Confetti(child: column) : column;
   }
 }

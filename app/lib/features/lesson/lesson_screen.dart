@@ -6,6 +6,7 @@ import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/celebration.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/geelo_message.dart';
 import '../../core/widgets/tactile_button.dart';
@@ -371,17 +372,19 @@ class _FeedbackSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    ok ? Icons.check_rounded : Icons.close_rounded,
-                    color: c.surface,
-                    size: 28,
+                PopIn(
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      ok ? Icons.check_rounded : Icons.close_rounded,
+                      color: c.surface,
+                      size: 28,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -392,9 +395,11 @@ class _FeedbackSheet extends StatelessWidget {
                   ),
                 ),
                 if (ok)
-                  Text(
-                    '+$gained',
-                    style: AppText.heading.copyWith(color: c.goldText),
+                  PopIn(
+                    child: Text(
+                      '+$gained',
+                      style: AppText.heading.copyWith(color: c.goldText),
+                    ),
                   ),
               ],
             ),
