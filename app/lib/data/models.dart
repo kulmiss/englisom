@@ -107,6 +107,7 @@ class Unit {
     required this.lessons,
     this.grammarTip,
     this.packVersion,
+    this.passMark = 80,
   });
 
   final int id;
@@ -120,6 +121,9 @@ class Unit {
   /// Changes when the admin changes this unit (from GET /course).
   final String? packVersion;
 
+  /// Percent needed to pass this unit's test (skip the unit).
+  final int passMark;
+
   factory Unit.fromJson(Map<String, dynamic> j, {int? number}) {
     final id = (j['id'] as num).toInt();
     return Unit(
@@ -128,6 +132,7 @@ class Unit {
       title: (j['title_so'] ?? j['title']) as String,
       grammarTip: (j['grammar_tip_so'] ?? j['grammar_tip']) as String?,
       packVersion: j['pack_version'] as String?,
+      passMark: (j['pass_mark'] as num?)?.toInt() ?? 80,
       lessons: [
         for (final l in (j['lessons'] as List? ?? const []))
           Lesson.fromJson(

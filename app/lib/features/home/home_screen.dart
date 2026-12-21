@@ -14,6 +14,7 @@ import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
 import 'path_node.dart';
+import 'placement_card.dart';
 import 'quests_card.dart';
 import 'unit_banner.dart';
 
@@ -39,6 +40,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           // Fixed under the stats, so it stays in view while the path scrolls.
           const QuestsCard(),
+          const PlacementCard(),
           Expanded(
             child: RefreshIndicator(
               color: context.colors.primary,

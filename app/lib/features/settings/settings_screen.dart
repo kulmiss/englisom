@@ -95,6 +95,12 @@ class SettingsScreen extends ConsumerWidget {
                   if (v) ref.read(remindersProvider).askPermission();
                 },
               ),
+              _Row(
+                title: So.placementTitle,
+                subtitle: So.placementCardBody,
+                trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
+                onTap: () => context.push('/placement'),
+              ),
               _SwitchRow(
                 title: So.sounds,
                 subtitle: So.soundsBody,

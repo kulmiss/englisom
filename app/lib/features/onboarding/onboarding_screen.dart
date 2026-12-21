@@ -58,6 +58,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     prefs.setReminder(_times[_reminderIndex]);
     // Android 13+ asks once to allow the daily reminder.
     ref.read(remindersProvider).askPermission();
+    prefs.setSelfLevel(_level ?? 0);
     prefs.setOnboarded(true);
     ref.read(progressProvider.notifier).setDailyGoal(_points[_goalIndex]);
     context.go('/sign-in');

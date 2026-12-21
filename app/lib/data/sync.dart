@@ -79,6 +79,7 @@ class SyncNotifier extends Notifier<SyncState> {
   Future<void> recordAttempt({
     required String kind,
     int? lessonId,
+    int? unitId,
     required List<Map<String, dynamic>> answers,
     DateTime? finishedAt,
     bool abandoned = false,
@@ -86,6 +87,7 @@ class SyncNotifier extends Notifier<SyncState> {
     'client_id': newClientId(),
     'kind': kind,
     'lesson_id': ?lessonId,
+    'unit_id': ?unitId,
     if (abandoned) 'abandoned': true,
     'finished_at': (finishedAt ?? DateTime.now()).toUtc().toIso8601String(),
     'answers': answers,

@@ -14,6 +14,8 @@ class AppPrefs {
     this.wifiOnlyDownloads = false,
     this.onboarded = false,
     this.learningReason,
+    this.selfLevel,
+    this.placementDone = false,
   });
 
   final ThemeMode themeMode;
@@ -32,6 +34,12 @@ class AppPrefs {
   /// Why they learn: work, study, travel, family or fun.
   final String? learningReason;
 
+  /// How much English they said they know (0 = none, 3 = good).
+  final int? selfLevel;
+
+  /// The placement test was taken or turned down (hide the offer).
+  final bool placementDone;
+
   AppPrefs copyWith({
     ThemeMode? themeMode,
     bool? sounds,
@@ -42,6 +50,8 @@ class AppPrefs {
     bool? wifiOnlyDownloads,
     bool? onboarded,
     String? learningReason,
+    int? selfLevel,
+    bool? placementDone,
   }) => AppPrefs(
     themeMode: themeMode ?? this.themeMode,
     sounds: sounds ?? this.sounds,
@@ -52,6 +62,8 @@ class AppPrefs {
     wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
     onboarded: onboarded ?? this.onboarded,
     learningReason: learningReason ?? this.learningReason,
+    selfLevel: selfLevel ?? this.selfLevel,
+    placementDone: placementDone ?? this.placementDone,
   );
 }
 
@@ -78,6 +90,8 @@ class AppPrefsNotifier extends Notifier<AppPrefs> {
       wifiOnlyDownloads: sp.getBool('wifiOnly') ?? false,
       onboarded: sp.getBool('onboarded') ?? false,
       learningReason: sp.getString('learningReason'),
+      selfLevel: sp.getInt('selfLevel'),
+      placementDone: sp.getBool('placementDone') ?? false,
     );
   }
 
@@ -120,6 +134,16 @@ class AppPrefsNotifier extends Notifier<AppPrefs> {
   void setLearningReason(String v) {
     state = state.copyWith(learningReason: v);
     _sp?.setString('learningReason', v);
+  }
+
+  void setSelfLevel(int v) {
+    state = state.copyWith(selfLevel: v);
+    _sp?.setInt('selfLevel', v);
+  }
+
+  void setPlacementDone() {
+    state = state.copyWith(placementDone: true);
+    _sp?.setBool('placementDone', true);
   }
 
   void setWifiOnly(bool v) {

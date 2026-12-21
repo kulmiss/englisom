@@ -215,7 +215,7 @@ class So {
     'Si fiican ayaan u hadlaa',
   ];
   static const placementLater =
-      'Waxaad ka bilaabaysaa bilowga. Imtixaanka heerka dhowaan ayuu imanayaa, wuxuuna kuu furi doonaa casharrada aad taqaan.';
+      'Markaad gasho, imtixaan gaaban ayaad qaadan kartaa si aad uga boodo casharrada aad taqaan.';
   static const signInTitle = 'Keydi horumarkaaga';
   static const signInBody =
       'Ku gal Google si horumarkaagu u keydsamo, taleefan kastana uga sii wadato.';
@@ -259,4 +259,25 @@ class So {
     ),
     ('Hawlaha maanta 🏁', 'Hawlahaaga maanta weli waa furan yihiin.'),
   ];
+
+  // Placement test
+  static const placementTitle = 'Imtixaanka heerka';
+  static const placementIntro =
+      "Ka jawaab su'aalo gaagaaban. Cutubyada aad taqaan waad ka boodi doontaa. Ma jiraan wadnayaal la lumiyo.";
+  static const placementStart = 'Bilow imtixaanka';
+  static const placementNotNow = 'Hadda maya';
+  static const placementMeaning = 'Maxay ka dhigan tahay?';
+  static String placementQuestion(int n) => "Su'aasha $n";
+  static String placementSkipped(int n) =>
+      n == 1 ? 'Waad ka boodday 1 cutub!' : 'Waad ka boodday $n cutub!';
+  static const placementFromStart = 'Aan ka bilowno bilowga';
+  static const placementFromStartBody =
+      'Taasi waa caadi. Geelo ayaa kula socon doona tallaabo tallaabo.';
+  static const placementSkippedBody =
+      'Casharradaadu waxay ka bilaabanayaan meesha kugu habboon.';
+  static const placementCardTitle = 'Ingiriisi ma taqaan?';
+  static const placementCardBody =
+      'Imtixaan gaaban qaado oo ka bood waxa aad taqaan.';
+  static const placementUnavailable =
+      'Imtixaanka hadda lama heli karo. Isku day marka casharrada la soo dejiyo.';
 }

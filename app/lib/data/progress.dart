@@ -55,6 +55,7 @@ class UserProgress {
     this.weekPoints = const [0, 0, 0, 0, 0, 0, 0],
     this.streakFreezes = 0,
     this.completed = const {},
+    this.passedUnits = const {},
     this.learnedWords = const {},
     this.starredWords = const {},
     this.memory = const {},
@@ -82,6 +83,9 @@ class UserProgress {
 
   /// Lesson id -> best accuracy (0.0 to 1.0).
   final Map<int, double> completed;
+
+  /// Units skipped by passing their test (placement test).
+  final Set<int> passedUnits;
   final Set<int> learnedWords;
   final Set<int> starredWords;
 
@@ -127,6 +131,7 @@ class UserProgress {
     'week_points': weekPoints,
     'streak_freezes': streakFreezes,
     'completed': {for (final e in completed.entries) '${e.key}': e.value},
+    'passed_units': passedUnits.toList(),
     'learned_words': learnedWords.toList(),
     'starred_words': starredWords.toList(),
     'memory': {
@@ -165,6 +170,7 @@ class UserProgress {
         for (final e in ((j['completed'] as Map?) ?? const {}).entries)
           int.parse('${e.key}'): (e.value as num).toDouble(),
       },
+      passedUnits: ids(j['passed_units']),
       learnedWords: ids(j['learned_words']),
       starredWords: ids(j['starred_words']),
       memory: {
@@ -190,6 +196,7 @@ class UserProgress {
     List<int>? weekPoints,
     int? streakFreezes,
     Map<int, double>? completed,
+    Set<int>? passedUnits,
     Set<int>? learnedWords,
     Set<int>? starredWords,
     Map<int, WordMemory>? memory,
@@ -208,6 +215,7 @@ class UserProgress {
     weekPoints: weekPoints ?? this.weekPoints,
     streakFreezes: streakFreezes ?? this.streakFreezes,
     completed: completed ?? this.completed,
+    passedUnits: passedUnits ?? this.passedUnits,
     learnedWords: learnedWords ?? this.learnedWords,
     starredWords: starredWords ?? this.starredWords,
     memory: memory ?? this.memory,
@@ -229,8 +237,9 @@ Map<int, LessonState> lessonStates(
   final result = <int, LessonState>{};
   var currentGiven = false;
   for (final unit in level.units) {
+    final skipped = p.passedUnits.contains(unit.id);
     for (final lesson in unit.lessons) {
-      if (p.completed.containsKey(lesson.id)) {
+      if (skipped || p.completed.containsKey(lesson.id)) {
         result[lesson.id] = LessonState.done;
       } else if (lesson.isPremium && !plus) {
         result[lesson.id] = LessonState.locked;
@@ -318,6 +327,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
       todayPoints: state.todayPoints,
       weekPoints: state.weekPoints,
       completed: state.completed,
+      passedUnits: state.passedUnits,
       learnedWords: state.learnedWords,
       starredWords: state.starredWords,
       memory: state.memory,
@@ -344,8 +354,14 @@ class ProgressNotifier extends Notifier<UserProgress> {
       );
       if (m['is_favorite'] == true) starred.add(id);
     }
+    final passed = {
+      for (final u in (p['units'] as List? ?? const []))
+        if ((u as Map)['test_passed_at'] != null) (u['unit_id'] as num).toInt(),
+    };
     state = state.copyWith(
       completed: completed,
+      // Keep units passed on this phone that the server has not seen yet.
+      passedUnits: {...state.passedUnits, ...passed},
       memory: memory,
       learnedWords: memory.keys.toSet(),
       starredWords: starred,
@@ -521,6 +537,18 @@ class ProgressNotifier extends Notifier<UserProgress> {
           answers: answers,
           abandoned: true,
         );
+  }
+
+  /// The learner passed a unit's test: its lessons count as done.
+  /// The server checks the answers again and gives the points.
+  void passUnitTest({
+    required int unitId,
+    required List<Map<String, dynamic>> answers,
+  }) {
+    ref
+        .read(syncProvider.notifier)
+        .recordAttempt(kind: 'unit_test', unitId: unitId, answers: answers);
+    state = state.copyWith(passedUnits: {...state.passedUnits, unitId});
   }
 
   void toggleStar(int wordId) {

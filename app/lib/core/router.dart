@@ -9,6 +9,7 @@ import '../features/onboarding/welcome_screen.dart';
 import '../features/lesson/end_screens.dart';
 import '../features/lesson/lesson_controller.dart';
 import '../features/lesson/lesson_screen.dart';
+import '../features/placement/placement_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/review/review_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -45,6 +46,7 @@ GoRouter buildRouter({String initialLocation = '/splash'}) => GoRouter(
       builder: (_, state) =>
           LessonDoneScreen(summary: state.extra! as LessonSummary),
     ),
+    GoRoute(path: '/placement', builder: (_, _) => const PlacementScreen()),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(path: '/daily-goal', builder: (_, _) => const DailyGoalScreen()),
     GoRoute(
