@@ -9,6 +9,7 @@ import '../../core/widgets/geelo_message.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
+import '../../data/mistakes.dart';
 import '../../data/progress.dart';
 import '../lesson/lesson_controller.dart';
 import '../words/word_tile.dart';
@@ -27,6 +28,10 @@ class ReviewScreen extends ConsumerWidget {
     }
     final words = buildReviewLesson(level, p, DateTime.now()).items;
     final count = p.dueWords(DateTime.now()).length;
+    final mistakes = buildMistakesLesson(
+      level,
+      ref.watch(mistakesProvider),
+    ).items.length;
 
     return SafeArea(
       bottom: false,
@@ -37,6 +42,10 @@ class ReviewScreen extends ConsumerWidget {
           children: [
             Text(So.tabReview, style: AppText.title.copyWith(color: c.ink)),
             const SizedBox(height: 16),
+            if (mistakes > 0) ...[
+              MistakesCard(count: mistakes),
+              const SizedBox(height: 16),
+            ],
             if (words.isEmpty)
               const Expanded(
                 child: Center(
@@ -98,6 +107,63 @@ class ReviewScreen extends ConsumerWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Your mistakes": free practice of the words the learner got wrong.
+class MistakesCard extends StatelessWidget {
+  const MistakesCard({super.key, required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.border, width: 2),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: c.redSoft,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: Icon(Icons.replay_rounded, color: c.red, size: 28),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  So.mistakesTitle,
+                  style: AppText.heading.copyWith(color: c.ink),
+                ),
+                Text(
+                  '$count ${So.mistakesBody}',
+                  style: AppText.body.copyWith(color: c.muted, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 120,
+            child: TactileButton(
+              label: So.practiceMistakes,
+              onPressed: () => context.push('/lesson/$mistakesLessonId'),
+            ),
+          ),
+        ],
       ),
     );
   }

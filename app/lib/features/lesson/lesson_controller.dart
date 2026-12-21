@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/content_repository.dart';
+import '../../data/mistakes.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
@@ -15,6 +16,7 @@ class LessonRun {
     required this.queue,
     required this.startedAt,
     required this.retry,
+    this.practice = false,
     this.index = 0,
     this.result = AnswerResult.none,
     this.correct = 0,
@@ -32,6 +34,10 @@ class LessonRun {
 
   /// The learner already finished this lesson before (fewer points).
   final bool retry;
+
+  /// Free practice (your mistakes): no hearts, no points, not sent to
+  /// the server.
+  final bool practice;
   final int index;
   final AnswerResult result;
   final int correct;
@@ -69,6 +75,7 @@ class LessonRun {
     lesson: lesson,
     startedAt: startedAt,
     retry: retry,
+    practice: practice,
     queue: queue ?? this.queue,
     index: index ?? this.index,
     result: result ?? this.result,
@@ -107,16 +114,18 @@ const reviewLessonId = -1;
 /// Id used for the try-before-sign-in lesson.
 const trialLessonId = -2;
 
+/// Id used for "practice your mistakes".
+const mistakesLessonId = -3;
+
 /// Most words in one review set.
 const reviewSize = 8;
 
+/// Lessons made by the app (review, mistakes, trial), not by the admin.
+bool isMadeLesson(int lessonId) => lessonId < 0;
+
 /// A lesson made of the learned words that are due for review.
 Lesson buildReviewLesson(Level level, UserProgress p, DateTime now) {
-  final byId = {
-    for (final u in level.units)
-      for (final l in u.lessons)
-        for (final w in l.items) w.id: w,
-  };
+  final byId = _wordsById(level);
   final ids = p.dueWords(now).where(byId.containsKey).take(reviewSize);
   return Lesson(
     id: reviewLessonId,
@@ -124,6 +133,39 @@ Lesson buildReviewLesson(Level level, UserProgress p, DateTime now) {
     title: 'Dib u eeg',
     items: [for (final id in ids) byId[id]!],
   );
+}
+
+/// A lesson made of the words the learner got wrong, most mistakes first.
+Lesson buildMistakesLesson(Level level, Map<int, int> mistakes) {
+  final byId = _wordsById(level);
+  final ids = MistakesNotifier.ordered(mistakes)
+      .where(byId.containsKey)
+      .take(reviewSize);
+  return Lesson(
+    id: mistakesLessonId,
+    unitId: level.units.first.id,
+    title: 'Khaladaadkaaga',
+    items: [for (final id in ids) byId[id]!],
+  );
+}
+
+Map<int, WordItem> _wordsById(Level level) => {
+  for (final u in level.units)
+    for (final l in u.lessons)
+      for (final w in l.items) w.id: w,
+};
+
+/// Other words from the same units, so a short review still has
+/// 4 answers to pick from.
+List<WordItem> _neighbourWords(Level level, Lesson lesson) {
+  final ids = {for (final w in lesson.items) w.id};
+  return [
+    for (final u in level.units)
+      if (u.lessons.any((l) => l.items.any((w) => ids.contains(w.id))))
+        for (final l in u.lessons)
+          for (final w in l.items)
+            if (!ids.contains(w.id)) w,
+  ];
 }
 
 Lesson? findLesson(Level level, int id) {
@@ -146,21 +188,34 @@ class LessonController extends Notifier<LessonRun> {
   LessonRun build() {
     final p = ref.read(progressProvider);
     final Lesson lesson;
+    var extra = const <WordItem>[];
     if (lessonId == trialLessonId) {
       lesson = ref.read(trialLessonProvider).requireValue;
     } else {
       final level = ref.read(levelProvider).requireValue;
-      lesson = lessonId == reviewLessonId
-          ? buildReviewLesson(level, p, DateTime.now())
-          : findLesson(level, lessonId)!;
+      lesson = switch (lessonId) {
+        reviewLessonId => buildReviewLesson(level, p, DateTime.now()),
+        mistakesLessonId => buildMistakesLesson(
+          level,
+          ref.read(mistakesProvider),
+        ),
+        _ => findLesson(level, lessonId)!,
+      };
+      if (lessonId == reviewLessonId || lessonId == mistakesLessonId) {
+        extra = _neighbourWords(level, lesson);
+      }
     }
+    final practice = lessonId == mistakesLessonId;
     final retry =
-        lessonId == reviewLessonId || p.completed.containsKey(lessonId);
+        lessonId == reviewLessonId ||
+        practice ||
+        p.completed.containsKey(lessonId);
     return LessonRun(
       lesson: lesson,
-      queue: buildExercises(lesson, review: retry),
+      queue: buildExercises(lesson, review: retry, extraWords: extra),
       startedAt: DateTime.now(),
       retry: retry,
+      practice: practice,
     );
   }
 
@@ -169,14 +224,17 @@ class LessonController extends Notifier<LessonRun> {
     final s = state;
     if (s.result != AnswerResult.none) return s.result;
     final ex = s.current;
-    ref.read(progressProvider.notifier).recordAnswer(ex.item.id, isCorrect);
-    _answers.add({'item_id': ex.item.id, 'correct': isCorrect});
+    ref.read(mistakesProvider.notifier).record(ex.item.id, isCorrect);
+    if (!s.practice) {
+      ref.read(progressProvider.notifier).recordAnswer(ex.item.id, isCorrect);
+      _answers.add({'item_id': ex.item.id, 'correct': isCorrect});
+    }
     if (isCorrect) {
       state = s.copyWith(
         result: AnswerResult.correct,
         correct: s.correct + 1,
         combo: s.combo + 1,
-        points: s.points + Points.forCorrect(retry: s.retry),
+        points: s.practice ? 0 : s.points + Points.forCorrect(retry: s.retry),
         lastTypo: typo,
       );
     } else {
@@ -188,7 +246,7 @@ class LessonController extends Notifier<LessonRun> {
         queue: [...s.queue, ex],
         lastTypo: false,
       );
-      if (ex.canCostHeart) {
+      if (ex.canCostHeart && !s.practice) {
         ref.read(progressProvider.notifier).loseHeart();
       }
     }
@@ -200,7 +258,9 @@ class LessonController extends Notifier<LessonRun> {
     final s = state;
     state = s.copyWith(
       result: AnswerResult.correct,
-      points: award ? s.points + Points.forCorrect(retry: s.retry) : s.points,
+      points: award && !s.practice
+          ? s.points + Points.forCorrect(retry: s.retry)
+          : s.points,
     );
     next();
   }
@@ -259,6 +319,17 @@ class LessonController extends Notifier<LessonRun> {
   /// Saves the lesson and returns the numbers for the end screen.
   LessonSummary finish() {
     final s = state;
+    if (s.practice) {
+      // Free practice: nothing to save or send.
+      return LessonSummary(
+        points: 0,
+        accuracy: s.accuracy,
+        duration: DateTime.now().difference(s.startedAt),
+        wordsLearned: 0,
+        perfectBonus: 0,
+        dailyGoalReached: false,
+      );
+    }
     final bonus = s.perfect && !s.retry ? Points.perfectBonus : 0;
     final total = s.points + bonus;
     final goal = ref

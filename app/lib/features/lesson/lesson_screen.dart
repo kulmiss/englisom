@@ -31,7 +31,7 @@ class LessonScreen extends ConsumerWidget {
         child: level.when(
           data: (l) =>
               l != null &&
-                  lessonId != reviewLessonId &&
+                  !isMadeLesson(lessonId) &&
                   findLesson(l, lessonId) == null
               ? Center(
                   child: GeeloMessage(
@@ -83,7 +83,11 @@ class _PlayerState extends ConsumerState<_Player> {
 
   void _onContinue() {
     final p = ref.read(progressProvider);
-    final outOfHearts = p.hearts == 0 && !p.isPlusAt(DateTime.now());
+    final practice = ref
+        .read(lessonControllerProvider(widget.lessonId))
+        .practice;
+    final outOfHearts =
+        !practice && p.hearts == 0 && !p.isPlusAt(DateTime.now());
     if (outOfHearts) {
       _ctrl.abandon();
       context.pushReplacement('/out-of-hearts');
@@ -161,8 +165,7 @@ class _PlayerState extends ConsumerState<_Player> {
     }
     final ex = run.current;
     final revealed = run.result != AnswerResult.none;
-    final unitTitle =
-        widget.lessonId == reviewLessonId || widget.lessonId == trialLessonId
+    final unitTitle = isMadeLesson(widget.lessonId)
         ? run.lesson.title
         : ref
               .read(levelProvider)

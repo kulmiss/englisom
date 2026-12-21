@@ -99,6 +99,9 @@ class So {
       'Baro casharro cusub, Geelo ayaa kuu soo celin doona erayada.';
   static const wordsToReview = 'Erayada aad iloobi karto';
   static const startReview = 'Bilow dib u eegista';
+  static const mistakesTitle = 'Khaladaadkaaga';
+  static const mistakesBody = 'eray ayaad ku qaldantay. Ku celceli bilaash.';
+  static const practiceMistakes = 'Ku celceli';
 
   // Words
   static const all = 'Dhammaan';
