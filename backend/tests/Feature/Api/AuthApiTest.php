@@ -19,24 +19,70 @@ class AuthApiTest extends TestCase
         config(['services.google.client_ids' => ['our-app.apps.googleusercontent.com']]);
     }
 
+    /** A signed Google ID token, made with our own test key. */
+    private string $token = '';
+
+    private static ?array $key = null;
+
+    /** Makes a test RSA key and certificate once, like Google's. */
+    private function key(): array
+    {
+        if (static::$key === null) {
+            $private = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+            $cert = openssl_csr_sign(openssl_csr_new(['commonName' => 'test'], $private), null, $private, 1);
+            openssl_x509_export($cert, $pem);
+            static::$key = ['private' => $private, 'cert' => $pem];
+        }
+
+        return static::$key;
+    }
+
+    private function sign(array $claims, string $kid = 'key-1'): string
+    {
+        $enc = fn (string $v) => rtrim(strtr(base64_encode($v), '+/', '-_'), '=');
+        $unsigned = $enc(json_encode(['alg' => 'RS256', 'kid' => $kid, 'typ' => 'JWT'])).'.'.$enc(json_encode($claims));
+        openssl_sign($unsigned, $signature, $this->key()['private'], OPENSSL_ALGO_SHA256);
+
+        return $unsigned.'.'.$enc($signature);
+    }
+
     private function fakeGoogle(array $overrides = []): void
     {
-        Http::fake(['oauth2.googleapis.com/*' => Http::response([
+        Http::fake(['www.googleapis.com/oauth2/v1/certs' => Http::response(['key-1' => $this->key()['cert']], 200, ['Cache-Control' => 'public, max-age=3600'])]);
+        $this->token = $this->sign([
             'iss' => 'https://accounts.google.com',
             'aud' => 'our-app.apps.googleusercontent.com',
             'sub' => 'google-123',
             'email' => 'amina@example.com',
-            'email_verified' => 'true',
+            'email_verified' => true,
             'name' => 'Amina Ali',
+            'iat' => time(),
+            'exp' => time() + 3600,
             ...$overrides,
-        ])]);
+        ]);
+    }
+
+    public function test_a_token_with_a_bad_signature_is_refused(): void
+    {
+        $this->fakeGoogle();
+        [$head, $body] = explode('.', $this->token);
+
+        $this->postJson('/api/v1/auth/google', ['id_token' => $head.'.'.$body.'.bad', 'device_name' => 'Pixel'])->assertUnauthorized();
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_an_expired_token_is_refused(): void
+    {
+        $this->fakeGoogle(['exp' => time() - 3600]);
+
+        $this->postJson('/api/v1/auth/google', ['id_token' => $this->token, 'device_name' => 'Pixel'])->assertUnauthorized();
     }
 
     public function test_google_sign_in_creates_a_learner_and_returns_a_token(): void
     {
         $this->fakeGoogle();
 
-        $response = $this->postJson('/api/v1/auth/google', ['id_token' => 'abc', 'device_name' => 'Pixel'])
+        $response = $this->postJson('/api/v1/auth/google', ['id_token' => $this->token, 'device_name' => 'Pixel'])
             ->assertOk()
             ->assertJsonPath('is_new', true)
             ->assertJsonPath('user.name', 'Amina Ali')
@@ -49,8 +95,8 @@ class AuthApiTest extends TestCase
     public function test_signing_in_again_finds_the_same_learner(): void
     {
         $this->fakeGoogle();
-        $this->postJson('/api/v1/auth/google', ['id_token' => 'abc', 'device_name' => 'Pixel']);
-        $this->postJson('/api/v1/auth/google', ['id_token' => 'abc', 'device_name' => 'Tablet'])
+        $this->postJson('/api/v1/auth/google', ['id_token' => $this->token, 'device_name' => 'Pixel']);
+        $this->postJson('/api/v1/auth/google', ['id_token' => $this->token, 'device_name' => 'Tablet'])
             ->assertJsonPath('is_new', false);
 
         $this->assertSame(1, User::count());
@@ -61,7 +107,7 @@ class AuthApiTest extends TestCase
     {
         $this->fakeGoogle(['aud' => 'someone-else']);
 
-        $this->postJson('/api/v1/auth/google', ['id_token' => 'abc', 'device_name' => 'Pixel'])->assertUnauthorized();
+        $this->postJson('/api/v1/auth/google', ['id_token' => $this->token, 'device_name' => 'Pixel'])->assertUnauthorized();
         $this->assertSame(0, User::count());
     }
 

@@ -45,7 +45,7 @@ class User extends Authenticatable
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'is_blocked', 'plus_expires_at', 'hearts'])
+            ->logOnly(['name', 'is_blocked', 'plus_expires_at'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

@@ -58,6 +58,9 @@ class ProgressService
             }
 
             $kind = AttemptKind::from($data['kind']);
+            // A lesson the learner quit (or ran out of hearts in): it still costs
+            // hearts for wrong answers, but gives no points, no streak and no progress.
+            $abandoned = $kind === AttemptKind::Lesson && ! empty($data['abandoned']);
             [$lesson, $unit] = $this->content($user, $kind, $data);
 
             $finishedAt = $this->finishedAt($data['finished_at']);
@@ -67,7 +70,7 @@ class ProgressService
             $answers = $this->checkedAnswers($user, $kind, $lesson, $unit, collect($data['answers']));
             $total = $answers->count();
             $correct = $answers->where('correct', true)->count();
-            $score = (int) round($correct / max(1, $total) * 100);
+            $score = $this->score($answers);
 
             // Words: spaced repetition (once per word per attempt).
             foreach ($answers->filter(fn ($a) => ! empty($a['item_id']))->groupBy('item_id') as $itemId => $tries) {
@@ -75,11 +78,11 @@ class ProgressService
             }
 
             // Points.
-            $points = $recent ? $this->points($user, $kind, $lesson, $unit, $answers, $localDay) : 0;
+            $points = $recent && ! $abandoned ? $this->points($user, $kind, $lesson, $unit, $answers, $localDay) : 0;
 
             // Lesson and unit progress.
             $unitTestPassed = null;
-            if ($kind === AttemptKind::Lesson) {
+            if ($kind === AttemptKind::Lesson && ! $abandoned) {
                 $this->saveLessonProgress($user, $lesson, $score, $finishedAt);
             }
             if ($kind === AttemptKind::UnitTest) {
@@ -97,7 +100,7 @@ class ProgressService
 
             // Streak and the day's activity.
             // A review with no real due words does not count as a day of learning.
-            $realWork = $kind !== AttemptKind::Review || $total > 0;
+            $realWork = ! $abandoned && ($kind !== AttemptKind::Review || $total > 0);
             $firstToday = $recent && $realWork && Streak::registerActivity($user, $localDay);
             $bonus = ($firstToday && $user->streak_days > 1) ? (int) Setting::get('points_streak_bonus') : 0;
 
@@ -131,7 +134,7 @@ class ProgressService
             $day = DailyActivity::where('user_id', $user->id)->whereDate('date', $localDay->toDateString())->first()
                 ?? new DailyActivity(['user_id' => $user->id, 'date' => $localDay->toDateString()]);
             $day->points += $points;
-            $day->lessons_completed += $kind === AttemptKind::Lesson ? 1 : 0;
+            $day->lessons_completed += $kind === AttemptKind::Lesson && ! $abandoned ? 1 : 0;
             $day->save();
 
             $user->save();
@@ -157,16 +160,17 @@ class ProgressService
         }
 
         if ($kind === AttemptKind::UnitTest) {
-            $unit = Unit::published()->find($data['unit_id'] ?? null);
-            if (! $unit || ($unit->is_premium && ! $user->hasPlus())) {
+            $unit = Unit::published()->with('level')->find($data['unit_id'] ?? null);
+            if (! $unit || ! $unit->level->isPublished() || ($unit->is_premium && ! $user->hasPlus())) {
                 throw ValidationException::withMessages(['unit_id' => 'Unknown unit.']);
             }
 
             return [null, $unit];
         }
 
-        $lesson = Lesson::published()->with('unit')->find($data['lesson_id'] ?? null);
-        if (! $lesson || (($lesson->is_premium || $lesson->unit->is_premium) && ! $user->hasPlus())) {
+        $lesson = Lesson::published()->with('unit.level')->find($data['lesson_id'] ?? null);
+        $hidden = ! $lesson || ! $lesson->unit->isPublished() || ! $lesson->unit->level->isPublished();
+        if ($hidden || (($lesson->is_premium || $lesson->unit->is_premium) && ! $user->hasPlus())) {
             throw ValidationException::withMessages(['lesson_id' => 'Unknown lesson.']);
         }
 
@@ -183,9 +187,9 @@ class ProgressService
         $points = match ($kind) {
             AttemptKind::Lesson => $this->lessonPoints($user, $lesson, min($correctWords, $this->questionCount($lesson)) * $perCorrect, $localDay),
             AttemptKind::Review => (int) floor($correctWords * $perCorrect * (int) Setting::get('review_points_percent') / 100),
-            // A unit test earns points until it is passed once.
-            AttemptKind::UnitTest => UnitProgress::where('user_id', $user->id)->where('unit_id', $unit->id)->whereNotNull('test_passed_at')->exists()
-                ? 0 : $correctWords * $perCorrect,
+            // A unit test earns points only once: the first time it is passed.
+            // Failed tests earn nothing, so they cannot be repeated for points.
+            AttemptKind::UnitTest => $this->unitTestPoints($user, $unit, $answers, $correctWords, $perCorrect),
         };
 
         return $points * PointBoost::currentMultiplier();
@@ -206,7 +210,7 @@ class ProgressService
         }
 
         $attempts = LessonAttempt::where('user_id', $user->id)->where('lesson_id', $lesson->id)->where('kind', AttemptKind::Lesson);
-        $firstId = (clone $attempts)->min('id');
+        $firstId = (clone $attempts)->where('points', '>', 0)->min('id');
 
         $retriedToday = $attempts->where('points', '>', 0)
             ->when($firstId, fn ($q) => $q->whereKeyNot($firstId))
@@ -214,6 +218,33 @@ class ProgressService
             ->exists();
 
         return $retriedToday ? 0 : (int) floor($points * (int) Setting::get('retry_points_percent') / 100);
+    }
+
+    private function unitTestPoints(User $user, Unit $unit, Collection $answers, int $correctWords, int $perCorrect): int
+    {
+        $alreadyPassed = UnitProgress::where('user_id', $user->id)->where('unit_id', $unit->id)
+            ->whereNotNull('test_passed_at')->exists();
+        if ($alreadyPassed || $this->score($answers) < $this->passMark($unit)) {
+            return 0;
+        }
+
+        return min($correctWords, $this->unitQuestionCount($unit)) * $perCorrect;
+    }
+
+    private function score(Collection $answers): int
+    {
+        return (int) round($answers->where('correct', true)->count() / max(1, $answers->count()) * 100);
+    }
+
+    private function passMark(Unit $unit): int
+    {
+        return $unit->pass_mark ?? (int) Setting::get('unit_test_pass_mark');
+    }
+
+    /** How many questions a unit test has. */
+    private function unitQuestionCount(Unit $unit): int
+    {
+        return max($unit->questions()->published()->count(), (int) Setting::get('lesson_question_count'));
     }
 
     private function questionCount(?Lesson $lesson): int
@@ -249,7 +280,7 @@ class ProgressService
 
         $max = $kind === AttemptKind::Lesson
             ? $this->questionCount($lesson) * self::ANSWERS_PER_QUESTION
-            : max($unit->questions()->published()->count(), (int) Setting::get('lesson_question_count')) * self::ANSWERS_PER_QUESTION;
+            : $this->unitQuestionCount($unit) * self::ANSWERS_PER_QUESTION;
 
         if ($answers->count() > $max) {
             throw ValidationException::withMessages(['answers' => 'Too many answers for this lesson.']);
@@ -296,8 +327,7 @@ class ProgressService
 
     private function saveUnitTest(User $user, Unit $unit, int $score, Carbon $finishedAt): bool
     {
-        $passMark = $unit->pass_mark ?? (int) Setting::get('unit_test_pass_mark');
-        $passed = $score >= $passMark;
+        $passed = $score >= $this->passMark($unit);
 
         $progress = UnitProgress::firstOrNew(['user_id' => $user->id, 'unit_id' => $unit->id]);
         $progress->best_test_score = max((int) $progress->best_test_score, $score);

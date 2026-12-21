@@ -64,6 +64,7 @@ class PushTest extends TestCase
 
     public function test_announcements_are_sent_once(): void
     {
+        $this->travelTo(now('Africa/Mogadishu')->setTime(12, 0)->utc());
         $this->learner();
         $this->learner();
         Announcement::create(['title_so' => 'Ciid wanaagsan', 'body_so' => 'Dhibco labanlaab!']);
@@ -73,6 +74,20 @@ class PushTest extends TestCase
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'englisom-test/messages:send') && $request['message']['notification']['title'] === 'Ciid wanaagsan');
         $this->assertSame(2, collect(Http::recorded())->filter(fn ($r) => str_contains($r[0]->url(), 'messages:send'))->count());
+    }
+
+    public function test_announcements_wait_for_the_morning_in_somalia(): void
+    {
+        $this->travelTo(now('Africa/Mogadishu')->setTime(23, 0)->utc());
+        $this->learner();
+        $announcement = Announcement::create(['title_so' => 'Habeen', 'body_so' => 'Habeen wanaagsan']);
+
+        $this->artisan('englisom:send-announcements')->assertSuccessful();
+        $this->assertNull($announcement->fresh()->sent_at);
+
+        $this->travelTo(now('Africa/Mogadishu')->addDay()->setTime(8, 0)->utc());
+        $this->artisan('englisom:send-announcements')->assertSuccessful();
+        $this->assertNotNull($announcement->fresh()->sent_at);
     }
 
     public function test_plus_reminder_three_days_before_the_end(): void

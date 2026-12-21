@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ContentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\DeletionRequest;
@@ -9,6 +10,7 @@ use App\Models\Device;
 use App\Models\Level;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
@@ -19,8 +21,16 @@ class ProfileController extends Controller
     }
 
     /** Onboarding answers and profile changes. */
+    /** A learner can change their time zone once a week (a quick change could add a streak day). */
+    public const TIMEZONE_CHANGE_DAYS = 7;
+
     public function update(Request $request): UserResource
     {
+        // The app sends the avatar as a number.
+        if (is_int($request->input('avatar'))) {
+            $request->merge(['avatar' => (string) $request->input('avatar')]);
+        }
+
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'min:2', 'max:50'],
             'avatar' => ['sometimes', 'nullable', 'string', 'max:50'],
@@ -28,10 +38,21 @@ class ProfileController extends Controller
             'daily_goal' => ['sometimes', 'integer', 'min:1', 'max:500'],
             'reminder_time' => ['sometimes', 'nullable', 'date_format:H:i'],
             'timezone' => ['sometimes', 'timezone:all'],
-            'placement_level_id' => ['sometimes', 'nullable', Rule::exists(Level::class, 'id')],
+            'placement_level_id' => ['sometimes', 'nullable', Rule::exists(Level::class, 'id')->where('status', ContentStatus::Published->value)],
         ]);
 
-        $request->user()->update($data);
+        $user = $request->user();
+        if (isset($data['timezone']) && $data['timezone'] !== $user->timezone) {
+            // Ignored (not refused) when changed too often, so the rest still saves.
+            $key = 'timezone-changed:'.$user->id;
+            if (Cache::has($key)) {
+                unset($data['timezone']);
+            } else {
+                Cache::put($key, true, now()->addDays(self::TIMEZONE_CHANGE_DAYS));
+            }
+        }
+
+        $user->update($data);
 
         return new UserResource($request->user()->fresh());
     }

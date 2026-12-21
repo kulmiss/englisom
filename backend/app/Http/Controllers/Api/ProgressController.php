@@ -12,9 +12,13 @@ use App\Services\ProgressService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProgressController extends Controller
 {
+    /** Where the learner stopped in a lesson is small; refuse anything bigger. */
+    public const MAX_RESUME_BYTES = 20000;
+
     /**
      * Send results made offline (or online). Each result has its own
      * client_id, so sending the same result twice is safe.
@@ -29,12 +33,28 @@ class ProgressController extends Controller
             'attempts.*.unit_id' => ['nullable', 'integer'],
             'attempts.*.finished_at' => ['required', 'date'],
             'attempts.*.answers' => ['required', 'array', 'min:1', 'max:60'],
-            'attempts.*.answers.*.item_id' => ['nullable', 'integer', Rule::exists(Item::class, 'id')],
+            'attempts.*.abandoned' => ['sometimes', 'boolean'],
+            'attempts.*.answers.*.item_id' => ['nullable', 'integer'],
             'attempts.*.answers.*.correct' => ['required', 'boolean'],
             'resume' => ['array', 'max:50'],
-            'resume.*.lesson_id' => ['required', 'integer', Rule::exists(Lesson::class, 'id')],
-            'resume.*.state' => ['nullable', 'array'],
+            'resume.*.lesson_id' => ['required', 'integer'],
+            'resume.*.state' => ['nullable', 'array', function ($attribute, $value, $fail) {
+                if (strlen((string) json_encode($value)) > self::MAX_RESUME_BYTES) {
+                    $fail('The resume state is too big.');
+                }
+            }],
         ]);
+
+        // Check that the words and lessons exist with one query each
+        // (not one query per answer, which made big syncs slow).
+        $itemIds = collect($data['attempts'] ?? [])->pluck('answers')->flatten(1)->pluck('item_id')->filter()->unique();
+        if ($itemIds->diff(Item::whereIn('id', $itemIds)->pluck('id'))->isNotEmpty()) {
+            throw ValidationException::withMessages(['attempts' => 'An answer is about a word that does not exist.']);
+        }
+        $lessonIds = collect($data['resume'] ?? [])->pluck('lesson_id')->unique();
+        if ($lessonIds->diff(Lesson::whereIn('id', $lessonIds)->pluck('id'))->isNotEmpty()) {
+            throw ValidationException::withMessages(['resume' => 'Unknown lesson.']);
+        }
 
         $user = $request->user();
         $results = [];
@@ -84,6 +104,7 @@ class ProgressController extends Controller
             ->join('item_progress', 'item_progress.item_id', '=', 'items.id')
             ->where('item_progress.user_id', $request->user()->id)
             ->where('item_progress.due_at', '<=', now())
+            ->when(! $request->user()->hasPlus(), fn ($q) => $q->where('items.is_premium', false))
             ->orderBy('item_progress.due_at')
             ->limit(min(max($limit, 1), 50))
             ->select('items.*')

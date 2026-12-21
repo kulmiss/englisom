@@ -15,28 +15,18 @@ class CourseController extends Controller
     public function __construct(private ContentPack $pack) {}
 
     /** The course map (levels, units, lessons). */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(['levels' => $this->pack->course()]);
+        return response()->json(['levels' => $this->pack->course($request->user()->hasPlus())]);
     }
 
-    /** Download one unit for offline use. */
+    /** Download one unit for offline use. Free learners get no Plus-only lessons and words. */
     public function unit(Request $request, Unit $unit): JsonResponse
     {
         abort_unless($unit->isPublished() && $unit->level->isPublished(), 404);
         abort_if($unit->is_premium && ! $request->user()->hasPlus(), 403, 'plus_required');
 
-        $pack = $this->pack->unit($unit);
-
-        // Free learners do not get Plus-only lessons and words.
-        if (! $request->user()->hasPlus()) {
-            $pack['lessons'] = collect($pack['lessons'])
-                ->reject(fn ($lesson) => $lesson['is_premium'])
-                ->map(fn ($lesson) => [...$lesson, 'items' => collect($lesson['items'])->reject(fn ($i) => $i['is_premium'])->values()])
-                ->values();
-        }
-
-        return response()->json($pack);
+        return response()->json($this->pack->unit($unit, $request->user()->hasPlus()));
     }
 
     /**
@@ -56,7 +46,8 @@ class CourseController extends Controller
 
         abort_if($lesson === null, 404);
 
-        $unit = collect($this->pack->unit($lesson->unit)['lessons'])->firstWhere('id', $lesson->id);
+        // As a free learner: no Plus-only words.
+        $unit = collect($this->pack->unit($lesson->unit, plus: false)['lessons'])->firstWhere('id', $lesson->id);
 
         return response()->json(['unit_id' => $lesson->unit_id, 'lesson' => $unit]);
     }

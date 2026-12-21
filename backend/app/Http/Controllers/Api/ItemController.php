@@ -26,6 +26,8 @@ class ItemController extends Controller
     public function favorite(Request $request, Item $item): JsonResponse
     {
         $data = $request->validate(['favorite' => ['required', 'boolean']]);
+        // Only words the learner can see: published, and Plus-only words need Plus.
+        abort_unless($item->isPublished() && (! $item->is_premium || $request->user()->hasPlus()), 404);
 
         ItemProgress::updateOrCreate(
             ['user_id' => $request->user()->id, 'item_id' => $item->id],
@@ -39,6 +41,7 @@ class ItemController extends Controller
     {
         $items = Item::published()
             ->whereIn('id', $request->user()->itemProgress()->where('is_favorite', true)->select('item_id'))
+            ->when(! $request->user()->hasPlus(), fn ($q) => $q->where('is_premium', false))
             ->get();
 
         return response()->json(['items' => $items->map(fn (Item $item) => $pack->item($item))->values()]);

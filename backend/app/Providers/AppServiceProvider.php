@@ -32,9 +32,13 @@ class AppServiceProvider extends ServiceProvider
         Import::polymorphicUserRelationship();
         Export::polymorphicUserRelationship();
 
-        // API rate limits: 120 calls a minute per learner (or per phone before sign in).
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
-        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        // API rate limits: 120 calls a minute per learner.
+        // Before sign in we only know the IP address. Somali mobile networks put
+        // many people behind one IP (CGNAT), so those limits are much higher.
+        RateLimiter::for('api', fn (Request $request) => $request->user()
+            ? Limit::perMinute(120)->by('user:'.$request->user()->id)
+            : Limit::perMinute(1000)->by('ip:'.$request->ip()));
+        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(60)->by('ip:'.$request->ip()));
 
         // API docs (made automatically from the code) at /docs/api.
         // Only the signed-in admin can see them on the live server.

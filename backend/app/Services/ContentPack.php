@@ -16,8 +16,12 @@ use Illuminate\Support\Facades\Storage;
  */
 class ContentPack
 {
-    /** The course map: levels > units > lessons, without the words. */
-    public function course(): array
+    /**
+     * The course map: levels > units > lessons, without the words.
+     * $plus changes pack_version, so the app downloads the unit packs again
+     * when the learner gets (or loses) Plus.
+     */
+    public function course(bool $plus = false): array
     {
         $levels = Level::published()->orderBy('sort_order')->with([
             'units' => fn ($q) => $q->published()->orderBy('sort_order'),
@@ -38,7 +42,7 @@ class ContentPack
                 'image_url' => $this->url($unit->image_path),
                 'learning_reasons' => $unit->learning_reasons ?? [],
                 'is_premium' => $unit->is_premium,
-                'pack_version' => $this->unitVersion($unit),
+                'pack_version' => $this->unitVersion($unit, $plus),
                 'lessons' => $unit->lessons->map(fn (Lesson $lesson) => [
                     'id' => $lesson->id,
                     'title' => $lesson->title,
@@ -50,8 +54,12 @@ class ContentPack
         ])->values()->all();
     }
 
-    /** Everything the app needs to teach one unit offline. */
-    public function unit(Unit $unit): array
+    /**
+     * Everything the app needs to teach one unit offline.
+     * For free learners ($plus false) Plus-only lessons, words and the
+     * questions about those words are left out.
+     */
+    public function unit(Unit $unit, bool $plus = false): array
     {
         $unit->load([
             'level',
@@ -60,6 +68,11 @@ class ContentPack
             'lessons.questions' => fn ($q) => $q->published()->orderBy('sort_order'),
             'questions' => fn ($q) => $q->published()->whereNull('lesson_id')->orderBy('sort_order'),
         ]);
+
+        $premiumItemIds = $plus ? [] : Item::whereIn('lesson_id', $unit->lessons->pluck('id'))
+            ->where('is_premium', true)->pluck('id')->all();
+        $free = fn (Question $q) => ! in_array($q->item_id, $premiumItemIds);
+        $lessons = $plus ? $unit->lessons : $unit->lessons->reject(fn (Lesson $l) => $l->is_premium);
 
         return [
             'id' => $unit->id,
@@ -72,17 +85,18 @@ class ContentPack
             'image_url' => $this->url($unit->image_path),
             'is_premium' => $unit->is_premium,
             'pass_mark' => $unit->pass_mark ?? (int) Setting::get('unit_test_pass_mark'),
-            'pack_version' => $this->unitVersion($unit),
-            'lessons' => $unit->lessons->map(fn (Lesson $lesson) => [
+            'pack_version' => $this->unitVersion($unit, $plus),
+            'lessons' => $lessons->map(fn (Lesson $lesson) => [
                 'id' => $lesson->id,
                 'title' => $lesson->title,
                 'title_so' => $lesson->title_so,
                 'is_premium' => $lesson->is_premium,
                 'question_count' => $lesson->question_count ?? (int) Setting::get('lesson_question_count'),
-                'items' => $lesson->items->map(fn (Item $item) => $this->item($item))->values(),
-                'questions' => $lesson->questions->map(fn (Question $q) => $this->question($q))->values(),
+                'items' => $lesson->items->filter(fn (Item $item) => $plus || ! $item->is_premium)
+                    ->map(fn (Item $item) => $this->item($item))->values(),
+                'questions' => $lesson->questions->filter($free)->map(fn (Question $q) => $this->question($q))->values(),
             ])->values(),
-            'unit_test' => $unit->questions->map(fn (Question $q) => $this->question($q))->values(),
+            'unit_test' => $unit->questions->filter($free)->map(fn (Question $q) => $this->question($q))->values(),
         ];
     }
 
@@ -123,7 +137,7 @@ class ContentPack
      * Changes when anything in the unit changes, so the app knows
      * when to download the pack again.
      */
-    public function unitVersion(Unit $unit): string
+    public function unitVersion(Unit $unit, bool $plus = false): string
     {
         $lessonIds = $unit->lessons()->pluck('id');
         $times = [
@@ -134,6 +148,7 @@ class ContentPack
             Question::where('unit_id', $unit->id)->orWhereIn('lesson_id', $lessonIds)->max('updated_at'),
             Question::where('unit_id', $unit->id)->orWhereIn('lesson_id', $lessonIds)->count(),
             $unit->lessons()->count(),
+            $plus ? 'plus' : 'free',
         ];
 
         return substr(sha1(implode('|', $times)), 0, 12);
