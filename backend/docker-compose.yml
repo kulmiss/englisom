@@ -1,0 +1,42 @@
+# EngliSom local setup. Start it with:  docker compose up -d
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:80"           # http://localhost:8000
+    volumes:
+      - ./:/var/www/html
+    environment:
+      DB_HOST: mysql
+      DB_USERNAME: englisom
+      DB_PASSWORD: secret
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: englisom
+      MYSQL_USER: englisom
+      MYSQL_PASSWORD: secret         # local only, never use on the live server
+      MYSQL_ROOT_PASSWORD: rootsecret
+    ports:
+      - "3307:3306"         # 3307 so it does not clash with a MySQL already on your PC
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    ports:
+      - "8080:80"           # http://localhost:8080
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: root
+      PMA_PASSWORD: rootsecret
+    depends_on:
+      - mysql
+
+volumes:
+  mysql-data:
