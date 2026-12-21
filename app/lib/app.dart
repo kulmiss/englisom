@@ -7,6 +7,7 @@ import 'core/router.dart';
 import 'core/theme/app_theme.dart';
 import 'data/app_prefs.dart';
 import 'data/progress.dart';
+import 'data/quests.dart';
 import 'data/sync.dart';
 
 final routerProvider = Provider<GoRouter>((ref) => buildRouter());
@@ -42,6 +43,7 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
   void _wake() {
     if (!mounted) return;
     ref.read(progressProvider.notifier).refillHearts();
+    ref.read(questsProvider.notifier).refresh();
     ref.read(syncProvider.notifier).sync();
   }
 

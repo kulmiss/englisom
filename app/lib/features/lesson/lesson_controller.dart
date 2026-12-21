@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
+import '../../data/quests.dart';
 import '../../data/sync.dart';
 import 'engine.dart';
 
@@ -261,6 +262,8 @@ class LessonController extends Notifier<LessonRun> {
     final s = state;
     final bonus = s.perfect && !s.retry ? Points.perfectBonus : 0;
     final total = s.points + bonus;
+    final known = ref.read(progressProvider).learnedWords;
+    final newWords = s.lesson.items.where((w) => !known.contains(w.id)).length;
     final goal = ref
         .read(progressProvider.notifier)
         .finishLesson(
@@ -270,6 +273,14 @@ class LessonController extends Notifier<LessonRun> {
           wordIds: s.lesson.items.map((w) => w.id),
           answers: _answers.take(_maxAnswers(s)).toList(),
           seconds: DateTime.now().difference(s.startedAt).inSeconds,
+        );
+    ref
+        .read(questsProvider.notifier)
+        .lessonFinished(
+          isReview: s.lesson.id == reviewLessonId,
+          perfect: s.perfect,
+          correct: s.correct,
+          newWords: s.lesson.id == reviewLessonId ? 0 : newWords,
         );
     // Send it now if there is internet; otherwise it waits on the phone.
     ref.read(syncProvider.notifier).sync();

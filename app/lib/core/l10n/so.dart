@@ -226,4 +226,17 @@ class So {
       'Tijaabo: server lama xirin, xog tusaale ah ayaa la isticmaalayaa.';
   static const signInCancelled = 'Gelitaanka waa la joojiyay.';
   static const signInBlocked = 'Akoonkan waa la xiray. La xiriir caawimada.';
+
+  // Daily quests
+  static const questsTitle = 'Hawlaha maanta';
+  static const questsAllDone = 'Waad dhammaysay hawlaha maanta!';
+  static const questsTomorrow = 'Hawlo cusub ayaa berri imanaya.';
+  static String questLessons(int n) => 'Dhammee $n cashar';
+  static String questPerfect(int n) => n == 1
+      ? 'Dhammee cashar adigoon wax khaldin'
+      : 'Dhammee $n cashar adigoon wax khaldin';
+  static String questCorrect(int n) => "Si sax ah uga jawaab $n su'aalood";
+  static String questReview(int n) =>
+      n == 1 ? 'Samee dib u eegis' : 'Samee $n dib u eegis';
+  static String questWords(int n) => 'Baro $n eray oo cusub';
 }

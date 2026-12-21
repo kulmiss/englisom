@@ -14,6 +14,7 @@ import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
 import 'path_node.dart';
+import 'quests_card.dart';
 import 'unit_banner.dart';
 
 /// Home: the game-style lesson path.
@@ -36,6 +37,8 @@ class HomeScreen extends ConsumerWidget {
             hearts: p.hearts,
             unlimitedHearts: p.isPlusAt(now),
           ),
+          // Fixed under the stats, so it stays in view while the path scrolls.
+          const QuestsCard(),
           Expanded(
             child: RefreshIndicator(
               color: context.colors.primary,
