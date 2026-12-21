@@ -42,6 +42,8 @@ class ReviewScreen extends ConsumerWidget {
           children: [
             Text(So.tabReview, style: AppText.title.copyWith(color: c.ink)),
             const SizedBox(height: 16),
+            const StoriesCard(),
+            const SizedBox(height: 12),
             if (mistakes > 0) ...[
               MistakesCard(count: mistakes),
               const SizedBox(height: 16),
@@ -112,6 +114,24 @@ class ReviewScreen extends ConsumerWidget {
   }
 }
 
+/// Opens the stories list.
+class StoriesCard extends StatelessWidget {
+  const StoriesCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return PracticeCard(
+      icon: Icons.menu_book_rounded,
+      iconColor: c.primary,
+      iconBg: c.primarySoft,
+      title: So.stories,
+      body: So.storiesBody,
+      onTap: () => context.push('/stories'),
+    );
+  }
+}
+
 /// "Your mistakes": free practice of the words the learner got wrong.
 class MistakesCard extends StatelessWidget {
   const MistakesCard({super.key, required this.count});
@@ -120,50 +140,90 @@ class MistakesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-      decoration: BoxDecoration(
+    return PracticeCard(
+      icon: Icons.replay_rounded,
+      iconColor: c.red,
+      iconBg: c.redSoft,
+      title: So.mistakesTitle,
+      body: '$count ${So.mistakesBody}',
+      onTap: () => context.push('/lesson/$mistakesLessonId'),
+    );
+  }
+}
+
+/// A tappable card with an icon, a title and one line of text.
+class PracticeCard extends StatelessWidget {
+  const PracticeCard({
+    super.key,
+    required this.icon,
+    required this.iconColor,
+    required this.iconBg,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
+  final String title;
+  final String body;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      child: Material(
         color: c.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: c.border, width: 2),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             decoration: BoxDecoration(
-              color: c.redSoft,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: c.border, width: 2),
             ),
-            alignment: Alignment.center,
-            child: Icon(Icons.replay_rounded, color: c.red, size: 28),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  So.mistakesTitle,
-                  style: AppText.heading.copyWith(color: c.ink),
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, color: iconColor, size: 26),
                 ),
-                Text(
-                  '$count ${So.mistakesBody}',
-                  style: AppText.body.copyWith(color: c.muted, fontSize: 14),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppText.heading.copyWith(color: c.ink),
+                      ),
+                      Text(
+                        body,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.body.copyWith(
+                          color: c.muted,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                Icon(Icons.chevron_right_rounded, color: c.muted),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 120,
-            child: TactileButton(
-              label: So.practiceMistakes,
-              onPressed: () => context.push('/lesson/$mistakesLessonId'),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
