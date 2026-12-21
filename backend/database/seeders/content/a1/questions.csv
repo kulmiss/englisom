@@ -1,0 +1,56 @@
+unit,type,direction,prompt,options,answer,explanation_so
+0,multiple_choice,en_so,"Xarafkee ka maqan: A, B, _, D?",C|E|G|K,C,"Isku xigxigga waa A, B, C, D."
+0,multiple_choice,en_so,Imisa xaraf ayuu leeyahay Ingiriisigu?,20|24|26|30,26,Ingiriisigu wuxuu leeyahay 26 xaraf.
+0,typing,en_so,Qor xarafka weyn ee 'b'.,,B,Xarafka yar 'b' qaabkiisa weyn waa 'B'.
+0,matching,en_so,Isku xir xarafka iyo erayga.,A = apple|C = cat|D = dog|F = fish,A = apple|C = cat|D = dog|F = fish,Eray kasta wuxuu ku bilaabmaa xarafkiisa.
+0,multiple_choice,en_so,Erayga 'sun' wuxuu ku bilaabmaa xarafkee?,S|C|Z|U,S,Sun (qorrax) wuxuu ku bilaabmaa S.
+1,multiple_choice,en_so,Sidee loo yiraahdaa 'Mahadsanid' Ingiriisi?,Thank you|Hello|Sorry|Goodbye,Thank you,'Thank you' macnaheedu waa 'Mahadsanid'.
+1,multiple_choice,so_en,What does 'Nabad gelyo' mean?,Goodbye|Good morning|Please|Yes,Goodbye,'Nabad gelyo' waa 'Goodbye'.
+1,sentence_building,so_en,Magacaygu waa Amina.,My|name|is|Amina|are,My|name|is|Amina,'My name is' = 'Magacaygu waa'.
+1,typing,so_en,Qor Ingiriisi: 'Haa',,Yes|yes,'Haa' waa 'Yes'.
+1,matching,en_so,Isku xir salaanta.,Hello = Salaan|Good morning = Subax wanaagsan|Please = Fadlan|Sorry = Waan ka xumahay,Hello = Salaan|Good morning = Subax wanaagsan|Please = Fadlan|Sorry = Waan ka xumahay,
+2,multiple_choice,en_so,Waa maxay 'five'?,shan|lix|afar|toban,shan,'Five' = shan (5).
+2,multiple_choice,so_en,How do you say 'labaatan'?,twenty|twelve|two|thirty,twenty,'Labaatan' = twenty (20).
+2,typing,so_en,Qor Ingiriisi: 3,,three|Three,3 waa 'three'.
+2,matching,en_so,Isku xir tirooyinka.,one = kow|two = laba|ten = toban|one hundred = boqol,one = kow|two = laba|ten = toban|one hundred = boqol,
+2,sentence_building,so_en,Waxaan haystaa saddex buug.,I|have|three|books|book,I|have|three|books,Wax ka badan hal: 'books' (s ayaa lagu daraa).
+3,multiple_choice,so_en,What is 'hooyo'?,mother|father|sister|baby,mother,'Hooyo' = mother.
+3,multiple_choice,en_so,Waa maxay 'grandfather'?,awoowe|ayeeyo|adeer|aabbe,awoowe,'Grandfather' = awoowe.
+3,sentence_building,so_en,Tani waa hooyaday.,This|is|my|mother|father,This|is|my|mother,'My mother' = 'hooyaday'.
+3,typing,so_en,Qor Ingiriisi: 'aabbe',,father|Father,'Aabbe' waa 'father'.
+3,matching,en_so,Isku xir erayada.,I = aniga|you = adiga|he = isaga|she = iyada,I = aniga|you = adiga|he = isaga|she = iyada,
+4,multiple_choice,so_en,What colour is 'cagaar'?,green|red|blue|yellow,green,'Cagaar' = green.
+4,multiple_choice,en_so,Waa maxay 'big'?,weyn|yar|dheer|cusub,weyn,'Big' = weyn.
+4,sentence_building,so_en,Gaadhigu waa cas yahay.,The|car|is|red|are,The|car|is|red,Hal shay: 'is'.
+4,typing,so_en,Qor Ingiriisi: 'cad',,white|White,'Cad' waa 'white'.
+4,matching,en_so,Isku xir lidka.,hot = kulul|cold = qabow|new = cusub|old = duug,hot = kulul|cold = qabow|new = cusub|old = duug,
+5,multiple_choice,so_en,What is 'biyo'?,water|milk|tea|juice,water,'Biyo' = water.
+5,multiple_choice,en_so,Waa maxay 'breakfast'?,quraac|qado|casho|rooti,quraac,'Breakfast' = quraac.
+5,sentence_building,so_en,Biyo ayaan rabaa.,I|want|water|like,I|want|water,'I want' = 'Waxaan rabaa'.
+5,typing,so_en,Qor Ingiriisi: 'bariis',,rice|Rice,'Bariis' waa 'rice'.
+5,matching,en_so,Isku xir cuntada.,bread = rooti|milk = caano|egg = ukun|fish = kalluun,bread = rooti|milk = caano|egg = ukun|fish = kalluun,
+6,multiple_choice,so_en,What is 'albaab'?,door|window|wall|room,door,'Albaab' = door.
+6,multiple_choice,en_so,Waa maxay 'kitchen'?,jiko|musqul|qol|beer,jiko,'Kitchen' = jiko.
+6,sentence_building,so_en,Kani waa gurigayga.,This|is|my|house|that,This|is|my|house,Shay dhow: 'this'.
+6,typing,so_en,Qor Ingiriisi: 'kursi',,chair|Chair,'Kursi' waa 'chair'.
+6,matching,en_so,Isku xir alaabta.,table = miis|bed = sariir|cup = koob|spoon = qaaddo,table = miis|bed = sariir|cup = koob|spoon = qaaddo,
+7,multiple_choice,so_en,What is 'madax'?,head|hand|heart|hair,head,'Madax' = head.
+7,multiple_choice,en_so,Waa maxay 'doctor'?,dhakhtar|daawo|isbitaal|macallin,dhakhtar,'Doctor' = dhakhtar.
+7,sentence_building,so_en,Maanta waan bukaa.,I|am|sick|today|is,I|am|sick|today,'I am sick' = 'Waan bukaa'.
+7,typing,so_en,Qor Ingiriisi: 'gacan',,hand|Hand,'Gacan' waa 'hand'.
+7,matching,en_so,Isku xir qaybaha jirka.,eye = il|ear = dheg|nose = san|mouth = af,eye = il|ear = dheg|nose = san|mouth = af,
+8,multiple_choice,so_en,What is 'Jimce'?,Friday|Monday|Sunday|Thursday,Friday,'Jimce' = Friday.
+8,multiple_choice,en_so,Waa maxay 'tomorrow'?,berri|shalay|maanta|hadda,berri,'Tomorrow' = berri.
+8,sentence_building,so_en,Maanta waa Jimce.,Today|is|Friday|are,Today|is|Friday,Maalmaha waxaa lagu qoraa xaraf weyn: Friday.
+8,typing,so_en,Qor Ingiriisi: 'toddobaad',,week|Week,'Toddobaad' waa 'week'.
+8,matching,en_so,Isku xir waqtiga.,morning = subax|night = habeen|day = maalin|year = sannad,morning = subax|night = habeen|day = maalin|year = sannad,
+9,multiple_choice,so_en,What is 'kabo'?,shoes|socks|shirt|hat,shoes,'Kabo' = shoes.
+9,multiple_choice,en_so,Waa maxay 'expensive'?,qaali|jaban|cusub|furan,qaali,'Expensive' = qaali.
+9,sentence_building,so_en,Waa immisa?,How|much|is|it|many,How|much|is|it,Qiimaha: 'How much is it?'
+9,typing,so_en,Qor Ingiriisi: 'lacag',,money|Money,'Lacag' waa 'money'.
+9,matching,en_so,Isku xir dharka.,shirt = shaati|dress = dirac|hijab = xijaab|bag = boorso,shirt = shaati|dress = dirac|hijab = xijaab|bag = boorso,
+10,multiple_choice,so_en,What is 'masjid'?,mosque|market|school|bank,mosque,'Masjid' = mosque.
+10,multiple_choice,en_so,Waa maxay 'left'?,bidix|midig|toos|dhow,bidix,'Left' = bidix.
+10,sentence_building,so_en,Masjidku xaggee buu ku yaal?,Where|is|the|mosque|are,Where|is|the|mosque,'Where is...?' = 'Xaggee buu ku yaal...?'
+10,typing,so_en,Qor Ingiriisi: 'bas',,bus|Bus,'Bas' waa 'bus'.
+10,matching,en_so,Isku xir gaadiidka.,car = gaadhi|plane = diyaarad|bicycle = baaskiil|taxi = tagsi,car = gaadhi|plane = diyaarad|bicycle = baaskiil|taxi = tagsi,

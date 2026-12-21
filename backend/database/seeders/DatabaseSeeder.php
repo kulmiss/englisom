@@ -11,6 +11,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([AppDataSeeder::class, SampleContentSeeder::class]);
+        $this->call([AppDataSeeder::class, A1ContentSeeder::class]);
     }
 }
