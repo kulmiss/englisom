@@ -1,0 +1,332 @@
+unit,lesson,lesson_title,lesson_title_so,type,english,somali,pronunciation_so,example_en,example_so
+0,1,Letters A to I,Xarfaha A ilaa I,word,A a,A,Ey,A is for apple.,A waa tufaax (apple).
+0,1,Letters A to I,Xarfaha A ilaa I,word,B b,B,Bii,B is for ball.,B waa kubad (ball).
+0,1,Letters A to I,Xarfaha A ilaa I,word,C c,C,Sii,C is for cat.,C waa bisad (cat).
+0,1,Letters A to I,Xarfaha A ilaa I,word,D d,D,Dii,D is for dog.,D waa eey (dog).
+0,1,Letters A to I,Xarfaha A ilaa I,word,E e,E,Ii,E is for egg.,E waa ukun (egg).
+0,1,Letters A to I,Xarfaha A ilaa I,word,F f,F,Ef,F is for fish.,F waa kalluun (fish).
+0,1,Letters A to I,Xarfaha A ilaa I,word,G g,G,Jii,G is for goat.,G waa ri' (goat).
+0,1,Letters A to I,Xarfaha A ilaa I,word,H h,H,Eyj,H is for house.,H waa guri (house).
+0,1,Letters A to I,Xarfaha A ilaa I,word,I i,I,Aay,I is for ice.,I waa baraf (ice).
+0,2,Letters J to R,Xarfaha J ilaa R,word,J j,J,Jey,J is for juice.,J waa casiir (juice).
+0,2,Letters J to R,Xarfaha J ilaa R,word,K k,K,Key,K is for key.,K waa fure (key).
+0,2,Letters J to R,Xarfaha J ilaa R,word,L l,L,El,L is for lion.,L waa libaax (lion).
+0,2,Letters J to R,Xarfaha J ilaa R,word,M m,M,Em,M is for moon.,M waa dayax (moon).
+0,2,Letters J to R,Xarfaha J ilaa R,word,N n,N,En,N is for nose.,N waa san (nose).
+0,2,Letters J to R,Xarfaha J ilaa R,word,O o,O,Oow,O is for orange.,O waa liin macaan (orange).
+0,2,Letters J to R,Xarfaha J ilaa R,word,P p,P,Pii,P is for pen.,P waa qalin (pen).
+0,2,Letters J to R,Xarfaha J ilaa R,word,Q q,Q,Kiyuu,Q is for queen.,Q waa boqorad (queen).
+0,2,Letters J to R,Xarfaha J ilaa R,word,R r,R,Aar,R is for rain.,R waa roob (rain).
+0,3,Letters S to Z,Xarfaha S ilaa Z,word,S s,S,Es,S is for sun.,S waa qorrax (sun).
+0,3,Letters S to Z,Xarfaha S ilaa Z,word,T t,T,Tii,T is for tree.,T waa geed (tree).
+0,3,Letters S to Z,Xarfaha S ilaa Z,word,U u,U,Yuu,U is for umbrella.,U waa dallad (umbrella).
+0,3,Letters S to Z,Xarfaha S ilaa Z,word,V v,V,Vii,V is for vegetables.,V waa khudaar (vegetables).
+0,3,Letters S to Z,Xarfaha S ilaa Z,word,W w,W,Dabal-yuu,W is for water.,W waa biyo (water).
+0,3,Letters S to Z,Xarfaha S ilaa Z,word,X x,X,Eks,X is in box.,X waxay ku jirtaa sanduuq (box).
+0,3,Letters S to Z,Xarfaha S ilaa Z,word,Y y,Y,Waay,Y is for yes.,Y waa haa (yes).
+0,3,Letters S to Z,Xarfaha S ilaa Z,word,Z z,Z,Sed,Z is for zebra.,Z waa dameer farow (zebra).
+1,1,Say hello,Salaan,word,Hello,Salaan,He-loo,"Hello, Amina!","Salaan, Amina!"
+1,1,Say hello,Salaan,phrase,Good morning,Subax wanaagsan,Gud moor-ning,"Good morning, Ahmed.","Subax wanaagsan, Axmed."
+1,1,Say hello,Salaan,phrase,Good afternoon,Galab wanaagsan,Gud aaf-tar-nuun,"Good afternoon, Hodan.","Galab wanaagsan, Hodan."
+1,1,Say hello,Salaan,phrase,Good evening,Fiid wanaagsan,Gud iif-ning,"Good evening, Ali.","Fiid wanaagsan, Cali."
+1,1,Say hello,Salaan,phrase,Good night,Habeen wanaagsan,Gud naayt,"Good night, Mother.","Habeen wanaagsan, hooyo."
+1,1,Say hello,Salaan,word,Goodbye,Nabad gelyo,Gud-baay,"Goodbye, Omar.","Nabad gelyo, Cumar."
+1,1,Say hello,Salaan,phrase,See you later,Mar dambe ayaan ku arki doonaa,Sii yuu leey-tar,"See you later, Fadumo.","Mar dambe ayaan ku arki doonaa, Faadumo."
+1,1,Say hello,Salaan,word,Welcome,Soo dhawoow,Wel-kam,Welcome to our home.,Ku soo dhawoow gurigayaga.
+1,1,Say hello,Salaan,phrase,Thank you,Mahadsanid,Taank yuu,"Thank you, Hodan.","Mahadsanid, Hodan."
+1,1,Say hello,Salaan,word,Yes,Haa,Yes,"Yes, please.","Haa, fadlan."
+1,1,Say hello,Salaan,word,No,Maya,Noow,"No, thank you.","Maya, mahadsanid."
+1,2,Meet people,Is barasho,phrase,How are you?,Sidee tahay?,Haaw aar yuu?,"How are you, Yusuf?","Sidee tahay, Yuusuf?"
+1,2,Meet people,Is barasho,phrase,I am fine,Waan fiicanahay,Aay am faayn,"I am fine, thank you.","Waan fiicanahay, mahadsanid."
+1,2,Meet people,Is barasho,phrase,What is your name?,Magacaa?,Wat is yoor neym?,Hello! What is your name?,Salaan! Magacaa?
+1,2,Meet people,Is barasho,phrase,My name is,Magacaygu waa,Maay neym is,My name is Amina.,Magacaygu waa Amina.
+1,2,Meet people,Is barasho,phrase,Nice to meet you,Ku faraxsanahay inaan ku barto,Naays tu miit yuu,"Nice to meet you, Hassan.","Ku faraxsanahay inaan ku barto, Xasan."
+1,2,Meet people,Is barasho,phrase,Where are you from?,Xaggee baad ka timid?,Weer aar yuu from?,"Where are you from, Sahra?","Xaggee baad ka timid, Sahra?"
+1,2,Meet people,Is barasho,phrase,I am from,Waxaan ka imid,Aay am from,I am from Somalia.,Waxaan ka imid Soomaaliya.
+1,2,Meet people,Is barasho,word,Please,Fadlan,Pliis,"Water, please.","Biyo, fadlan."
+1,2,Meet people,Is barasho,word,Sorry,Waan ka xumahay,So-ri,"Sorry, I am late.","Waan ka xumahay, waan daahay."
+1,2,Meet people,Is barasho,phrase,Excuse me,Iga raalli ahow,Eks-kiyuus mii,"Excuse me, where is the school?","Iga raalli ahow, dugsigu xaggee buu ku yaal?"
+1,3,People,Dadka,phrase,You're welcome,Adaa mudan,Yoor wel-kam,Thank you! You're welcome.,Mahadsanid! Adaa mudan.
+1,3,People,Dadka,word,friend,saaxiib,Firend,Ayaan is my friend.,Ayaan waa saaxiibkay.
+1,3,People,Dadka,word,teacher,macallin,Tii-jar,Mr. Ali is a teacher.,Mudane Cali waa macallin.
+1,3,People,Dadka,word,student,arday,Istuu-dent,I am a student.,Waxaan ahay arday.
+1,3,People,Dadka,word,man,nin,Maan,The man is tall.,Ninku waa dheer yahay.
+1,3,People,Dadka,word,woman,haweeney,Wu-man,The woman is a doctor.,Haweeneydu waa dhakhtarad.
+1,3,People,Dadka,word,boy,wiil,Booy,The boy is happy.,Wiilku waa faraxsan yahay.
+1,3,People,Dadka,word,girl,gabadh,Gerl,The girl is my sister.,Gabadhu waa walaashay.
+1,3,People,Dadka,word,Mr.,Mudane,Mis-tar,"Good morning, Mr. Omar.","Subax wanaagsan, Mudane Cumar."
+1,3,People,Dadka,word,Mrs.,Marwo,Mi-sis,"Good morning, Mrs. Asha.","Subax wanaagsan, Marwo Caasha."
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,zero,eber,Sii-roow,My phone number starts with zero.,Lambarka telefoonkaygu wuxuu ku bilaabmaa eber.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,one,kow,Wan,I have one brother.,Waxaan leeyahay hal walaal.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,two,laba,Tuu,I have two hands.,Waxaan leeyahay laba gacmood.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,three,saddex,Tirii,I have three books.,Waxaan haystaa saddex buug.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,four,afar,Foor,A cat has four legs.,Bisaddu waxay leedahay afar lugood.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,five,shan,Faayf,We pray five times a day.,Maalintii shan jeer ayaan tukannaa.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,six,lix,Siks,Ahmed is six years old.,Axmed wuxuu jiraa lix sano.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,seven,toddoba,Se-fan,A week has seven days.,Toddobaadku wuxuu leeyahay toddoba maalmood.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,eight,siddeed,Eyt,I wake up at eight.,Waxaan tooskaa siddeedda.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,nine,sagaal,Naayn,Nine students are in class.,Sagaal arday ayaa fasalka jooga.
+2,1,Numbers 0 to 10,Tirooyinka 0 ilaa 10,word,ten,toban,Ten,I have ten fingers.,Waxaan leeyahay toban farood.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,eleven,kow iyo toban,I-le-fan,Omar is eleven.,Cumar wuxuu jiraa kow iyo toban sano.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,twelve,laba iyo toban,Tu-welf,A year has twelve months.,Sannadku wuxuu leeyahay laba iyo toban bilood.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,thirteen,saddex iyo toban,Ter-tiin,Hodan is thirteen.,Hodan waxay jirtaa saddex iyo toban sano.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,fourteen,afar iyo toban,For-tiin,I have fourteen pens.,Waxaan haystaa afar iyo toban qalin.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,fifteen,shan iyo toban,Fif-tiin,The bus comes in fifteen minutes.,Basku wuxuu imanayaa shan iyo toban daqiiqo kadib.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,sixteen,lix iyo toban,Siks-tiin,Yusuf is sixteen.,Yuusuf wuxuu jiraa lix iyo toban sano.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,seventeen,toddoba iyo toban,Se-fan-tiin,There are seventeen chairs.,Waxaa jira toddoba iyo toban kursi.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,eighteen,siddeed iyo toban,Ey-tiin,My brother is eighteen.,Walaalkay wuxuu jiraa siddeed iyo toban sano.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,nineteen,sagaal iyo toban,Naayn-tiin,I read nineteen pages.,Waxaan akhriyay sagaal iyo toban bog.
+2,2,Numbers 11 to 20,Tirooyinka 11 ilaa 20,word,twenty,labaatan,Tu-wen-ti,I have twenty dollars.,Waxaan haystaa labaatan doollar.
+2,3,Bigger numbers,Tirooyin waaweyn,word,thirty,soddon,Ter-ti,A month has thirty days.,Bishu waxay leedahay soddon maalmood.
+2,3,Bigger numbers,Tirooyin waaweyn,word,forty,afartan,For-ti,My father is forty.,Aabbahay wuxuu jiraa afartan sano.
+2,3,Bigger numbers,Tirooyin waaweyn,word,fifty,konton,Fif-ti,The shirt is fifty dollars.,Shaatigu waa konton doollar.
+2,3,Bigger numbers,Tirooyin waaweyn,word,sixty,lixdan,Siks-ti,An hour has sixty minutes.,Saacaddu waxay leedahay lixdan daqiiqo.
+2,3,Bigger numbers,Tirooyin waaweyn,word,seventy,toddobaatan,Se-fan-ti,My grandfather is seventy.,Awoowahay wuxuu jiraa toddobaatan sano.
+2,3,Bigger numbers,Tirooyin waaweyn,word,eighty,siddeetan,Ey-ti,There are eighty students.,Waxaa jira siddeetan arday.
+2,3,Bigger numbers,Tirooyin waaweyn,word,ninety,sagaashan,Naayn-ti,The book has ninety pages.,Buuggu wuxuu leeyahay sagaashan bog.
+2,3,Bigger numbers,Tirooyin waaweyn,word,one hundred,boqol,Wan han-dred,I can count to one hundred.,Waxaan tirin karaa ilaa boqol.
+2,3,Bigger numbers,Tirooyin waaweyn,phrase,How many?,Immisa?,Haaw me-ni?,How many brothers do you have?,Immisa walaal ayaad leedahay?
+3,1,My family,Qoyskayga,word,family,qoys,Fa-mi-li,I love my family.,Waan jeclahay qoyskayga.
+3,1,My family,Qoyskayga,word,mother,hooyo,Ma-dhar,This is my mother.,Tani waa hooyaday.
+3,1,My family,Qoyskayga,word,father,aabbe,Faa-dhar,My father is Ali.,Aabbahay waa Cali.
+3,1,My family,Qoyskayga,word,parents,waalidiin,Pee-rents,My parents are at home.,Waalidiintay guriga ayay joogaan.
+3,1,My family,Qoyskayga,word,brother,walaal (wiil),Bara-dhar,Omar is my brother.,Cumar waa walaalkay.
+3,1,My family,Qoyskayga,word,sister,walaal (gabadh),Sis-tar,Hodan is my sister.,Hodan waa walaashay.
+3,1,My family,Qoyskayga,word,son,wiil,San,Their son is Yusuf.,Wiilkooda waa Yuusuf.
+3,1,My family,Qoyskayga,word,daughter,gabadh,Doo-tar,Their daughter is Amina.,Gabadhooda waa Amina.
+3,1,My family,Qoyskayga,word,child,ilmo,Chaayld,The child is sleeping.,Ilmuhu wuu hurdaa.
+3,1,My family,Qoyskayga,word,children,carruur,Chil-dren,They have three children.,Waxay leeyihiin saddex carruur ah.
+3,2,Relatives,Qaraabada,word,baby,ilmo yar,Bee-bi,The baby is small.,Ilmaha yari waa yar yahay.
+3,2,Relatives,Qaraabada,word,grandmother,ayeeyo,Garaand-ma-dhar,My grandmother tells stories.,Ayeeyaday sheekooyin ayay sheegtaa.
+3,2,Relatives,Qaraabada,word,grandfather,awoowe,Garaand-faa-dhar,My grandfather is old.,Awoowahay waa duq.
+3,2,Relatives,Qaraabada,word,uncle (father's side),adeer,An-kal,My uncle Hassan lives here.,Adeerkay Xasan halkan ayuu deggan yahay.
+3,2,Relatives,Qaraabada,word,uncle (mother's side),abti,An-kal,My uncle is a teacher.,Abtigay waa macallin.
+3,2,Relatives,Qaraabada,word,aunt (father's side),eeddo,Aant,My aunt is kind.,Eeddaday waa naxariis badan tahay.
+3,2,Relatives,Qaraabada,word,aunt (mother's side),habaryar,Aant,My aunt visits us.,Habaryartay way na soo booqataa.
+3,2,Relatives,Qaraabada,word,husband,sey,Has-band,Her husband is a doctor.,Seygeedu waa dhakhtar.
+3,2,Relatives,Qaraabada,word,wife,xaas,Waayf,His wife is a teacher.,Xaaskiisu waa macallimad.
+3,2,Relatives,Qaraabada,word,cousin,ina adeer,Ka-san,My cousin is my friend.,Ina adeerkay waa saaxiibkay.
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,I,aniga,Aay,I am a student.,Aniga waxaan ahay arday.
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,you,adiga,Yuu,You are my friend.,Adiga waxaad tahay saaxiibkay.
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,he,isaga,Hii,He is my brother.,Isagu waa walaalkay.
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,she,iyada,Shii,She is my sister.,Iyadu waa walaashay.
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,we,annaga,Wii,We are a family.,Annagu waxaan nahay qoys.
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,they,iyaga,Dhey,They are my parents.,Iyagu waa waalidiintay.
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,my,-kay / -tay,Maay,This is my book.,Kani waa buuggayga.
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,your,-kaa / -taa,Yoor,Is this your bag?,Tani ma boorsadaadaa?
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,his,-kiisa / -tiisa,Hiis,His name is Omar.,Magaciisu waa Cumar.
+3,3,"I, you, he, she","Aniga, adiga, isaga, iyada",word,her,-keeda / -teeda,Her,Her name is Asha.,Magaceedu waa Caasha.
+4,1,Colours,Midabada,word,colour,midab,Ka-lar,What colour is it?,Waa midabkee?
+4,1,Colours,Midabada,word,red,cas,Red,The car is red.,Gaadhigu waa cas yahay.
+4,1,Colours,Midabada,word,blue,buluug,Buluu,The sky is blue.,Cirku waa buluug.
+4,1,Colours,Midabada,word,green,cagaar,Giriin,The tree is green.,Geedku waa cagaar.
+4,1,Colours,Midabada,word,yellow,huruud,Ye-loow,The sun is yellow.,Qorraxdu waa huruud.
+4,1,Colours,Midabada,word,black,madow,Balaak,My bag is black.,Boorsadaydu waa madow.
+4,1,Colours,Midabada,word,white,cad,Waayt,Milk is white.,Caanuhu waa cad yihiin.
+4,1,Colours,Midabada,word,brown,bunni,Baraawn,The table is brown.,Miisku waa bunni.
+4,1,Colours,Midabada,word,orange (colour),oranji,O-rinj,The ball is orange.,Kubaddu waa oranji.
+4,1,Colours,Midabada,word,pink,casaan khafiif,Pink,Her scarf is pink.,Garbasaarkeedu waa casaan khafiif.
+4,1,Colours,Midabada,word,grey,dambas,Grey,The cat is grey.,Bisaddu waa dambas.
+4,2,Big and small,Weyn iyo yar,word,big,weyn,Big,The house is big.,Gurigu waa weyn yahay.
+4,2,Big and small,Weyn iyo yar,word,small,yar,Is-mool,The cup is small.,Koobku waa yar yahay.
+4,2,Big and small,Weyn iyo yar,word,long,dheer,Long,The road is long.,Waddadu waa dheer tahay.
+4,2,Big and small,Weyn iyo yar,word,short,gaaban,Shoort,My brother is short.,Walaalkay waa gaaban yahay.
+4,2,Big and small,Weyn iyo yar,word,tall,dheer,Tool,My father is tall.,Aabbahay waa dheer yahay.
+4,2,Big and small,Weyn iyo yar,word,new,cusub,Niyuu,I have a new phone.,Waxaan haystaa telefoon cusub.
+4,2,Big and small,Weyn iyo yar,word,old,duug,Oowld,This shirt is old.,Shaatigan waa duug.
+4,2,Big and small,Weyn iyo yar,word,hot,kulul,Hot,The tea is hot.,Shaahu waa kulul yahay.
+4,2,Big and small,Weyn iyo yar,word,cold,qabow,Koowld,The water is cold.,Biyuhu waa qabow yihiin.
+4,2,Big and small,Weyn iyo yar,word,clean,nadiif,Kiliin,The room is clean.,Qolku waa nadiif.
+4,3,How is it?,Sidee buu yahay?,word,good,wanaagsan,Gud,This is a good book.,Kani waa buug wanaagsan.
+4,3,How is it?,Sidee buu yahay?,word,bad,xun,Baad,The weather is bad.,Cimiladu waa xun tahay.
+4,3,How is it?,Sidee buu yahay?,word,happy,faraxsan,Haa-pi,I am happy today.,Maanta waan faraxsanahay.
+4,3,How is it?,Sidee buu yahay?,word,sad,murugaysan,Saad,Why are you sad?,Maxaad u murugaysan tahay?
+4,3,How is it?,Sidee buu yahay?,word,beautiful,qurux badan,Biyuu-ti-ful,The flower is beautiful.,Ubaxu waa qurux badan yahay.
+4,3,How is it?,Sidee buu yahay?,word,easy,fudud,Ii-si,English is easy.,Ingiriisigu waa fudud yahay.
+4,3,How is it?,Sidee buu yahay?,word,difficult,adag,Di-fi-kalt,This question is difficult.,Su'aashani waa adag tahay.
+4,3,How is it?,Sidee buu yahay?,word,fast,dhakhso,Faast,The car is fast.,Gaadhigu waa dhakhso badan yahay.
+4,3,How is it?,Sidee buu yahay?,word,slow,gaabis,Is-loow,The bus is slow.,Basku waa gaabis.
+4,3,How is it?,Sidee buu yahay?,word,dirty,wasakh,Der-ti,My shoes are dirty.,Kabahaygu waa wasakh.
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,water,biyo,Woo-tar,I want water.,Biyo ayaan rabaa.
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,milk,caano,Milk,The baby drinks milk.,Ilmuhu caano ayuu cabbaa.
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,tea,shaah,Tii,We drink tea in the morning.,Subaxdii shaah ayaan cabnaa.
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,coffee,qaxwo,Ko-fi,My father likes coffee.,Aabbahay qaxwo ayuu jecel yahay.
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,juice,casiir,Juus,"Mango juice, please.","Casiir cambe, fadlan."
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,bread,rooti,Bared,Ahmed eats bread.,Axmed rooti ayuu cunaa.
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,rice,bariis,Raays,We eat rice for lunch.,Qadada bariis ayaan cunnaa.
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,pasta,baasto,Paas-ta,Mother cooks pasta.,Hooyo baasto ayay karisaa.
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,sugar,sonkor,Shu-gar,"Tea with sugar, please.","Shaah sonkor leh, fadlan."
+5,1,Drinks and basics,Cabitaanka iyo aasaaska,word,salt,cusbo,Soolt,Add some salt.,Wax cusbo ah ku dar.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,banana,muus,Ba-naa-na,The banana is yellow.,Muusku waa huruud.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,apple,tufaax,Aa-pal,I eat an apple.,Tufaax ayaan cunaa.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,orange,liin macaan,O-rinj,This orange is sweet.,Liin macaankani waa macaan yahay.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,mango,cambe,Maan-goow,Mangoes are sweet.,Cambuhu waa macaan yahay.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,dates,timir,Deyts,We eat dates in Ramadan.,Bisha Ramadaan timir ayaan cunnaa.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,vegetables,khudaar,Fej-te-bals,Vegetables are good for you.,Khudaartu way kuu fiican tahay.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,potato,baradho,Po-tey-toow,I like potatoes.,Baradhada waan jeclahay.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,tomato,yaanyo,To-maa-toow,The tomato is red.,Yaanyadu waa cas tahay.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,onion,basal,An-yan,Cut the onion.,Basasha jar.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,meat,hilib,Miit,We eat meat on Friday.,Jimcaha hilib ayaan cunnaa.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,chicken,digaag,Chi-kin,"Chicken and rice, please.","Digaag iyo bariis, fadlan."
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,fish,kalluun,Fish,Fish is good food.,Kalluunku waa cunto fiican.
+5,2,"Fruit, vegetables and meat","Miro, khudaar iyo hilib",word,egg,ukun,Eg,I eat an egg for breakfast.,Quraacda ukun ayaan cunaa.
+5,3,Meals,Waqtiyada cuntada,word,breakfast,quraac,Brek-fast,Breakfast is ready.,Quraacdu way diyaar tahay.
+5,3,Meals,Waqtiyada cuntada,word,lunch,qado,Lanj,We eat lunch at one.,Qadada waxaan cunnaa kowda.
+5,3,Meals,Waqtiyada cuntada,word,dinner,casho,Di-nar,Dinner is at eight.,Cashadu waa siddeedda.
+5,3,Meals,Waqtiyada cuntada,word,eat,cun,Iit,Let's eat together.,Aan wada cunno.
+5,3,Meals,Waqtiyada cuntada,word,drink,cab,Dirink,Drink your milk.,Caanahaaga cab.
+5,3,Meals,Waqtiyada cuntada,phrase,I am hungry,Waan gaajaysanahay,Aay am han-gri,"Mother, I am hungry.","Hooyo, waan gaajaysanahay."
+5,3,Meals,Waqtiyada cuntada,phrase,I am thirsty,Waan harraadsanahay,Aay am ter-sti,"I am thirsty. Water, please.","Waan harraadsanahay. Biyo, fadlan."
+5,3,Meals,Waqtiyada cuntada,phrase,I want,Waxaan rabaa,Aay wont,I want rice.,Bariis ayaan rabaa.
+5,3,Meals,Waqtiyada cuntada,phrase,I like,Waan jeclahay,Aay laayk,I like fish.,Kalluunka waan jeclahay.
+5,3,Meals,Waqtiyada cuntada,word,delicious,macaan,Di-li-shas,The food is delicious.,Cuntadu waa macaan tahay.
+6,1,Rooms,Qolalka,word,house,guri,Haaws,This is my house.,Kani waa gurigayga.
+6,1,Rooms,Qolalka,word,room,qol,Ruum,My room is small.,Qolkaygu waa yar yahay.
+6,1,Rooms,Qolalka,word,kitchen,jiko,Ki-chen,Mother is in the kitchen.,Hooyo waxay joogtaa jikada.
+6,1,Rooms,Qolalka,word,bathroom,musqul,Baas-ruum,Where is the bathroom?,Musqushu xaggee bay ku taal?
+6,1,Rooms,Qolalka,word,bedroom,qolka jiifka,Bed-ruum,The bedroom is clean.,Qolka jiifku waa nadiif.
+6,1,Rooms,Qolalka,word,door,albaab,Door,"Close the door, please.","Albaabka xir, fadlan."
+6,1,Rooms,Qolalka,word,window,daaqad,Win-doow,Open the window.,Daaqadda fur.
+6,1,Rooms,Qolalka,word,floor,dhul,Floor,The floor is clean.,Dhulku waa nadiif.
+6,1,Rooms,Qolalka,word,wall,derbi,Wool,The wall is white.,Derbigu waa cad yahay.
+6,1,Rooms,Qolalka,word,garden,beer,Gaar-den,We have a small garden.,Waxaan leenahay beer yar.
+6,2,Furniture,Alaabta guriga,word,table,miis,Tey-bal,The book is on the table.,Buuggu wuxuu saaran yahay miiska.
+6,2,Furniture,Alaabta guriga,word,chair,kursi,Cheer,Sit on the chair.,Kursiga ku fadhiiso.
+6,2,Furniture,Alaabta guriga,word,bed,sariir,Bed,The bed is big.,Sariirtu waa weyn tahay.
+6,2,Furniture,Alaabta guriga,word,sofa,fadhi,Soow-fa,We sit on the sofa.,Fadhiga ayaan ku fadhiisannaa.
+6,2,Furniture,Alaabta guriga,word,lamp,nal,Laamp,Turn on the lamp.,Nalka shid.
+6,2,Furniture,Alaabta guriga,word,TV,telefishin,Tii-fii,The TV is new.,Telefishinku waa cusub yahay.
+6,2,Furniture,Alaabta guriga,word,phone,telefoon,Foown,Where is my phone?,Telefoonkaygu xaggee buu yaal?
+6,2,Furniture,Alaabta guriga,word,clock,saacad,Kilok,The clock is on the wall.,Saacaddu waxay ku taal derbiga.
+6,2,Furniture,Alaabta guriga,word,mirror,muraayad,Mi-rar,Look in the mirror.,Muraayadda iska eeg.
+6,2,Furniture,Alaabta guriga,word,prayer mat,sajaayad,Pireer maat,My prayer mat is green.,Sajaayaddaydu waa cagaar.
+6,3,In the kitchen,Jikada,word,cup,koob,Kap,"A cup of tea, please.","Koob shaah ah, fadlan."
+6,3,In the kitchen,Jikada,word,glass,galaas,Galaas,"A glass of water, please.","Galaas biyo ah, fadlan."
+6,3,In the kitchen,Jikada,word,plate,saxan,Pleyt,Put the rice on the plate.,Bariiska saxanka saar.
+6,3,In the kitchen,Jikada,word,spoon,qaaddo,Is-puun,I need a spoon.,Qaaddo ayaan u baahanahay.
+6,3,In the kitchen,Jikada,word,knife,mindi,Naayf,Be careful with the knife.,Mindida ka digtoonow.
+6,3,In the kitchen,Jikada,word,fork,fargeeto,Foork,Can I have a fork?,Fargeeto ma heli karaa?
+6,3,In the kitchen,Jikada,word,pot,dheri,Pot,The rice is in the pot.,Bariisku wuxuu ku jiraa dheriga.
+6,3,In the kitchen,Jikada,word,fridge,qaboojiye,Firij,The milk is in the fridge.,Caanuhu waxay ku jiraan qaboojiyaha.
+6,3,In the kitchen,Jikada,word,cook,karis,Kuk,Mother cooks dinner.,Hooyo cashada ayay karisaa.
+6,3,In the kitchen,Jikada,word,wash,dhaq,Wosh,Wash your hands.,Gacmahaaga dhaq.
+7,1,Head and face,Madaxa iyo wejiga,word,head,madax,Hed,My head is big.,Madaxaygu waa weyn yahay.
+7,1,Head and face,Madaxa iyo wejiga,word,hair,timo,Heer,Her hair is long.,Timaheedu waa dheer yihiin.
+7,1,Head and face,Madaxa iyo wejiga,word,face,weji,Feys,Wash your face.,Wejigaaga dhaq.
+7,1,Head and face,Madaxa iyo wejiga,word,eye,il,Aay,I have two eyes.,Waxaan leeyahay laba indhood.
+7,1,Head and face,Madaxa iyo wejiga,word,ear,dheg,Iir,My ear hurts.,Dhegtayda ayaa i xanuunaysa.
+7,1,Head and face,Madaxa iyo wejiga,word,nose,san,Noows,The baby has a small nose.,Ilmuhu wuxuu leeyahay san yar.
+7,1,Head and face,Madaxa iyo wejiga,word,mouth,af,Maaws,Open your mouth.,Afkaaga kala qaad.
+7,1,Head and face,Madaxa iyo wejiga,word,tooth,ilig,Tuus,My tooth hurts.,Iligga ayaa i xanuunaya.
+7,1,Head and face,Madaxa iyo wejiga,word,teeth,ilko,Tiis,Brush your teeth.,Ilkahaaga cadee.
+7,1,Head and face,Madaxa iyo wejiga,word,neck,qoor,Nek,My neck is long.,Qoortaydu waa dheer tahay.
+7,2,The body,Jirka,word,body,jir,Bo-di,Exercise is good for the body.,Jimicsigu wuu u fiican yahay jirka.
+7,2,The body,Jirka,word,hand,gacan,Haand,Give me your hand.,Gacantaada i sii.
+7,2,The body,Jirka,word,arm,cudud,Aarm,My arm is strong.,Cududdaydu waa xoog badan tahay.
+7,2,The body,Jirka,word,finger,far,Fin-gar,I have ten fingers.,Waxaan leeyahay toban farood.
+7,2,The body,Jirka,word,leg,lug,Leg,My leg hurts.,Lugta ayaa i xanuunaysa.
+7,2,The body,Jirka,word,foot,cag,Fut,My foot is cold.,Cagtaydu waa qabow tahay.
+7,2,The body,Jirka,word,knee,jilib,Nii,My knee hurts.,Jilibka ayaa i xanuunaya.
+7,2,The body,Jirka,word,back,dhabar,Baak,My back hurts.,Dhabarka ayaa i xanuunaya.
+7,2,The body,Jirka,word,stomach,calool,Is-to-mak,My stomach hurts.,Caloosha ayaa i xanuunaysa.
+7,2,The body,Jirka,word,heart,wadne,Haart,The heart is in the body.,Wadnuhu wuxuu ku jiraa jirka.
+7,3,I am sick,Waan bukaa,phrase,I am sick,Waan bukaa,Aay am sik,I am sick today.,Maanta waan bukaa.
+7,3,I am sick,Waan bukaa,phrase,It hurts,Way i xanuunaysaa,It herts,My hand hurts.,Gacanta ayaa i xanuunaysa.
+7,3,I am sick,Waan bukaa,word,headache,madax xanuun,Hed-eyk,I have a headache.,Madax xanuun ayaa i haya.
+7,3,I am sick,Waan bukaa,word,fever,qandho,Fii-far,The child has a fever.,Ilmaha waxaa haya qandho.
+7,3,I am sick,Waan bukaa,word,cold (illness),hargab,Koowld,I have a cold.,Hargab ayaa i haya.
+7,3,I am sick,Waan bukaa,word,tired,daallan,Taay-ard,I am tired.,Waan daallanahay.
+7,3,I am sick,Waan bukaa,word,doctor,dhakhtar,Dok-tar,I need a doctor.,Dhakhtar ayaan u baahanahay.
+7,3,I am sick,Waan bukaa,word,medicine,daawo,Med-sin,Take your medicine.,Daawadaada qaado.
+7,3,I am sick,Waan bukaa,word,hospital,isbitaal,Hos-pi-tal,The hospital is near.,Isbitaalku waa dhow yahay.
+7,3,I am sick,Waan bukaa,phrase,Get well soon,Allaha ku caafiyo,Get wel suun,"Get well soon, Bashir.","Allaha ku caafiyo, Bashiir."
+8,1,Days of the week,Maalmaha toddobaadka,word,Monday,Isniin,Man-dey,School starts on Monday.,Dugsigu wuxuu bilaabmaa Isniinta.
+8,1,Days of the week,Maalmaha toddobaadka,word,Tuesday,Talaado,Tiyuus-dey,I see my aunt on Tuesday.,Talaadada ayaan arkaa eeddaday.
+8,1,Days of the week,Maalmaha toddobaadka,word,Wednesday,Arbaco,Wens-dey,Wednesday is a busy day.,Arbacadu waa maalin mashquul ah.
+8,1,Days of the week,Maalmaha toddobaadka,word,Thursday,Khamiis,Ters-dey,We visit grandmother on Thursday.,Khamiista ayaan booqannaa ayeeyo.
+8,1,Days of the week,Maalmaha toddobaadka,word,Friday,Jimce,Faraay-dey,We go to the mosque on Friday.,Jimcaha ayaan masjidka tagnaa.
+8,1,Days of the week,Maalmaha toddobaadka,word,Saturday,Sabti,Saa-tar-dey,The market is busy on Saturday.,Sabtida suuqu waa mashquul.
+8,1,Days of the week,Maalmaha toddobaadka,word,Sunday,Axad,San-dey,I study on Sunday.,Axadda waan wax bartaa.
+8,1,Days of the week,Maalmaha toddobaadka,word,day,maalin,Dey,Have a good day!,Maalin wanaagsan!
+8,1,Days of the week,Maalmaha toddobaadka,word,week,toddobaad,Wiik,A week has seven days.,Toddobaadku wuxuu leeyahay toddoba maalmood.
+8,1,Days of the week,Maalmaha toddobaadka,word,month,bil,Mans,Ramadan is a month.,Ramadaan waa bil.
+8,1,Days of the week,Maalmaha toddobaadka,word,year,sannad,Yiir,This year is good.,Sannadkan waa wanaagsan yahay.
+8,2,Today and tomorrow,Maanta iyo berri,word,today,maanta,Tu-dey,Today is Friday.,Maanta waa Jimce.
+8,2,Today and tomorrow,Maanta iyo berri,word,tomorrow,berri,Tu-mo-roow,See you tomorrow.,Berri ayaan ku arki doonaa.
+8,2,Today and tomorrow,Maanta iyo berri,word,yesterday,shalay,Yes-tar-dey,Yesterday was cold.,Shalay qabow ayuu ahaa.
+8,2,Today and tomorrow,Maanta iyo berri,word,morning,subax,Moor-ning,I study in the morning.,Subaxdii ayaan wax bartaa.
+8,2,Today and tomorrow,Maanta iyo berri,word,afternoon,galab,Aaf-tar-nuun,We rest in the afternoon.,Galabtii ayaan nasannaa.
+8,2,Today and tomorrow,Maanta iyo berri,word,evening,fiid,Iif-ning,We eat dinner in the evening.,Fiidkii ayaan cashaynaa.
+8,2,Today and tomorrow,Maanta iyo berri,word,night,habeen,Naayt,The night is quiet.,Habeenku waa xasilloon yahay.
+8,2,Today and tomorrow,Maanta iyo berri,word,now,hadda,Naaw,Come here now.,Hadda halkan kaalay.
+8,2,Today and tomorrow,Maanta iyo berri,word,later,goor dambe,Ley-tar,I will call you later.,Goor dambe ayaan ku soo wici doonaa.
+8,2,Today and tomorrow,Maanta iyo berri,word,early,goor hore,Er-li,I wake up early.,Goor hore ayaan tooso.
+8,3,Time words,Erayada waqtiga,word,time,waqti,Taaym,It is time for lunch.,Waa waqtigii qadada.
+8,3,Time words,Erayada waqtiga,word,hour,saac,Aawar,The class is one hour.,Fasalku waa hal saac.
+8,3,Time words,Erayada waqtiga,word,minute,daqiiqo,Mi-nit,Wait one minute.,Hal daqiiqo sug.
+8,3,Time words,Erayada waqtiga,phrase,What time is it?,Waa immisa saacaddu?,Wat taaym is it?,"Excuse me, what time is it?","Iga raalli ahow, waa immisa saacaddu?"
+8,3,Time words,Erayada waqtiga,word,late,daahay,Leyt,"Sorry, I am late.","Waan ka xumahay, waan daahay."
+8,3,Time words,Erayada waqtiga,word,always,mar walba,Ool-weys,I always pray on time.,Mar walba waqtiga ayaan ku tukadaa.
+8,3,Time words,Erayada waqtiga,word,sometimes,mararka qaar,Sam-taaymz,Sometimes I drink coffee.,Mararka qaar qaxwo ayaan cabbaa.
+8,3,Time words,Erayada waqtiga,word,never,marnaba,Ne-far,I never eat late.,Marnaba goor dambe wax ma cuno.
+8,3,Time words,Erayada waqtiga,phrase,every day,maalin kasta,E-fri dey,I study English every day.,Maalin kasta Ingiriisi ayaan bartaa.
+9,1,Clothes,Dharka,word,clothes,dhar,Kiloowdhs,My clothes are clean.,Dharkaygu waa nadiif.
+9,1,Clothes,Dharka,word,shirt,shaati,Shert,This shirt is blue.,Shaatigani waa buluug.
+9,1,Clothes,Dharka,word,trousers,surwaal,Taraw-sars,My trousers are black.,Surwaalkaygu waa madow.
+9,1,Clothes,Dharka,word,dress,dirac,Dires,Her dress is beautiful.,Diraceedu waa qurux badan yahay.
+9,1,Clothes,Dharka,word,skirt,goonno,Is-kert,The skirt is long.,Goonnadu waa dheer tahay.
+9,1,Clothes,Dharka,word,hijab,xijaab,Hi-jaab,Her hijab is white.,Xijaabkeedu waa cad yahay.
+9,1,Clothes,Dharka,word,scarf,garbasaar,Is-kaarf,I want a new scarf.,Garbasaar cusub ayaan rabaa.
+9,1,Clothes,Dharka,word,jacket,jaakad,Jaa-kit,Wear your jacket. It is cold.,Jaakaddaada xiro. Waa qabow.
+9,1,Clothes,Dharka,word,sarong,macawis,Sa-rong,My father wears a sarong.,Aabbahay macawis ayuu xirtaa.
+9,1,Clothes,Dharka,word,hat,koofiyad,Haat,The boy has a white hat.,Wiilku wuxuu leeyahay koofiyad cad.
+9,2,Shoes and things,Kabaha iyo alaabta,word,shoes,kabo,Shuus,My shoes are new.,Kabahaygu waa cusub yihiin.
+9,2,Shoes and things,Kabaha iyo alaabta,word,socks,sharabaad,Soks,Where are my socks?,Sharabaaddaydu xaggee bay jirtaa?
+9,2,Shoes and things,Kabaha iyo alaabta,word,bag,boorso,Baag,My bag is heavy.,Boorsadaydu waa culus tahay.
+9,2,Shoes and things,Kabaha iyo alaabta,word,watch,saacad gacan,Woch,I have a new watch.,Waxaan haystaa saacad gacan oo cusub.
+9,2,Shoes and things,Kabaha iyo alaabta,word,glasses,ookiyaale,Galaa-sis,My grandfather wears glasses.,Awoowahay ookiyaale ayuu xirtaa.
+9,2,Shoes and things,Kabaha iyo alaabta,word,belt,suun,Belt,This belt is brown.,Suunkani waa bunni.
+9,2,Shoes and things,Kabaha iyo alaabta,word,ring,faraanti,Ring,Her ring is gold.,Faraantigeedu waa dahab.
+9,2,Shoes and things,Kabaha iyo alaabta,word,wear,xiro,Weer,I wear a hijab.,Xijaab ayaan xirtaa.
+9,2,Shoes and things,Kabaha iyo alaabta,phrase,take off,iska bixi,Teyk of,"Take off your shoes, please.","Kabahaaga iska bixi, fadlan."
+9,2,Shoes and things,Kabaha iyo alaabta,word,size,cabbir,Saays,What size is this?,Kan waa cabbirkee?
+9,3,At the shop,Dukaanka,word,shop,dukaan,Shop,The shop is open.,Dukaanku waa furan yahay.
+9,3,At the shop,Dukaanka,word,money,lacag,Ma-ni,I have no money.,Lacag ma haysto.
+9,3,At the shop,Dukaanka,word,price,qiime,Paraays,What is the price?,Qiimuhu waa imisa?
+9,3,At the shop,Dukaanka,phrase,How much is it?,Waa immisa?,Haaw mach is it?,"Excuse me, how much is it?","Iga raalli ahow, waa immisa?"
+9,3,At the shop,Dukaanka,word,cheap,jaban,Chiip,This shirt is cheap.,Shaatigani waa jaban yahay.
+9,3,At the shop,Dukaanka,word,expensive,qaali,Eks-pen-sif,The watch is expensive.,Saacaddu waa qaali.
+9,3,At the shop,Dukaanka,word,buy,iibso,Baay,I want to buy shoes.,Waxaan rabaa inaan kabo iibsado.
+9,3,At the shop,Dukaanka,word,sell,iibi,Sel,They sell clothes.,Dhar ayay iibiyaan.
+9,3,At the shop,Dukaanka,word,open,furan,Oow-pan,The shop is open today.,Dukaanku maanta waa furan yahay.
+9,3,At the shop,Dukaanka,word,closed,xiran,Kiloowsd,The shop is closed on Friday.,Dukaanku Jimcaha waa xiran yahay.
+10,1,Places,Meelaha,word,city,magaalo,Si-ti,Mogadishu is a big city.,Muqdisho waa magaalo weyn.
+10,1,Places,Meelaha,word,street,waddo,Is-tiriit,Our street is long.,Waddadayadu waa dheer tahay.
+10,1,Places,Meelaha,word,market,suuq,Maar-kit,We buy food at the market.,Suuqa ayaan cunto ka iibsannaa.
+10,1,Places,Meelaha,word,mosque,masjid,Mosk,The mosque is near my house.,Masjidku wuu u dhow yahay gurigayga.
+10,1,Places,Meelaha,word,school,dugsi,Is-kuul,I go to school.,Dugsiga ayaan aadaa.
+10,1,Places,Meelaha,word,bank,bangi,Baank,The bank is closed.,Bangigu waa xiran yahay.
+10,1,Places,Meelaha,word,pharmacy,farmashiye,Faar-ma-si,Is there a pharmacy here?,Farmashiye halkan ma ku yaal?
+10,1,Places,Meelaha,word,restaurant,maqaaxi,Res-to-rant,We eat at a restaurant.,Maqaaxi ayaan wax ka cunnaa.
+10,1,Places,Meelaha,word,airport,garoonka diyaaradaha,Eer-poort,The airport is far.,Garoonka diyaaraduhu waa fog yahay.
+10,1,Places,Meelaha,word,park,beer nasasho,Paark,The children play in the park.,Carruurtu waxay ku ciyaaraan beerta nasashada.
+10,2,Getting around,Socodka,word,car,gaadhi,Kaar,My father has a car.,Aabbahay wuxuu leeyahay gaadhi.
+10,2,Getting around,Socodka,word,bus,bas,Bas,I take the bus to school.,Baska ayaan dugsiga ku aadaa.
+10,2,Getting around,Socodka,word,taxi,tagsi,Taak-si,Let's take a taxi.,Aan tagsi qaadanno.
+10,2,Getting around,Socodka,word,bicycle,baaskiil,Baay-si-kal,Yusuf rides a bicycle.,Yuusuf baaskiil ayuu fuulaa.
+10,2,Getting around,Socodka,word,plane,diyaarad,Pleyn,The plane is in the sky.,Diyaaraddu waxay ku jirtaa cirka.
+10,2,Getting around,Socodka,word,go,tag,Goow,Let's go home.,Aan guriga tagno.
+10,2,Getting around,Socodka,word,come,kaalay,Kam,"Come here, please.","Halkan kaalay, fadlan."
+10,2,Getting around,Socodka,word,stop,joogso,Is-tob,"Stop here, please.","Halkan joogso, fadlan."
+10,2,Getting around,Socodka,word,walk,soco,Wook,I walk to the market.,Lugta ayaan suuqa ku aadaa.
+10,2,Getting around,Socodka,word,ticket,tigidh,Ti-kit,"One ticket, please.","Hal tigidh, fadlan."
+10,3,Directions,Jihooyinka,phrase,Where is...?,Xaggee buu ku yaal...?,Weer is?,Where is the bank?,Bangigu xaggee buu ku yaal?
+10,3,Directions,Jihooyinka,word,left,bidix,Left,Turn left.,Bidix u leexo.
+10,3,Directions,Jihooyinka,word,right,midig,Raayt,The school is on the right.,Dugsigu wuxuu ku yaal dhinaca midig.
+10,3,Directions,Jihooyinka,phrase,straight on,toos u soco,Is-tereyt on,Go straight on.,Toos u soco.
+10,3,Directions,Jihooyinka,word,near,dhow,Niir,The market is near.,Suuqu waa dhow yahay.
+10,3,Directions,Jihooyinka,word,far,fog,Faar,The airport is far.,Garoonku waa fog yahay.
+10,3,Directions,Jihooyinka,word,here,halkan,Hiir,I live here.,Halkan ayaan deggenahay.
+10,3,Directions,Jihooyinka,word,there,halkaas,Dheer,The mosque is there.,Masjidku halkaas ayuu ku yaal.
+10,3,Directions,Jihooyinka,phrase,next to,ag,Nekst tu,The bank is next to the market.,Bangigu wuxuu ku yaal suuqa agtiisa.
+10,3,Directions,Jihooyinka,phrase,I am lost,Waan lumay,Aay am lost,"Excuse me, I am lost.","Iga raalli ahow, waan lumay."
