@@ -14,9 +14,19 @@ class FakeApi extends ApiClient {
   /// Attempts for this lesson get a 422, like the server's anti-cheat.
   int? refuseLessonId;
 
+  /// When set, every call fails with this HTTP status (e.g. 401, 429).
+  int? failStatus;
+
   void _check(String what) {
     calls.add(what);
     if (!online) throw Exception('offline');
+    if (failStatus != null) {
+      final req = RequestOptions(path: what);
+      throw DioException(
+        requestOptions: req,
+        response: Response(requestOptions: req, statusCode: failStatus),
+      );
+    }
   }
 
   @override

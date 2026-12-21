@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'auth.dart';
 import 'local/database_provider.dart';
 import 'progress.dart';
 import 'remote/api_client.dart';
@@ -80,10 +81,12 @@ class SyncNotifier extends Notifier<SyncState> {
     int? lessonId,
     required List<Map<String, dynamic>> answers,
     DateTime? finishedAt,
+    bool abandoned = false,
   }) => record(SyncEvent.attempt, {
     'client_id': newClientId(),
     'kind': kind,
     'lesson_id': ?lessonId,
+    if (abandoned) 'abandoned': true,
     'finished_at': (finishedAt ?? DateTime.now()).toUtc().toIso8601String(),
     'answers': answers,
   });
@@ -136,10 +139,12 @@ class SyncNotifier extends Notifier<SyncState> {
     final api = ref.read(apiClientProvider);
     if (api == null || ref.read(authTokenProvider) == null) return false;
     if (state.syncing) return false;
-    final events = await _events();
-    state = SyncState(pending: events.length, syncing: true);
+    // Mark "syncing" before the first await, so two calls never run together.
+    state = SyncState(pending: state.pending, syncing: true);
     final progress = ref.read(progressProvider.notifier);
     try {
+      final events = await _events();
+      state = SyncState(pending: events.length, syncing: true);
       // 1. Finished lessons, in batches.
       final attempts = events
           .where((e) => e.type == SyncEvent.attempt)
@@ -182,7 +187,14 @@ class SyncNotifier extends Notifier<SyncState> {
       final left = await _count();
       state = SyncState(pending: left);
       return left == 0;
-    } catch (_) {
+    } catch (err) {
+      // The sign-in ended (token expired or removed): forget the token, so
+      // the app asks to sign in again. The saved results stay on the phone
+      // and are sent after the next sign-in.
+      if (isSignedOut(err)) {
+        await ref.read(tokenStoreProvider).delete();
+        ref.read(authTokenProvider.notifier).set(null);
+      }
       state = SyncState(pending: await _count());
       return false;
     }

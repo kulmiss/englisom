@@ -22,10 +22,16 @@ class WordMemory {
   static const maxStrength = 7;
 
   /// Days to wait before the next review, by strength.
-  static const _gaps = [0, 1, 2, 4, 7, 14, 30, 60];
+  /// The same as the server (SpacedRepetition::INTERVALS), so a review
+  /// made offline counts on the server too.
+  static const _gaps = [0, 1, 3, 7, 14, 30, 60, 120];
 
+  /// Right: one box up. Wrong: half the boxes, but at least box 1
+  /// (the same rule as the server).
   WordMemory answered(bool correct, DateTime now) {
-    final s = correct ? (strength + 1).clamp(0, maxStrength) : 0;
+    final s = correct
+        ? (strength + 1).clamp(0, maxStrength)
+        : (strength ~/ 2).clamp(1, maxStrength);
     return WordMemory(
       strength: s,
       dueAt: now.add(Duration(days: _gaps[s])),
@@ -212,13 +218,22 @@ class UserProgress {
 
 /// Works out which lessons are done, which one is next, and which are locked.
 /// Lessons unlock in order across all units.
-Map<int, LessonState> lessonStates(Level level, UserProgress p) {
+/// Without Plus, Plus-only lessons are skipped: they stay locked but do not
+/// block the free lessons after them.
+Map<int, LessonState> lessonStates(
+  Level level,
+  UserProgress p, [
+  DateTime? now,
+]) {
+  final plus = p.isPlusAt(now ?? DateTime.now());
   final result = <int, LessonState>{};
   var currentGiven = false;
   for (final unit in level.units) {
     for (final lesson in unit.lessons) {
       if (p.completed.containsKey(lesson.id)) {
         result[lesson.id] = LessonState.done;
+      } else if (lesson.isPremium && !plus) {
+        result[lesson.id] = LessonState.locked;
       } else if (!currentGiven) {
         result[lesson.id] = LessonState.current;
         currentGiven = true;
@@ -489,6 +504,23 @@ class ProgressNotifier extends Notifier<UserProgress> {
     // A review of 3 or more due words gives back 1 heart (server rule).
     if (lessonId < 0 && wordIds.length >= 3) _addHeart();
     return !wasReached && state.dailyGoalReached;
+  }
+
+  /// The learner quit a lesson (or ran out of hearts). The server still
+  /// takes the hearts for wrong answers, but gives no points or progress.
+  void quitLesson({
+    required int lessonId,
+    required List<Map<String, dynamic>> answers,
+  }) {
+    if (lessonId < 0 || answers.isEmpty) return;
+    ref
+        .read(syncProvider.notifier)
+        .recordAttempt(
+          kind: 'lesson',
+          lessonId: lessonId,
+          answers: answers,
+          abandoned: true,
+        );
   }
 
   void toggleStar(int wordId) {

@@ -241,6 +241,21 @@ class LessonController extends Notifier<LessonRun> {
     return questions * 2;
   }
 
+  /// The learner quit, or ran out of hearts. The answers so far go to the
+  /// server, so the hearts lost here are lost there too.
+  void abandon() {
+    final s = state;
+    if (s.finished || _answers.isEmpty) return;
+    ref
+        .read(progressProvider.notifier)
+        .quitLesson(
+          lessonId: s.lesson.id,
+          answers: _answers.take(_maxAnswers(s)).toList(),
+        );
+    _answers.clear();
+    ref.read(syncProvider.notifier).sync();
+  }
+
   /// Saves the lesson and returns the numbers for the end screen.
   LessonSummary finish() {
     final s = state;

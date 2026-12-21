@@ -78,11 +78,16 @@ class Lesson {
   final int? questionCount;
 
   /// [unitId] is given when the lesson comes inside a unit pack.
-  factory Lesson.fromJson(Map<String, dynamic> j, {int? unitId}) => Lesson(
+  /// [unitIsPremium]: every lesson of a Plus-only unit is Plus-only too.
+  factory Lesson.fromJson(
+    Map<String, dynamic> j, {
+    int? unitId,
+    bool unitIsPremium = false,
+  }) => Lesson(
     id: (j['id'] as num).toInt(),
     unitId: unitId ?? (j['unit_id'] as num).toInt(),
     title: (j['title_so'] ?? j['title']) as String,
-    isPremium: (j['is_premium'] as bool?) ?? false,
+    isPremium: unitIsPremium || ((j['is_premium'] as bool?) ?? false),
     questionCount: (j['question_count'] as num?)?.toInt(),
     items: [
       for (final i in (j['items'] as List? ?? const []))
@@ -125,7 +130,11 @@ class Unit {
       packVersion: j['pack_version'] as String?,
       lessons: [
         for (final l in (j['lessons'] as List? ?? const []))
-          Lesson.fromJson(l as Map<String, dynamic>, unitId: id),
+          Lesson.fromJson(
+            l as Map<String, dynamic>,
+            unitId: id,
+            unitIsPremium: (j['is_premium'] as bool?) ?? false,
+          ),
       ],
     );
   }

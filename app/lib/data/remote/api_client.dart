@@ -84,13 +84,21 @@ class ApiClient {
 }
 
 /// True when the server answered with an error (4xx), so sending the
-/// same thing again will not help. False for "no internet".
-bool isServerRefusal(Object e) =>
-    e is DioException &&
-    e.response != null &&
-    e.response!.statusCode! >= 400 &&
-    e.response!.statusCode! < 500 &&
-    e.response!.statusCode != 401;
+/// same thing again will not help. False for "no internet", and for
+/// errors that pass: 401 (sign in again), 408 (too slow) and
+/// 429 (too many requests). Those are sent again later.
+bool isServerRefusal(Object e) {
+  if (e is! DioException) return false;
+  final code = e.response?.statusCode;
+  return code != null &&
+      code >= 400 &&
+      code < 500 &&
+      !const {401, 408, 429}.contains(code);
+}
+
+/// True when the server says the sign-in is no longer valid.
+bool isSignedOut(Object e) =>
+    e is DioException && e.response?.statusCode == 401;
 
 /// The error key the server sent, e.g. "not_enough_points".
 String? serverErrorKey(Object e) {

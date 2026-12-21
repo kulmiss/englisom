@@ -103,6 +103,46 @@ void main() {
       expect(sent['lesson_id'], 70);
     });
 
+    test('"too many requests" (429) keeps the lessons on the phone', () async {
+      final api = FakeApi()..failStatus = 429;
+      final c = make(api);
+      final sync = c.read(syncProvider.notifier);
+      await sync.recordAttempt(kind: 'lesson', lessonId: 70, answers: []);
+      expect(await sync.sync(), isFalse);
+      expect(await db.countEvents(), 1);
+    });
+
+    test(
+      'an ended sign-in (401) keeps the lessons and asks to sign in',
+      () async {
+        final api = FakeApi()..failStatus = 401;
+        final c = make(api);
+        final sync = c.read(syncProvider.notifier);
+        await sync.recordAttempt(kind: 'lesson', lessonId: 70, answers: []);
+        expect(await sync.sync(), isFalse);
+        expect(await db.countEvents(), 1);
+        expect(c.read(authTokenProvider), isNull);
+      },
+    );
+
+    test('a quit lesson is sent as abandoned', () async {
+      final api = FakeApi();
+      final c = make(api);
+      c
+          .read(progressProvider.notifier)
+          .quitLesson(
+            lessonId: 70,
+            answers: [
+              {'item_id': 1, 'correct': false},
+            ],
+          );
+      await pumpEventQueue();
+      await c.read(syncProvider.notifier).sync();
+      final sent = (api.bodies['/sync']!['attempts'] as List).single as Map;
+      expect(sent['abandoned'], isTrue);
+      expect(sent['lesson_id'], 70);
+    });
+
     test('stars are sent as PUT /items/{id}/favorite', () async {
       final api = FakeApi();
       final c = make(api);

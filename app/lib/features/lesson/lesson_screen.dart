@@ -85,6 +85,7 @@ class _PlayerState extends ConsumerState<_Player> {
     final p = ref.read(progressProvider);
     final outOfHearts = p.hearts == 0 && !p.isPlusAt(DateTime.now());
     if (outOfHearts) {
+      _ctrl.abandon();
       context.pushReplacement('/out-of-hearts');
       return;
     }
@@ -128,7 +129,10 @@ class _PlayerState extends ConsumerState<_Player> {
         ),
       ),
     );
-    if (quit == true && mounted) context.pop();
+    if (quit == true && mounted) {
+      _ctrl.abandon();
+      context.pop();
+    }
   }
 
   @override

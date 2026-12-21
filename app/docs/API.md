@@ -17,6 +17,7 @@ Without it, the app runs on sample data (no server needed).
 | Course map (units, lessons, `pack_version`) | `GET /course` | `lib/data/content_repository.dart` |
 | One unit for offline use | `GET /units/{id}/pack` | `lib/data/content_repository.dart` |
 | Finished lessons and reviews | `POST /sync` (`attempts`, deduped by `client_id`) | `lib/data/sync.dart` |
+| Quit lessons (hearts only) | `POST /sync` (attempt with `abandoned: true`) | `lib/data/sync.dart` |
 | Stats | `GET /me` | `lib/data/progress.dart` |
 | Completed lessons, word memory, stars | `GET /progress` | `lib/data/progress.dart` |
 | This week's points | `GET /stats/weekly` | `lib/data/progress.dart` |
@@ -32,6 +33,8 @@ Without it, the app runs on sample data (no server needed).
 - Progress: every finished lesson is saved on the phone first, then sent with `POST /sync` when online (app start, app resume, after a lesson, pull to refresh). The server checks the answers and counts the points; its numbers replace the phone's.
 - Stars, profile changes, reports and deletion requests are saved as calls and sent in order when online.
 - Shop purchases need internet, because the server checks the points.
+- `pack_version` is different for free and Plus learners, so packs download again after buying Plus.
+- A 401 removes the token (the app asks to sign in again); saved results stay on the phone. 408 and 429 are retried later, never dropped.
 
 ## Not used yet
 

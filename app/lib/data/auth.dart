@@ -133,6 +133,10 @@ class AuthService {
   /// Signs out and removes the learner's data from the phone.
   /// Downloaded lessons stay, so the next sign-in is fast.
   Future<void> signOut() async {
+    // Send unsaved lessons first, so they are not lost.
+    try {
+      await ref.read(syncProvider.notifier).sync();
+    } catch (_) {}
     try {
       await ref.read(apiClientProvider)?.post('/auth/logout');
     } catch (_) {
