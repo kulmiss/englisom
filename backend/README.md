@@ -22,11 +22,18 @@ docker compose up -d --build
 
 The first start takes a few minutes. It installs PHP packages, makes your `.env` file and creates the tables.
 
+Then make your admin account (it asks for email and password):
+
+```powershell
+docker compose exec app php artisan englisom:admin
+```
+
 Then open:
 
 | What | Address |
 |---|---|
 | App / API | http://localhost:8000 |
+| Admin panel | http://localhost:8000/admin |
 | Database (phpMyAdmin) | http://localhost:8080 |
 
 Useful commands:
@@ -34,6 +41,7 @@ Useful commands:
 ```powershell
 docker compose logs -f app                 # see what the app is doing
 docker compose exec app php artisan test   # run the tests
+docker compose exec app php artisan db:seed                # add sample content (A1 Greetings)
 docker compose exec app php artisan migrate:fresh --seed   # reset the database (deletes all local data)
 docker compose down                        # stop everything
 ```
