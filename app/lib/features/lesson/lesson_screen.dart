@@ -172,7 +172,11 @@ class _PlayerState extends ConsumerState<_Player> {
               .title;
 
     final Widget body = switch (ex) {
-      IntroCard() => IntroView(item: ex.item, unitTitle: unitTitle),
+      IntroCard() => IntroView(
+        key: ValueKey(ex.item.id),
+        item: ex.item,
+        unitTitle: unitTitle,
+      ),
       ChoiceExercise() => ChoiceView(
         ex: ex,
         revealed: revealed,

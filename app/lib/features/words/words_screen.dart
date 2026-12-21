@@ -138,7 +138,7 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
                   ),
                   IconButton(
                     tooltip: So.listen,
-                    onPressed: () => audio.play(w.audioUrl),
+                    onPressed: () => audio.speak(w.english),
                     icon: Icon(Icons.volume_up_rounded, color: c.primary),
                   ),
                 ],
