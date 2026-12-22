@@ -3,15 +3,27 @@
 set -e
 cd /var/www/html
 
+# Written only after the PHP packages are fully installed and work.
+# (vendor/autoload.php is not enough: composer writes it before it is done.)
+READY=vendor/.englisom-ready
+
 # The scheduler container only waits for the app container to finish setup.
 if [ "$SKIP_SETUP" = "1" ]; then
-    until [ -f vendor/autoload.php ] && [ -f .env ]; do sleep 3; done
+    until [ -f "$READY" ] && grep -qs '^APP_KEY=base64' .env; do sleep 3; done
     exec "$@"
 fi
 
-# First start: install PHP packages and make the .env file.
-if [ ! -f vendor/autoload.php ]; then
-    composer install --no-interaction --prefer-dist
+# Install the PHP packages if they are missing or broken. A broken install
+# (for example, stopped halfway) is deleted and done again.
+if [ ! -f "$READY" ]; then
+    if [ -f vendor/autoload.php ] && php artisan --version >/dev/null 2>&1; then
+        touch "$READY"
+    else
+        echo "Installing PHP packages (first start takes a few minutes)..."
+        rm -rf vendor
+        composer install --no-interaction --prefer-dist
+        touch "$READY"
+    fi
 fi
 if [ ! -f .env ]; then
     cp .env.example .env
@@ -30,5 +42,7 @@ php artisan storage:link 2>/dev/null || true
 
 # Let Apache write logs, cache and uploads.
 chown -R www-data:www-data storage bootstrap/cache
+
+echo "EngliSom is ready: http://localhost:8000"
 
 exec "$@"
