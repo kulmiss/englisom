@@ -73,6 +73,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/stories/
+    - assets/pictures/
+
   fonts:
     - family: Nunito
       fonts:

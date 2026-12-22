@@ -9,6 +9,7 @@ import '../../core/widgets/geelo_message.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
+import '../../data/mistakes.dart';
 import '../../data/progress.dart';
 import '../lesson/lesson_controller.dart';
 import '../words/word_tile.dart';
@@ -27,6 +28,10 @@ class ReviewScreen extends ConsumerWidget {
     }
     final words = buildReviewLesson(level, p, DateTime.now()).items;
     final count = p.dueWords(DateTime.now()).length;
+    final mistakes = buildMistakesLesson(
+      level,
+      ref.watch(mistakesProvider),
+    ).items.length;
 
     return SafeArea(
       bottom: false,
@@ -37,6 +42,12 @@ class ReviewScreen extends ConsumerWidget {
           children: [
             Text(So.tabReview, style: AppText.title.copyWith(color: c.ink)),
             const SizedBox(height: 16),
+            const StoriesCard(),
+            const SizedBox(height: 12),
+            if (mistakes > 0) ...[
+              MistakesCard(count: mistakes),
+              const SizedBox(height: 16),
+            ],
             if (words.isEmpty)
               const Expanded(
                 child: Center(
@@ -97,6 +108,121 @@ class ReviewScreen extends ConsumerWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the stories list.
+class StoriesCard extends StatelessWidget {
+  const StoriesCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return PracticeCard(
+      icon: Icons.menu_book_rounded,
+      iconColor: c.primary,
+      iconBg: c.primarySoft,
+      title: So.stories,
+      body: So.storiesBody,
+      onTap: () => context.push('/stories'),
+    );
+  }
+}
+
+/// "Your mistakes": free practice of the words the learner got wrong.
+class MistakesCard extends StatelessWidget {
+  const MistakesCard({super.key, required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return PracticeCard(
+      icon: Icons.replay_rounded,
+      iconColor: c.red,
+      iconBg: c.redSoft,
+      title: So.mistakesTitle,
+      body: '$count ${So.mistakesBody}',
+      onTap: () => context.push('/lesson/$mistakesLessonId'),
+    );
+  }
+}
+
+/// A tappable card with an icon, a title and one line of text.
+class PracticeCard extends StatelessWidget {
+  const PracticeCard({
+    super.key,
+    required this.icon,
+    required this.iconColor,
+    required this.iconBg,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
+  final String title;
+  final String body;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: c.border, width: 2),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, color: iconColor, size: 26),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppText.heading.copyWith(color: c.ink),
+                      ),
+                      Text(
+                        body,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.body.copyWith(
+                          color: c.muted,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: c.muted),
+              ],
+            ),
+          ),
         ),
       ),
     );

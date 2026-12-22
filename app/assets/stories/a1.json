@@ -1,0 +1,155 @@
+{
+  "level": "A1",
+  "stories": [
+    {
+      "id": 1,
+      "title": "Nice to meet you",
+      "title_so": "Ku faraxsanahay inaan ku barto",
+      "lines": [
+        {"who": "Hassan", "en": "Hello! My name is Hassan.", "so": "Haye! Magacaygu waa Xasan."},
+        {"who": "Amina", "en": "Hello, Hassan. I am Amina.", "so": "Haye, Xasan. Waxaan ahay Aamina."},
+        {"who": "Hassan", "en": "How are you?", "so": "Sidee tahay?"},
+        {"who": "Amina", "en": "I am fine, thank you. And you?", "so": "Waan fiicanahay, mahadsanid. Adiguna?"},
+        {"who": "Hassan", "en": "I am fine. Are you a student?", "so": "Waan fiicanahay. Arday ma tahay?"},
+        {"who": "Amina", "en": "No, I am a teacher.", "so": "Maya, waxaan ahay macallimad."},
+        {"who": "Hassan", "en": "Nice to meet you!", "so": "Ku faraxsanahay inaan ku barto!"},
+        {"who": "Amina", "en": "Nice to meet you too. Goodbye!", "so": "Aniguna waan ku faraxsanahay. Nabadgelyo!"}
+      ],
+      "questions": [
+        {"q_so": "Aamina shaqadeedu waa maxay?", "options": ["a student", "a teacher", "a doctor"], "answer": 1},
+        {"q_so": "Sidee bay Aamina tahay?", "options": ["She is fine", "She is sad", "She is tired"], "answer": 0}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Where are you from?",
+      "title_so": "Xaggee baad ka timid?",
+      "lines": [
+        {"who": "Ali", "en": "Excuse me. Are you new here?", "so": "Iga raalli ahow. Halkan ma ku cusub tahay?"},
+        {"who": "Fatima", "en": "Yes. My name is Fatima.", "so": "Haa. Magacaygu waa Faadumo."},
+        {"who": "Ali", "en": "Where are you from, Fatima?", "so": "Xaggee baad ka timid, Faadumo?"},
+        {"who": "Fatima", "en": "I am from Hargeisa. And you?", "so": "Waxaan ka imid Hargeysa. Adiguna?"},
+        {"who": "Ali", "en": "I am from Kismayo. I am a student.", "so": "Waxaan ka imid Kismaayo. Waxaan ahay arday."},
+        {"who": "Fatima", "en": "Me too! I am a student.", "so": "Aniguna! Waxaan ahay arday."},
+        {"who": "Ali", "en": "Good. See you later, Fatima!", "so": "Waa fiican tahay. Mar dambe ayaan ku arki doonaa, Faadumo!"}
+      ],
+      "questions": [
+        {"q_so": "Faadumo xaggee bay ka timid?", "options": ["Kismayo", "Mogadishu", "Hargeisa"], "answer": 2},
+        {"q_so": "Cali waa maxay?", "options": ["a teacher", "a student", "a doctor"], "answer": 1}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "My family",
+      "title_so": "Qoyskayga",
+      "lines": [
+        {"who": "Hodan", "en": "Look! This is my family.", "so": "Eeg! Kani waa qoyskayga."},
+        {"who": "Yusuf", "en": "Who is this man?", "so": "Ninkan waa kuma?"},
+        {"who": "Hodan", "en": "He is my father. His name is Omar.", "so": "Waa aabbahay. Magaciisu waa Cumar."},
+        {"who": "Yusuf", "en": "And this woman?", "so": "Haweeneydanna?"},
+        {"who": "Hodan", "en": "She is my mother. She is a doctor.", "so": "Waa hooyaday. Waa dhakhtarad."},
+        {"who": "Yusuf", "en": "Is this baby your sister?", "so": "Ilmahan yar ma walaashaa baa?"},
+        {"who": "Hodan", "en": "Yes! Her name is Sahra. She is two.", "so": "Haa! Magaceedu waa Sahra. Waa laba jir."}
+      ],
+      "questions": [
+        {"q_so": "Hooyada Hodan shaqadeedu waa maxay?", "options": ["a teacher", "a doctor", "a student"], "answer": 1},
+        {"q_so": "Aabbaha Hodan magaciisu waa maxay?", "options": ["Omar", "Yusuf", "Ali"], "answer": 0},
+        {"q_so": "Sahra immisa jir bay tahay?", "options": ["ten", "two", "twelve"], "answer": 1}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Breakfast",
+      "title_so": "Quraac",
+      "lines": [
+        {"who": "Mother", "en": "Good morning, Ali!", "so": "Subax wanaagsan, Cali!"},
+        {"who": "Ali", "en": "Good morning. I am hungry!", "so": "Subax wanaagsan. Waan gaajaysanahay!"},
+        {"who": "Mother", "en": "Do you want bread and eggs?", "so": "Ma rabtaa rooti iyo ukun?"},
+        {"who": "Ali", "en": "Yes, please. And tea with milk.", "so": "Haa, fadlan. Iyo shaah caano leh."},
+        {"who": "Mother", "en": "Here you are. The tea is hot.", "so": "Waa kan. Shaahu waa kulul yahay."},
+        {"who": "Ali", "en": "Thank you. It is delicious!", "so": "Mahadsanid. Aad buu u macaan yahay!"},
+        {"who": "Mother", "en": "You're welcome.", "so": "Adaa mudan."}
+      ],
+      "questions": [
+        {"q_so": "Cali maxuu cunay?", "options": ["rice and fish", "bread and eggs", "pasta"], "answer": 1},
+        {"q_so": "Shaahu sidee buu yahay?", "options": ["hot", "cold", "small"], "answer": 0}
+      ]
+    },
+    {
+      "id": 5,
+      "title": "At the market",
+      "title_so": "Suuqa",
+      "lines": [
+        {"who": "Seller", "en": "Hello! Fresh mangoes and bananas!", "so": "Haye! Cambe iyo moos cusub!"},
+        {"who": "Hodan", "en": "How much is it?", "so": "Waa immisa?"},
+        {"who": "Seller", "en": "One mango is two dollars.", "so": "Hal cambe waa laba doollar."},
+        {"who": "Hodan", "en": "That is expensive!", "so": "Taasi waa qaali!"},
+        {"who": "Seller", "en": "OK. Three mangoes for five dollars.", "so": "Hagaag. Saddex cambe shan doollar."},
+        {"who": "Hodan", "en": "Good. I want three, please.", "so": "Waa fiican tahay. Saddex ayaan rabaa, fadlan."},
+        {"who": "Seller", "en": "Here you are. Thank you!", "so": "Waa kuwan. Mahadsanid!"}
+      ],
+      "questions": [
+        {"q_so": "Hodan immisa cambe ayay iibsatay?", "options": ["one", "two", "three"], "answer": 2},
+        {"q_so": "Immisa ayay bixisay?", "options": ["five dollars", "two dollars", "ten dollars"], "answer": 0}
+      ]
+    },
+    {
+      "id": 6,
+      "title": "A new dress",
+      "title_so": "Dirac cusub",
+      "lines": [
+        {"who": "Amina", "en": "Excuse me. I want a dress.", "so": "Iga raalli ahow. Waxaan rabaa dirac."},
+        {"who": "Seller", "en": "What colour do you like?", "so": "Midabkee baad jeceshahay?"},
+        {"who": "Amina", "en": "I like blue.", "so": "Waxaan jeclahay buluug."},
+        {"who": "Seller", "en": "This blue dress is beautiful.", "so": "Diracan buluugga ah waa qurux badan yahay."},
+        {"who": "Amina", "en": "It is small. Do you have a big size?", "so": "Waa yar yahay. Ma haysaa cabbir weyn?"},
+        {"who": "Seller", "en": "Yes. Here is a big one.", "so": "Haa. Waa kan mid weyn."},
+        {"who": "Amina", "en": "Thank you. How much is it?", "so": "Mahadsanid. Waa immisa?"},
+        {"who": "Seller", "en": "It is cheap. Only ten dollars.", "so": "Waa jaban yahay. Toban doollar oo keliya."}
+      ],
+      "questions": [
+        {"q_so": "Aamina midabkee bay jeceshahay?", "options": ["red", "green", "blue"], "answer": 2},
+        {"q_so": "Diracu waa immisa?", "options": ["ten dollars", "twenty dollars", "five dollars"], "answer": 0}
+      ]
+    },
+    {
+      "id": 7,
+      "title": "I am sick",
+      "title_so": "Waan bukaa",
+      "lines": [
+        {"who": "Doctor", "en": "Good afternoon. How are you?", "so": "Galab wanaagsan. Sidee tahay?"},
+        {"who": "Yusuf", "en": "I am sick. I have a headache.", "so": "Waan bukaa. Madax xanuun ayaa i haya."},
+        {"who": "Doctor", "en": "Do you have a fever?", "so": "Qandho ma qabtaa?"},
+        {"who": "Yusuf", "en": "Yes. And I am very tired.", "so": "Haa. Aadna waan u daallanahay."},
+        {"who": "Doctor", "en": "Take this medicine every day.", "so": "Daawadan qaado maalin kasta."},
+        {"who": "Doctor", "en": "Drink water and sleep.", "so": "Biyo cab oo seexo."},
+        {"who": "Yusuf", "en": "Thank you, doctor.", "so": "Mahadsanid, dhakhtar."},
+        {"who": "Doctor", "en": "Get well soon!", "so": "Allaha ku caafiyo!"}
+      ],
+      "questions": [
+        {"q_so": "Yuusuf maxaa ku xanuunaya?", "options": ["his leg", "his head", "his hand"], "answer": 1},
+        {"q_so": "Dhakhtarku muxuu yiri?", "options": ["Drink water and sleep", "Eat rice", "Go to school"], "answer": 0}
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Where is the mosque?",
+      "title_so": "Xaggee buu ku yaal masjidku?",
+      "lines": [
+        {"who": "Hassan", "en": "Excuse me. I am lost.", "so": "Iga raalli ahow. Waan lumay."},
+        {"who": "Fatima", "en": "Can I help you?", "so": "Ma ku caawiyaa?"},
+        {"who": "Hassan", "en": "Where is the mosque?", "so": "Xaggee buu ku yaal masjidku?"},
+        {"who": "Fatima", "en": "Go straight on. Then turn left.", "so": "Toos u soco. Kadibna bidix u leexo."},
+        {"who": "Fatima", "en": "The mosque is next to the school.", "so": "Masjidku wuxuu ku yaal dugsiga agtiisa."},
+        {"who": "Hassan", "en": "Is it far?", "so": "Ma fog yahay?"},
+        {"who": "Fatima", "en": "No, it is near. Five minutes.", "so": "Maya, waa dhow yahay. Shan daqiiqo."},
+        {"who": "Hassan", "en": "Thank you very much!", "so": "Aad baad u mahadsan tahay!"}
+      ],
+      "questions": [
+        {"q_so": "Masjidku wuxuu ku yaal meel u dhow...", "options": ["the bank", "the school", "the market"], "answer": 1},
+        {"q_so": "Xasan dhinacee buu u leexanayaa?", "options": ["left", "right", "back"], "answer": 0},
+        {"q_so": "Masjidku ma fog yahay?", "options": ["Yes, it is far", "No, it is near"], "answer": 1}
+      ]
+    }
+  ]
+}

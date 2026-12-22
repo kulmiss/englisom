@@ -99,6 +99,20 @@ class So {
       'Baro casharro cusub, Geelo ayaa kuu soo celin doona erayada.';
   static const wordsToReview = 'Erayada aad iloobi karto';
   static const startReview = 'Bilow dib u eegista';
+  static const mistakesTitle = 'Khaladaadkaaga';
+  static const mistakesBody = 'eray oo aad ku qaldantay. Ku celceli bilaash.';
+
+  // Stories
+  static const stories = 'Sheekooyin';
+  static const storiesBody = 'Akhri wadahadallo gaagaaban oo Ingiriis ah.';
+  static const storyLocked = 'Sheekadan wali waa xiran tahay';
+  static const showSomali = 'Tus Af-Soomaaliga';
+  static const hideSomali = 'Qari Af-Soomaaliga';
+  static const storyQuestion = 'Su\'aal';
+  static const storyDone = 'Sheekadii waa dhammaatay!';
+  static const storyDoneBody =
+      'Aad baad u fiicantahay. Sheekada xigta waa furan tahay.';
+  static const backToStories = 'Ku noqo sheekooyinka';
 
   // Words
   static const all = 'Dhammaan';

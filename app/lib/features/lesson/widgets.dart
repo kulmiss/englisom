@@ -132,23 +132,40 @@ class SpeakerChip extends StatelessWidget {
   }
 }
 
-/// Grey picture placeholder until the lesson pack has images.
-class PicturePlaceholder extends StatelessWidget {
-  const PicturePlaceholder({super.key, this.height = 90, this.tint});
+/// A word picture on a soft tile. Shows an empty tile when the asset
+/// cannot be read (it never crashes a lesson).
+class WordPicture extends StatelessWidget {
+  const WordPicture({
+    super.key,
+    required this.asset,
+    this.height = 90,
+    this.tint,
+  });
+  final String asset;
   final double height;
   final Color? tint;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // Decode at the size shown, so low-end phones use little memory.
+    final px = (height * MediaQuery.devicePixelRatioOf(context)).round();
     return Container(
       height: height,
       decoration: BoxDecoration(
         color: tint ?? c.track,
         borderRadius: BorderRadius.circular(14),
       ),
+      padding: EdgeInsets.all(height * 0.06),
       alignment: Alignment.center,
-      child: Icon(Icons.image_outlined, color: c.muted, size: 32),
+      child: Image.asset(
+        asset,
+        cacheHeight: px.clamp(48, 320),
+        fit: BoxFit.contain,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      ),
     );
   }
 }

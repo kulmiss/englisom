@@ -13,6 +13,8 @@ import '../features/placement/placement_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/review/review_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/stories/stories_screen.dart';
+import '../features/stories/story_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shop/shop_screen.dart';
 import '../features/words/words_screen.dart';
@@ -47,6 +49,12 @@ GoRouter buildRouter({String initialLocation = '/splash'}) => GoRouter(
           LessonDoneScreen(summary: state.extra! as LessonSummary),
     ),
     GoRoute(path: '/placement', builder: (_, _) => const PlacementScreen()),
+    GoRoute(path: '/stories', builder: (_, _) => const StoriesScreen()),
+    GoRoute(
+      path: '/story/:id',
+      builder: (_, state) =>
+          StoryScreen(storyId: int.tryParse(state.pathParameters['id']!) ?? 0),
+    ),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(path: '/daily-goal', builder: (_, _) => const DailyGoalScreen()),
     GoRoute(
