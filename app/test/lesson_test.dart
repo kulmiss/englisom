@@ -168,5 +168,21 @@ void main() {
       expect(c.read(progressProvider).hearts, 5);
       expect(c.read(progressProvider).points, lessThan(pts));
     });
+
+    test('a Plus learner cannot buy a refill (hearts are endless)', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final n = c.read(progressProvider.notifier);
+      n.loseHeart();
+      n.applyUser({
+        'has_plus': true,
+        'plus_expires_at': DateTime.now()
+            .add(const Duration(days: 30))
+            .toIso8601String(),
+      });
+      final pts = c.read(progressProvider).points;
+      expect(await n.buyHeartRefill(), isNotNull);
+      expect(c.read(progressProvider).points, pts);
+    });
   });
 }

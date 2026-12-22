@@ -82,7 +82,9 @@ class ShopScreen extends ConsumerWidget {
           title: So.heartRefill,
           body: So.heartRefillBody,
           price: s.heartRefillPrice,
-          canBuy: p.points >= s.heartRefillPrice && p.hearts < p.maxHearts,
+          // Plus learners have endless hearts, so a refill would waste points.
+          canBuy:
+              !plus && p.points >= s.heartRefillPrice && p.hearts < p.maxHearts,
           onBuy: () async => toast(await n.buyHeartRefill() ?? So.bought),
         ),
         if (!plus) ...[

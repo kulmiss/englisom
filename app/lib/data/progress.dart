@@ -438,7 +438,9 @@ class ProgressNotifier extends Notifier<UserProgress> {
 
   /// Fills all hearts with points. Returns an error message, or null.
   Future<String?> buyHeartRefill() async {
-    if (state.hearts >= state.maxHearts) return So.heartsFull;
+    if (state.hearts >= state.maxHearts || state.isPlusAt(DateTime.now())) {
+      return So.heartsFull;
+    }
     final price = ref.read(settingsProvider).heartRefillPrice;
     if (state.points < price) return So.notEnoughPoints;
     final remote = await _buy('hearts_refill');

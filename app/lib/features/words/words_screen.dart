@@ -44,12 +44,15 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
         ? all.where((w) => p.starredWords.contains(w.id)).toList()
         : all;
 
-    final total = {
+    // Only words in this level count, so the bar never goes past the
+    // total (for example when Plus ends and Plus words leave the level).
+    final levelWords = {
       if (level != null)
         for (final u in level.units)
           for (final l in u.lessons)
             for (final w in l.items) w.id,
-    }.length;
+    };
+    final learnedInLevel = levelWords.where(p.learnedWords.contains).length;
 
     return TabPage(
       title: So.tabWords,
@@ -83,12 +86,14 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
                 value: p.learnedWords.length,
                 label: So.wordsLearnedLabel,
               ),
-              const SizedBox(height: 10),
-              HeroProgress(
-                label: So.level1,
-                value: p.learnedWords.length,
-                total: total,
-              ),
+              if (levelWords.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                HeroProgress(
+                  label: So.level1,
+                  value: learnedInLevel,
+                  total: levelWords.length,
+                ),
+              ],
             ],
           ),
         ),
