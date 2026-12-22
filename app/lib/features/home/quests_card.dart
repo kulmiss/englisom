@@ -6,8 +6,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/quests.dart';
 
-/// A slim bar at the top of Home: "Today's quests 1/3". Tapping it opens
-/// the list. It stays small so the lesson path is still in view.
+/// A slim row under the next lesson: "Today's quests 1/3". Tapping it opens
+/// the list. It stays small so the map is still in view.
 class QuestsCard extends ConsumerWidget {
   const QuestsCard({super.key});
 
@@ -18,19 +18,15 @@ class QuestsCard extends ConsumerWidget {
     final day = ref.read(questsProvider.notifier).today;
     final total = day.quests.length;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Material(
-        color: c.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: c.border, width: 2),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => _showQuests(context),
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => _showQuests(context),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 Icon(
@@ -39,24 +35,28 @@ class QuestsCard extends ConsumerWidget {
                   size: 22,
                 ),
                 const SizedBox(width: 8),
-                Expanded(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
                   child: Text(
                     So.questsTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppText.label.copyWith(color: c.ink),
                   ),
                 ),
-                for (var i = 0; i < total; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: Icon(
-                      i < day.doneCount
-                          ? Icons.check_circle_rounded
-                          : Icons.circle_outlined,
-                      size: 18,
-                      color: i < day.doneCount ? c.success : c.track,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: day.doneCount / total,
+                      minHeight: 8,
+                      color: day.allDone ? c.success : c.gold,
+                      backgroundColor: c.track,
                     ),
                   ),
-                const SizedBox(width: 6),
+                ),
+                const SizedBox(width: 10),
                 Text(
                   '${day.doneCount}/$total',
                   style: AppText.label.copyWith(color: c.muted),

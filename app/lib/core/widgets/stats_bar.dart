@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 
-/// Home top bar: language chip, streak, points, hearts.
+/// Home top bar: streak, points, hearts.
 class StatsBar extends StatelessWidget {
   const StatsBar({
     super.key,
@@ -21,19 +21,16 @@ class StatsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: c.primarySoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text('EN', style: AppText.stat.copyWith(color: c.primary)),
-          ),
           StatChip(
             icon: Icons.local_fire_department_rounded,
             iconColor: c.gold,
