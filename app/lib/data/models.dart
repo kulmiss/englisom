@@ -64,6 +64,7 @@ class Lesson {
     required this.unitId,
     required this.title,
     required this.items,
+    this.titleEnglish,
     this.isPremium = false,
     this.questionCount,
   });
@@ -71,6 +72,9 @@ class Lesson {
   final int id;
   final int unitId;
   final String title;
+
+  /// The English name, shown small under the Somali one.
+  final String? titleEnglish;
   final List<WordItem> items;
   final bool isPremium;
 
@@ -87,6 +91,7 @@ class Lesson {
     id: (j['id'] as num).toInt(),
     unitId: unitId ?? (j['unit_id'] as num).toInt(),
     title: (j['title_so'] ?? j['title']) as String,
+    titleEnglish: j['title_so'] == null ? null : j['title'] as String?,
     isPremium: unitIsPremium || ((j['is_premium'] as bool?) ?? false),
     questionCount: (j['question_count'] as num?)?.toInt(),
     items: [

@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
-import '../../core/widgets/geelo.dart';
 import '../../core/widgets/geelo_message.dart';
 import '../../core/widgets/stats_bar.dart';
 import '../../core/widgets/tactile_button.dart';
@@ -13,12 +12,14 @@ import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
-import 'path_node.dart';
+import 'map_layout.dart';
+import 'map_scene.dart';
+import 'next_lesson_card.dart';
 import 'placement_card.dart';
-import 'quests_card.dart';
-import 'unit_banner.dart';
+import 'unit_map.dart';
 
-/// Home: the game-style lesson path.
+/// Home: a journey map. The learner climbs a road through Somali scenes,
+/// one scene for each unit, with the next lesson in a card at the bottom.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -28,169 +29,217 @@ class HomeScreen extends ConsumerWidget {
     final p = ref.watch(progressProvider);
     final now = DateTime.now();
 
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        children: [
-          StatsBar(
-            streak: p.streak,
-            points: p.points,
-            hearts: p.hearts,
-            unlimitedHearts: p.isPlusAt(now),
-          ),
-          // Fixed under the stats, so it stays in view while the path scrolls.
-          const QuestsCard(),
-          const PlacementCard(),
-          Expanded(
-            child: RefreshIndicator(
-              color: context.colors.primary,
-              onRefresh: () async {
-                await ref.read(syncProvider.notifier).sync();
-                ref.read(progressProvider.notifier).refillHearts();
-                ref.invalidate(levelProvider);
-                await ref.read(levelProvider.future);
-              },
-              child: level.when(
-                data: (l) => _PathList(level: l, progress: p),
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, _) => ListView(
-                  children: [
-                    GeeloMessage(
-                      title: So.errorTitle,
-                      message: So.errorBody,
-                      actionLabel: So.tryAgain,
-                      onAction: () => ref.invalidate(levelProvider),
-                    ),
-                  ],
+    return ColoredBox(
+      color: SceneColors.skyOf(context),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            StatsBar(
+              streak: p.streak,
+              points: p.points,
+              hearts: p.hearts,
+              unlimitedHearts: p.isPlusAt(now),
+            ),
+            const PlacementCard(),
+            Expanded(
+              child: RefreshIndicator(
+                color: context.colors.primary,
+                onRefresh: () async {
+                  await ref.read(syncProvider.notifier).sync();
+                  ref.read(progressProvider.notifier).refillHearts();
+                  ref.invalidate(levelProvider);
+                  await ref.read(levelProvider.future);
+                },
+                child: level.when(
+                  data: (l) => _JourneyMap(level: l, progress: p),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (_, _) => ListView(
+                    children: [
+                      GeeloMessage(
+                        title: So.errorTitle,
+                        message: So.errorBody,
+                        actionLabel: So.tryAgain,
+                        onAction: () => ref.invalidate(levelProvider),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _PathList extends StatefulWidget {
-  const _PathList({required this.level, required this.progress});
+class _JourneyMap extends StatefulWidget {
+  const _JourneyMap({required this.level, required this.progress});
 
   final Level level;
   final UserProgress progress;
 
   @override
-  State<_PathList> createState() => _PathListState();
+  State<_JourneyMap> createState() => _JourneyMapState();
 }
 
-class _PathListState extends State<_PathList> {
-  final _currentKey = GlobalKey();
-  bool _scrolled = false;
+class _JourneyMapState extends State<_JourneyMap> {
+  /// Room for the card at the bottom.
+  static const _cardSpace = 136.0;
+
+  ScrollController? _scroll;
+  int? _shownLesson;
 
   Level get level => widget.level;
   UserProgress get progress => widget.progress;
 
   @override
-  void initState() {
-    super.initState();
-    // Show the current lesson when home opens.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _currentKey.currentContext;
-      if (_scrolled || ctx == null || !ctx.mounted) return;
-      _scrolled = true;
-      Scrollable.ensureVisible(ctx, alignment: 0.5);
-    });
+  void dispose() {
+    _scroll?.dispose();
+    super.dispose();
   }
-
-  /// Side-to-side offsets that make the path zigzag.
-  static const _wave = [0.0, -60.0, -90.0, -60.0, 0.0, 60.0, 90.0, 60.0];
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final states = lessonStates(level, progress, now);
-    final rows = <Widget>[];
-
+    final states = lessonStates(level, progress, DateTime.now());
+    Lesson? next;
     for (final unit in level.units) {
-      rows.add(const SizedBox(height: 12));
-      rows.add(
-        UnitBanner(
-          unit: unit,
-          onGuide: unit.grammarTip == null
-              ? null
-              : () => _showSheet(
-                  context,
-                  title: So.grammarTip,
-                  body: unit.grammarTip!,
-                ),
-        ),
-      );
-      rows.add(const SizedBox(height: 20));
-
-      var i = 0;
       for (final lesson in unit.lessons) {
-        final state = states[lesson.id]!;
-        final dx = _wave[i % _wave.length];
-        final kind = switch (state) {
-          LessonState.done => NodeKind.done,
-          LessonState.current => NodeKind.current,
-          LessonState.locked => NodeKind.locked,
-        };
-        final current = state == LessonState.current;
-        rows.add(
-          _NodeRow(
-            key: current ? _currentKey : null,
-            dx: dx,
-            height: current ? 190 : 100,
-            showGeelo: current,
-            child: PathNode(
-              key: ValueKey('lesson-${lesson.id}'),
-              kind: kind,
-              bubble: current ? So.start : null,
-              semanticLabel: '${lesson.title}, ${_stateLabel(state)}',
-              onTap: () => _onLessonTap(context, lesson, state, now),
-            ),
-          ),
-        );
-        i++;
+        if (states[lesson.id] == LessonState.current) next = lesson;
       }
-
-      // Reward chest at the end of each unit.
-      final unitDone = unit.lessons.every(
-        (l) => states[l.id] == LessonState.done,
-      );
-      rows.add(
-        _NodeRow(
-          dx: _wave[i % _wave.length],
-          height: 100,
-          child: PathNode(
-            kind: unitDone ? NodeKind.chestOpen : NodeKind.chest,
-            semanticLabel: So.chest,
-            onTap: () =>
-                _showSheet(context, title: So.chest, body: So.chestHint),
-          ),
-        ),
-      );
     }
-    rows.add(const SizedBox(height: 32));
 
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: rows,
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Unit 1 is at the bottom and the learner climbs up from there.
+        final units = level.units.reversed.toList();
+        final layouts = [
+          for (final unit in units)
+            MapLayout(
+              width: box.maxWidth,
+              lessons: unit.lessons.length,
+              current: _currentStop(unit, states),
+              bottomSpace: unit == units.last ? _cardSpace + 32 : 0,
+            ),
+        ];
+        _follow(units, layouts, next, box.maxHeight);
+
+        return Stack(
+          children: [
+            // Every height is known, so far units are not built or drawn.
+            ListView.builder(
+              controller: _scroll,
+              padding: EdgeInsets.zero,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              itemCount: units.length,
+              itemExtentBuilder: (i, _) =>
+                  i < layouts.length ? layouts[i].height : null,
+              itemBuilder: (context, i) {
+                final unit = units[i];
+                return UnitMap(
+                  unit: unit,
+                  layout: layouts[i],
+                  states: states,
+                  onLesson: (l, s) => _onLessonTap(context, l, s),
+                  onChest: () =>
+                      _showSheet(context, title: So.chest, body: So.chestHint),
+                  onGuide: unit.grammarTip == null
+                      ? null
+                      : () => _showSheet(
+                          context,
+                          title: So.grammarTip,
+                          body: unit.grammarTip!,
+                        ),
+                );
+              },
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: NextLessonCard(
+                lesson: next,
+                onStart: () => _onLessonTap(
+                  context,
+                  next!,
+                  LessonState.current,
+                  startNow: true,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  String _stateLabel(LessonState s) => switch (s) {
-    LessonState.done => 'waa la dhammeeyay',
-    LessonState.current => So.start,
-    LessonState.locked => 'waa xiran yahay',
-  };
+  int? _currentStop(Unit unit, Map<int, LessonState> states) {
+    final i = unit.lessons.indexWhere(
+      (l) => states[l.id] == LessonState.current,
+    );
+    return i < 0 ? null : i;
+  }
+
+  /// Opens the map at the current lesson, and moves there again when the
+  /// learner finishes it.
+  void _follow(
+    List<Unit> units,
+    List<MapLayout> layouts,
+    Lesson? next,
+    double viewHeight,
+  ) {
+    final moved = _shownLesson != next?.id;
+    _shownLesson = next?.id;
+    if (_scroll != null && !moved) return;
+
+    final target = _offsetFor(layouts, viewHeight);
+    final scroll = _scroll;
+    if (scroll == null) {
+      _scroll = ScrollController(initialScrollOffset: target);
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scroll.hasClients) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        scroll.jumpTo(target);
+      } else {
+        scroll.animateTo(
+          target,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  double _offsetFor(List<MapLayout> layouts, double viewHeight) {
+    final visible = viewHeight - _cardSpace;
+    var top = 0.0, target = 0.0, total = 0.0;
+    for (final l in layouts) {
+      if (l.current != null) top = total;
+      total += l.height;
+    }
+    for (final l in layouts) {
+      if (l.current == null) continue;
+      final y = l.centers[l.current!].dy;
+      // Show the whole scene from its name down if the lesson fits.
+      target = y + 104 <= visible ? top : top + y - visible * 0.5;
+    }
+    final max = total - viewHeight;
+    return target.clamp(0.0, max < 0 ? 0.0 : max);
+  }
 
   void _onLessonTap(
     BuildContext context,
     Lesson lesson,
-    LessonState state,
-    DateTime now,
-  ) {
+    LessonState state, {
+    bool startNow = false,
+  }) {
+    final now = DateTime.now();
     // Plus first: a free learner should see "Plus needed", not "locked"
     // or "not downloaded" (Plus-only lessons are never sent to them).
     if (lesson.isPremium && !progress.isPlusAt(now)) {
@@ -210,48 +259,16 @@ class _PathListState extends State<_PathList> {
       context.push('/out-of-hearts');
       return;
     }
+    if (startNow) {
+      context.push('/lesson/${lesson.id}');
+      return;
+    }
     _showSheet(
       context,
       title: lesson.title,
       body: '${lesson.items.length} ${So.words}',
       action: So.start,
       onAction: () => context.push('/lesson/${lesson.id}'),
-    );
-  }
-}
-
-/// One row of the path, with the node moved left or right.
-class _NodeRow extends StatelessWidget {
-  const _NodeRow({
-    super.key,
-    required this.dx,
-    required this.height,
-    required this.child,
-    this.showGeelo = false,
-  });
-
-  final double dx;
-  final double height;
-  final Widget child;
-  final bool showGeelo;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          if (showGeelo)
-            Positioned(
-              bottom: 0,
-              left: dx <= 0 ? null : 12,
-              right: dx <= 0 ? 12 : null,
-              child: const Geelo(size: 130),
-            ),
-          Transform.translate(offset: Offset(dx, 0), child: child),
-        ],
-      ),
     );
   }
 }

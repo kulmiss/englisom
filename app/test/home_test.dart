@@ -1,10 +1,15 @@
 import 'package:englisom/app.dart';
 import 'package:englisom/core/l10n/so.dart';
+import 'package:englisom/core/pictures.dart';
 import 'package:englisom/data/mock/mock_content.dart';
 import 'package:englisom/data/models.dart';
 import 'package:englisom/data/progress.dart';
+import 'package:englisom/features/home/map_layout.dart';
+import 'package:englisom/features/home/next_lesson_card.dart';
+import 'package:englisom/features/home/unit_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
@@ -88,7 +93,7 @@ void main() {
     expect(const UserProgress().plusDaysLeft(now), 0);
   });
 
-  testWidgets('home shows stats, units and the BILOW bubble', (tester) async {
+  testWidgets('home shows stats, units and the BILOW button', (tester) async {
     await tester.pumpWidget(
       ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
     );
@@ -99,19 +104,39 @@ void main() {
     expect(find.text(So.start.toUpperCase()), findsOneWidget);
   });
 
-  testWidgets('tapping the current lesson opens its sheet', (tester) async {
+  testWidgets('tapping the current lesson on the map opens its sheet', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(So.start.toUpperCase()));
+    await tester.tap(find.byKey(const ValueKey('lesson-201')));
     await tester.pumpAndSettle();
-    expect(find.text('Qoyska'), findsOneWidget);
-    expect(find.text('5 ${So.words}'), findsOneWidget);
+    final sheet = find.byType(BottomSheet);
+    expect(
+      find.descendant(of: sheet, matching: find.text('Qoyska')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: sheet, matching: find.text('5 ${So.words}')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('starting a lesson shows the word card then a question', (
+  testWidgets('a locked lesson says why it is locked', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('lesson-202')));
+    await tester.pumpAndSettle();
+    expect(find.text(So.lockedHint), findsOneWidget);
+  });
+
+  testWidgets('BILOW starts the lesson: the word card, then a question', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -121,12 +146,84 @@ void main() {
 
     await tester.tap(find.text(So.start.toUpperCase()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(So.start.toUpperCase()).last);
-    await tester.pumpAndSettle();
 
     expect(find.text('Mother'), findsOneWidget);
     await tester.tap(find.text(So.next.toUpperCase()));
     await tester.pumpAndSettle();
     expect(find.text(So.pickPicture), findsOneWidget);
+  });
+
+  group('journey map', () {
+    test('lessons climb from the bottom to the chest at the top', () {
+      for (final lessons in [0, 1, 3, 10]) {
+        final m = MapLayout(width: 360, lessons: lessons);
+        expect(m.centers, hasLength(lessons + 1));
+        expect(m.chest.dy, MapLayout.chestY);
+        for (var i = 1; i < m.stops; i++) {
+          expect(m.centers[i - 1].dy - m.centers[i].dy, greaterThan(100));
+        }
+        expect(m.height, greaterThan(m.centers.first.dy));
+      }
+    });
+
+    test('a unit ends at a building it teaches, if it has one', () {
+      const lesson = Lesson(
+        id: 1,
+        unitId: 1,
+        title: 'a',
+        items: [WordItem(id: 1, english: 'Hospital', somali: 'Isbitaal')],
+      );
+      const health = Unit(id: 1, number: 2, title: 'U', lessons: [lesson]);
+      expect(landmarkOf(health), 'hospital');
+      for (var n = 0; n < 12; n++) {
+        final unit = Unit(id: n, number: n, title: 'U', lessons: const []);
+        expect(pictureFor(landmarkOf(unit)), isNotNull);
+      }
+    });
+
+    for (final (name, size, scale) in [
+      ('a small phone', const Size(320, 568), 1.0),
+      ('a small phone with big text', const Size(320, 568), 2.0),
+      ('a tablet', const Size(800, 1280), 1.0),
+    ]) {
+      testWidgets('fits $name and shows the current lesson', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        await tester.pumpWidget(
+          ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
+        );
+        await tester.pumpAndSettle();
+
+        final node = tester.getRect(find.byKey(const ValueKey('lesson-201')));
+        final card = tester.getRect(find.byType(NextLessonCard));
+        expect(node.bottom, lessThan(card.top));
+        expect(node.top, greaterThan(0));
+      });
+    }
+
+    testWidgets('all lessons done: no BILOW, but the quests stay', (
+      tester,
+    ) async {
+      final container = homeContainer();
+      addTearDown(container.dispose);
+      container.read(progressProvider.notifier).state = UserProgress(
+        completed: {
+          for (final u in mockLevel.units)
+            for (final l in u.lessons) l.id: 1.0,
+        },
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const EngliSomApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(So.start.toUpperCase()), findsNothing);
+      expect(find.text(So.questsTitle), findsOneWidget);
+    });
   });
 }
