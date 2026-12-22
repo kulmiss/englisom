@@ -27,6 +27,59 @@ void main() {
     });
   });
 
+  test('a Plus lesson does not block free lessons after it', () {
+    final level = Level(
+      id: 1,
+      code: 'A1',
+      title: 'A1',
+      units: [
+        Unit(
+          id: 1,
+          number: 1,
+          title: 'U',
+          lessons: [
+            const Lesson(id: 1, unitId: 1, title: 'a', items: []),
+            const Lesson(
+              id: 2,
+              unitId: 1,
+              title: 'b',
+              items: [],
+              isPremium: true,
+            ),
+            const Lesson(id: 3, unitId: 1, title: 'c', items: []),
+          ],
+        ),
+      ],
+    );
+    final free = lessonStates(level, const UserProgress(completed: {1: 1}));
+    expect(free[2], LessonState.locked);
+    expect(free[3], LessonState.current);
+
+    final now = DateTime.now();
+    final plus = lessonStates(
+      level,
+      UserProgress(
+        completed: const {1: 1},
+        plusUntil: now.add(const Duration(days: 30)),
+      ),
+      now,
+    );
+    expect(plus[2], LessonState.current);
+    expect(plus[3], LessonState.locked);
+  });
+
+  test('word memory uses the same gaps as the server', () {
+    final now = DateTime(2026, 1, 1);
+    var m = WordMemory(strength: 0, dueAt: now).answered(true, now);
+    expect(m.strength, 1);
+    m = WordMemory(strength: 1, dueAt: now).answered(true, now);
+    expect(m.dueAt, now.add(const Duration(days: 3)));
+    m = WordMemory(strength: 6, dueAt: now).answered(false, now);
+    expect(m.strength, 3);
+    m = WordMemory(strength: 1, dueAt: now).answered(false, now);
+    expect(m.strength, 1);
+  });
+
   test('Plus days left', () {
     final now = DateTime(2026, 1, 1, 12);
     final p = UserProgress(plusUntil: now.add(const Duration(days: 10)));

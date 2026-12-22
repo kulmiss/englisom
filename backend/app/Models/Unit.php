@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContentStatus;
 use App\Models\Concerns\HasPublishStatus;
+use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Unit extends Model
 {
-    use HasFactory, HasPublishStatus;
+    use HasFactory, HasPublishStatus, LogsAdminActivity;
 
     protected function casts(): array
     {

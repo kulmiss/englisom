@@ -29,8 +29,9 @@ void main() {
       m = m.answered(true, now);
       expect(m.strength, 1);
       expect(m.dueAt, now.add(const Duration(days: 1)));
+      // Wrong: half the strength, but never below 1 (the server's rule).
       m = m.answered(false, now);
-      expect(m.strength, 0);
+      expect(m.strength, 1);
     });
 
     test('review set holds only due words, weakest first', () {

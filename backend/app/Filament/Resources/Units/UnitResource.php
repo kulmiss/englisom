@@ -8,13 +8,13 @@ use App\Filament\Resources\Units\Pages\ListUnits;
 use App\Filament\Resources\Units\RelationManagers\LessonsRelationManager;
 use App\Filament\Resources\Units\RelationManagers\UnitTestQuestionsRelationManager;
 use App\Filament\Support\ContentActions;
+use App\Filament\Support\ImageUpload;
 use App\Models\Unit;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -45,11 +45,11 @@ class UnitResource extends Resource
 
     /** The reasons a learner can pick in onboarding. */
     public const LEARNING_REASONS = [
-        'daily_life' => 'Daily life',
         'work' => 'Work',
         'study' => 'Study',
         'travel' => 'Travel',
         'family' => 'Family and friends',
+        'fun' => 'Fun',
     ];
 
     public static function form(Schema $schema): Schema
@@ -76,7 +76,7 @@ class UnitResource extends Resource
                     ->label('Show first for learners who learn for')
                     ->options(self::LEARNING_REASONS)
                     ->columns(2),
-                FileUpload::make('image_path')->label('Image')->image()->disk('public')->directory('units'),
+                ImageUpload::make('image_path', 'units')->label('Image'),
             ]),
         ]);
     }

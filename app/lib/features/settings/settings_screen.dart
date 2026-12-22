@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/so.dart';
+import '../../core/reminders.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
@@ -84,6 +85,21 @@ class SettingsScreen extends ConsumerWidget {
                   );
                   if (t != null) pn.setReminder(t);
                 },
+              ),
+              _SwitchRow(
+                title: So.remindersOn,
+                subtitle: So.remindersOnBody,
+                value: prefs.remindersOn,
+                onChanged: (v) {
+                  pn.setRemindersOn(v);
+                  if (v) ref.read(remindersProvider).askPermission();
+                },
+              ),
+              _Row(
+                title: So.placementTitle,
+                subtitle: So.placementCardBody,
+                trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
+                onTap: () => context.push('/placement'),
               ),
               _SwitchRow(
                 title: So.sounds,

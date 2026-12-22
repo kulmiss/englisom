@@ -14,6 +14,8 @@ import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
 import 'path_node.dart';
+import 'placement_card.dart';
+import 'quests_card.dart';
 import 'unit_banner.dart';
 
 /// Home: the game-style lesson path.
@@ -36,6 +38,9 @@ class HomeScreen extends ConsumerWidget {
             hearts: p.hearts,
             unlimitedHearts: p.isPlusAt(now),
           ),
+          // Fixed under the stats, so it stays in view while the path scrolls.
+          const QuestsCard(),
+          const PlacementCard(),
           Expanded(
             child: RefreshIndicator(
               color: context.colors.primary,
@@ -101,8 +106,8 @@ class _PathListState extends State<_PathList> {
 
   @override
   Widget build(BuildContext context) {
-    final states = lessonStates(level, progress);
     final now = DateTime.now();
+    final states = lessonStates(level, progress, now);
     final rows = <Widget>[];
 
     for (final unit in level.units) {
@@ -186,6 +191,12 @@ class _PathListState extends State<_PathList> {
     LessonState state,
     DateTime now,
   ) {
+    // Plus first: a free learner should see "Plus needed", not "locked"
+    // or "not downloaded" (Plus-only lessons are never sent to them).
+    if (lesson.isPremium && !progress.isPlusAt(now)) {
+      _showSheet(context, title: So.premiumLesson, body: So.premiumLessonHint);
+      return;
+    }
     if (state == LessonState.locked) {
       _showSheet(context, title: So.locked, body: So.lockedHint);
       return;
@@ -194,8 +205,9 @@ class _PathListState extends State<_PathList> {
       _showSheet(context, title: So.notDownloaded, body: So.notDownloadedBody);
       return;
     }
-    if (lesson.isPremium && !progress.isPlusAt(now)) {
-      _showSheet(context, title: So.premiumLesson, body: So.premiumLessonHint);
+    // No hearts: a new lesson cannot start (practice still can).
+    if (progress.hearts == 0 && !progress.isPlusAt(now)) {
+      context.push('/out-of-hearts');
       return;
     }
     _showSheet(

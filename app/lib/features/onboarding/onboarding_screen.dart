@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/so.dart';
+import '../../core/reminders.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo.dart';
@@ -55,8 +56,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final prefs = ref.read(appPrefsProvider.notifier);
     prefs.setLearningReason(_reason!);
     prefs.setReminder(_times[_reminderIndex]);
+    // Android 13+ asks once to allow the daily reminder.
+    ref.read(remindersProvider).askPermission();
+    prefs.setSelfLevel(_level ?? 0);
     prefs.setOnboarded(true);
-    ref.read(progressProvider.notifier).setDailyGoal(_points[_goalIndex]);
+    ref
+        .read(progressProvider.notifier)
+        .setDailyGoal(_points[_goalIndex], send: false);
     context.go('/sign-in');
   }
 

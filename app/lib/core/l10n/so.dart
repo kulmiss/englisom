@@ -99,6 +99,20 @@ class So {
       'Baro casharro cusub, Geelo ayaa kuu soo celin doona erayada.';
   static const wordsToReview = 'Erayada aad iloobi karto';
   static const startReview = 'Bilow dib u eegista';
+  static const mistakesTitle = 'Khaladaadkaaga';
+  static const mistakesBody = 'eray oo aad ku qaldantay. Ku celceli bilaash.';
+
+  // Stories
+  static const stories = 'Sheekooyin';
+  static const storiesBody = 'Akhri wadahadallo gaagaaban oo Ingiriis ah.';
+  static const storyLocked = 'Sheekadan wali waa xiran tahay';
+  static const showSomali = 'Tus Af-Soomaaliga';
+  static const hideSomali = 'Qari Af-Soomaaliga';
+  static const storyQuestion = 'Su\'aal';
+  static const storyDone = 'Sheekadii waa dhammaatay!';
+  static const storyDoneBody =
+      'Aad baad u fiicantahay. Sheekada xigta waa furan tahay.';
+  static const backToStories = 'Ku noqo sheekooyinka';
 
   // Words
   static const all = 'Dhammaan';
@@ -215,7 +229,7 @@ class So {
     'Si fiican ayaan u hadlaa',
   ];
   static const placementLater =
-      'Waxaad ka bilaabaysaa bilowga. Imtixaanka heerka dhowaan ayuu imanayaa, wuxuuna kuu furi doonaa casharrada aad taqaan.';
+      'Markaad gasho, imtixaan gaaban ayaad qaadan kartaa si aad uga boodo casharrada aad taqaan.';
   static const signInTitle = 'Keydi horumarkaaga';
   static const signInBody =
       'Ku gal Google si horumarkaagu u keydsamo, taleefan kastana uga sii wadato.';
@@ -226,4 +240,58 @@ class So {
       'Tijaabo: server lama xirin, xog tusaale ah ayaa la isticmaalayaa.';
   static const signInCancelled = 'Gelitaanka waa la joojiyay.';
   static const signInBlocked = 'Akoonkan waa la xiray. La xiriir caawimada.';
+
+  // Daily quests
+  static const questsTitle = 'Hawlaha maanta';
+  static const questsAllDone = 'Waad dhammaysay hawlaha maanta!';
+  static const questsTomorrow = 'Hawlo cusub ayaa berri imanaya.';
+  static String questLessons(int n) => 'Dhammee $n cashar';
+  static String questPerfect(int n) => n == 1
+      ? 'Dhammee cashar adigoon wax khaldin'
+      : 'Dhammee $n cashar adigoon wax khaldin';
+  static String questCorrect(int n) => "Si sax ah uga jawaab $n su'aalood";
+  static String questReview(int n) =>
+      n == 1 ? 'Samee dib u eegis' : 'Samee $n dib u eegis';
+  static String questWords(int n) => 'Baro $n eray oo cusub';
+
+  // Daily reminders
+  static const remindersOn = 'Xusuusin';
+  static const remindersOnBody = 'Fariin yar haddii aadan maanta baran.';
+  static const reminderMessages = [
+    (
+      'Geelo ayaa ku sugaya! 🐪',
+      'Hal cashar oo gaaban maanta? 5 daqiiqo ayuun.',
+    ),
+    (
+      'Ha lumin xariggaaga 🔥',
+      'Cashar yar samee si aad u ilaaliso xariggaaga.',
+    ),
+    ('Waqtigii Ingiriisiga ⏰', 'Erayo cusub ayaa ku sugaya. Aan bilowno!'),
+    (
+      'Wax yar maalin kasta 📚',
+      'Wax yar oo joogto ah ayaa ka fiican wax badan hal mar.',
+    ),
+    ('Hawlaha maanta 🏁', 'Hawlahaaga maanta weli waa furan yihiin.'),
+  ];
+
+  // Placement test
+  static const placementTitle = 'Imtixaanka heerka';
+  static const placementIntro =
+      "Ka jawaab su'aalo gaagaaban. Cutubyada aad taqaan waad ka boodi doontaa. Ma jiraan wadnayaal la lumiyo.";
+  static const placementStart = 'Bilow imtixaanka';
+  static const placementNotNow = 'Hadda maya';
+  static const placementMeaning = 'Maxay ka dhigan tahay?';
+  static String placementQuestion(int n) => "Su'aasha $n";
+  static String placementSkipped(int n) =>
+      n == 1 ? 'Waad ka boodday 1 cutub!' : 'Waad ka boodday $n cutub!';
+  static const placementFromStart = 'Aan ka bilowno bilowga';
+  static const placementFromStartBody =
+      'Taasi waa caadi. Geelo ayaa kula socon doona tallaabo tallaabo.';
+  static const placementSkippedBody =
+      'Casharradaadu waxay ka bilaabanayaan meesha kugu habboon.';
+  static const placementCardTitle = 'Ingiriisi ma taqaan?';
+  static const placementCardBody =
+      'Imtixaan gaaban qaado oo ka bood waxa aad taqaan.';
+  static const placementUnavailable =
+      'Imtixaanka hadda lama heli karo. Isku day marka casharrada la soo dejiyo.';
 }

@@ -12,6 +12,8 @@ use App\Filament\Resources\Levels\LevelResource;
 use App\Filament\Resources\Levels\Pages\CreateLevel;
 use App\Filament\Resources\Units\Pages\ListUnits;
 use App\Filament\Resources\Units\UnitResource;
+use App\Filament\Widgets\LearnersChart;
+use App\Filament\Widgets\StatsOverview;
 use App\Models\Item;
 use App\Models\Lesson;
 use App\Models\Level;
@@ -75,5 +77,34 @@ class ContentAdminTest extends AdminTestCase
             ->filterTable('level', $a1->level_id)
             ->assertCanSeeTableRecords([$a1])
             ->assertCanNotSeeTableRecords([$a2]);
+    }
+
+    public function test_lesson_phone_preview_shows_the_words(): void
+    {
+        $item = Item::factory()->create(['english' => 'Water', 'somali' => 'Biyo']);
+
+        Livewire::test(EditLesson::class, ['record' => $item->lesson->getRouteKey()])
+            ->assertActionVisible('preview');
+
+        $html = view('filament.lesson-preview', ['lesson' => $item->lesson])->render();
+        $this->assertStringContainsString('Water', $html);
+        $this->assertStringContainsString('Biyo', $html);
+    }
+
+    public function test_changes_are_saved_in_the_activity_log(): void
+    {
+        $level = Level::factory()->create(['title' => 'Old']);
+        $level->update(['title' => 'New']);
+
+        $this->assertDatabaseHas('activity_log', ['subject_id' => $level->id, 'description' => 'updated', 'causer_id' => $this->admin->id]);
+        $this->get('/admin/activities')->assertOk()->assertSee('Level');
+    }
+
+    public function test_dashboard_shows_key_numbers(): void
+    {
+        $this->get('/admin')->assertOk();
+
+        Livewire::test(StatsOverview::class)->assertSee('Plus learners');
+        Livewire::test(LearnersChart::class)->assertOk();
     }
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/l10n/so.dart';
+import 'content_repository.dart';
 import 'local/database_provider.dart';
 import 'models.dart';
 import 'remote/api_client.dart';
@@ -22,10 +23,16 @@ class WordMemory {
   static const maxStrength = 7;
 
   /// Days to wait before the next review, by strength.
-  static const _gaps = [0, 1, 2, 4, 7, 14, 30, 60];
+  /// The same as the server (SpacedRepetition::INTERVALS), so a review
+  /// made offline counts on the server too.
+  static const _gaps = [0, 1, 3, 7, 14, 30, 60, 120];
 
+  /// Right: one box up. Wrong: half the boxes, but at least box 1
+  /// (the same rule as the server).
   WordMemory answered(bool correct, DateTime now) {
-    final s = correct ? (strength + 1).clamp(0, maxStrength) : 0;
+    final s = correct
+        ? (strength + 1).clamp(0, maxStrength)
+        : (strength ~/ 2).clamp(1, maxStrength);
     return WordMemory(
       strength: s,
       dueAt: now.add(Duration(days: _gaps[s])),
@@ -49,6 +56,7 @@ class UserProgress {
     this.weekPoints = const [0, 0, 0, 0, 0, 0, 0],
     this.streakFreezes = 0,
     this.completed = const {},
+    this.passedUnits = const {},
     this.learnedWords = const {},
     this.starredWords = const {},
     this.memory = const {},
@@ -76,6 +84,9 @@ class UserProgress {
 
   /// Lesson id -> best accuracy (0.0 to 1.0).
   final Map<int, double> completed;
+
+  /// Units skipped by passing their test (placement test).
+  final Set<int> passedUnits;
   final Set<int> learnedWords;
   final Set<int> starredWords;
 
@@ -121,6 +132,7 @@ class UserProgress {
     'week_points': weekPoints,
     'streak_freezes': streakFreezes,
     'completed': {for (final e in completed.entries) '${e.key}': e.value},
+    'passed_units': passedUnits.toList(),
     'learned_words': learnedWords.toList(),
     'starred_words': starredWords.toList(),
     'memory': {
@@ -159,6 +171,7 @@ class UserProgress {
         for (final e in ((j['completed'] as Map?) ?? const {}).entries)
           int.parse('${e.key}'): (e.value as num).toDouble(),
       },
+      passedUnits: ids(j['passed_units']),
       learnedWords: ids(j['learned_words']),
       starredWords: ids(j['starred_words']),
       memory: {
@@ -184,6 +197,7 @@ class UserProgress {
     List<int>? weekPoints,
     int? streakFreezes,
     Map<int, double>? completed,
+    Set<int>? passedUnits,
     Set<int>? learnedWords,
     Set<int>? starredWords,
     Map<int, WordMemory>? memory,
@@ -202,6 +216,7 @@ class UserProgress {
     weekPoints: weekPoints ?? this.weekPoints,
     streakFreezes: streakFreezes ?? this.streakFreezes,
     completed: completed ?? this.completed,
+    passedUnits: passedUnits ?? this.passedUnits,
     learnedWords: learnedWords ?? this.learnedWords,
     starredWords: starredWords ?? this.starredWords,
     memory: memory ?? this.memory,
@@ -212,12 +227,25 @@ class UserProgress {
 
 /// Works out which lessons are done, which one is next, and which are locked.
 /// Lessons unlock in order across all units.
-Map<int, LessonState> lessonStates(Level level, UserProgress p) {
+/// Without Plus, Plus-only lessons are skipped: they stay locked but do not
+/// block the free lessons after them.
+Map<int, LessonState> lessonStates(
+  Level level,
+  UserProgress p, [
+  DateTime? now,
+]) {
+  final plus = p.isPlusAt(now ?? DateTime.now());
   final result = <int, LessonState>{};
   var currentGiven = false;
   for (final unit in level.units) {
+    final skipped = p.passedUnits.contains(unit.id);
     for (final lesson in unit.lessons) {
       if (p.completed.containsKey(lesson.id)) {
+        result[lesson.id] = LessonState.done;
+      } else if (lesson.isPremium && !plus) {
+        // Plus-only stays locked, even in a unit passed by a test.
+        result[lesson.id] = LessonState.locked;
+      } else if (skipped) {
         result[lesson.id] = LessonState.done;
       } else if (!currentGiven) {
         result[lesson.id] = LessonState.current;
@@ -285,6 +313,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
   void applyUser(Map<String, dynamic> u) {
     DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
     final avatar = u['avatar'];
+    final hadPlus = state.isPlusAt(DateTime.now());
     state = UserProgress(
       name: (u['name'] as String?) ?? state.name,
       avatar: avatar is num
@@ -303,10 +332,17 @@ class ProgressNotifier extends Notifier<UserProgress> {
       todayPoints: state.todayPoints,
       weekPoints: state.weekPoints,
       completed: state.completed,
+      passedUnits: state.passedUnits,
       learnedWords: state.learnedWords,
       starredWords: state.starredWords,
       memory: state.memory,
     );
+    // Plus started or ended: load the lessons again, so Plus-only lessons
+    // appear (or go) now, not only after a restart.
+    if (hadPlus != state.isPlusAt(DateTime.now()) &&
+        ref.read(apiClientProvider) != null) {
+      ref.invalidate(levelProvider);
+    }
   }
 
   /// Updates lessons and words from GET /progress.
@@ -329,8 +365,14 @@ class ProgressNotifier extends Notifier<UserProgress> {
       );
       if (m['is_favorite'] == true) starred.add(id);
     }
+    final passed = {
+      for (final u in (p['units'] as List? ?? const []))
+        if ((u as Map)['test_passed_at'] != null) (u['unit_id'] as num).toInt(),
+    };
     state = state.copyWith(
       completed: completed,
+      // Keep units passed on this phone that the server has not seen yet.
+      passedUnits: {...state.passedUnits, ...passed},
       memory: memory,
       learnedWords: memory.keys.toSet(),
       starredWords: starred,
@@ -491,6 +533,35 @@ class ProgressNotifier extends Notifier<UserProgress> {
     return !wasReached && state.dailyGoalReached;
   }
 
+  /// The learner quit a lesson (or ran out of hearts). The server still
+  /// takes the hearts for wrong answers, but gives no points or progress.
+  void quitLesson({
+    required int lessonId,
+    required List<Map<String, dynamic>> answers,
+  }) {
+    if (lessonId < 0 || answers.isEmpty) return;
+    ref
+        .read(syncProvider.notifier)
+        .recordAttempt(
+          kind: 'lesson',
+          lessonId: lessonId,
+          answers: answers,
+          abandoned: true,
+        );
+  }
+
+  /// The learner passed a unit's test: its lessons count as done.
+  /// The server checks the answers again and gives the points.
+  void passUnitTest({
+    required int unitId,
+    required List<Map<String, dynamic>> answers,
+  }) {
+    ref
+        .read(syncProvider.notifier)
+        .recordAttempt(kind: 'unit_test', unitId: unitId, answers: answers);
+    state = state.copyWith(passedUnits: {...state.passedUnits, unitId});
+  }
+
   void toggleStar(int wordId) {
     final s = {...state.starredWords};
     final starred = !s.contains(wordId);
@@ -499,9 +570,11 @@ class ProgressNotifier extends Notifier<UserProgress> {
     _call('PUT', '/items/$wordId/favorite', {'favorite': starred});
   }
 
-  void setDailyGoal(int points) {
+  /// [send] false: only on this phone (onboarding, before sign-in; a new
+  /// account sends it after sign-in, an existing one keeps its own goal).
+  void setDailyGoal(int points, {bool send = true}) {
     state = state.copyWith(dailyGoal: points);
-    _call('PATCH', '/me', {'daily_goal': points});
+    if (send) _call('PATCH', '/me', {'daily_goal': points});
   }
 
   void setAvatar(int avatar) {

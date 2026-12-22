@@ -50,7 +50,7 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 365), // minutes: a learner signs in again after a year
 
     /*
     |--------------------------------------------------------------------------

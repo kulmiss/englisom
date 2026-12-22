@@ -6,6 +6,7 @@ import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/celebration.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/geelo_message.dart';
 import '../../core/widgets/tactile_button.dart';
@@ -31,7 +32,7 @@ class LessonScreen extends ConsumerWidget {
         child: level.when(
           data: (l) =>
               l != null &&
-                  lessonId != reviewLessonId &&
+                  !isMadeLesson(lessonId) &&
                   findLesson(l, lessonId) == null
               ? Center(
                   child: GeeloMessage(
@@ -83,8 +84,13 @@ class _PlayerState extends ConsumerState<_Player> {
 
   void _onContinue() {
     final p = ref.read(progressProvider);
-    final outOfHearts = p.hearts == 0 && !p.isPlusAt(DateTime.now());
+    // Review and practice go on at 0 hearts: "practice for a heart".
+    final outOfHearts =
+        !isMadeLesson(widget.lessonId) &&
+        p.hearts == 0 &&
+        !p.isPlusAt(DateTime.now());
     if (outOfHearts) {
+      _ctrl.abandon();
       context.pushReplacement('/out-of-hearts');
       return;
     }
@@ -128,7 +134,10 @@ class _PlayerState extends ConsumerState<_Player> {
         ),
       ),
     );
-    if (quit == true && mounted) context.pop();
+    if (quit == true && mounted) {
+      _ctrl.abandon();
+      context.pop();
+    }
   }
 
   @override
@@ -157,8 +166,7 @@ class _PlayerState extends ConsumerState<_Player> {
     }
     final ex = run.current;
     final revealed = run.result != AnswerResult.none;
-    final unitTitle =
-        widget.lessonId == reviewLessonId || widget.lessonId == trialLessonId
+    final unitTitle = isMadeLesson(widget.lessonId)
         ? run.lesson.title
         : ref
               .read(levelProvider)
@@ -168,7 +176,11 @@ class _PlayerState extends ConsumerState<_Player> {
               .title;
 
     final Widget body = switch (ex) {
-      IntroCard() => IntroView(item: ex.item, unitTitle: unitTitle),
+      IntroCard() => IntroView(
+        key: ValueKey(ex.item.id),
+        item: ex.item,
+        unitTitle: unitTitle,
+      ),
       ChoiceExercise() => ChoiceView(
         ex: ex,
         revealed: revealed,
@@ -363,17 +375,19 @@ class _FeedbackSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    ok ? Icons.check_rounded : Icons.close_rounded,
-                    color: c.surface,
-                    size: 28,
+                PopIn(
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      ok ? Icons.check_rounded : Icons.close_rounded,
+                      color: c.surface,
+                      size: 28,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -384,9 +398,11 @@ class _FeedbackSheet extends StatelessWidget {
                   ),
                 ),
                 if (ok)
-                  Text(
-                    '+$gained',
-                    style: AppText.heading.copyWith(color: c.goldText),
+                  PopIn(
+                    child: Text(
+                      '+$gained',
+                      style: AppText.heading.copyWith(color: c.goldText),
+                    ),
                   ),
               ],
             ),

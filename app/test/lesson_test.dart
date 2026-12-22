@@ -102,6 +102,28 @@ void main() {
       expect(container.read(progressProvider).hearts, heartsBefore - 1);
     });
 
+    test('review costs no hearts and goes on at 0 hearts', () {
+      final ids = [for (final w in lesson.items) w.id];
+      container.read(progressProvider.notifier).applyServer({
+        'learned_words': ids,
+        'hearts': 0,
+      });
+      container.listen(lessonControllerProvider(reviewLessonId), (_, _) {});
+      final review = container.read(
+        lessonControllerProvider(reviewLessonId).notifier,
+      );
+      expect(
+        container.read(lessonControllerProvider(reviewLessonId)).queue,
+        isNotEmpty,
+      );
+      container.read(progressProvider.notifier).applyServer({
+        'learned_words': ids,
+        'hearts': 2,
+      });
+      review.answer(false);
+      expect(container.read(progressProvider).hearts, 2);
+    });
+
     test('perfect lesson gets the bonus and saves progress', () {
       container.listen(lessonControllerProvider(lesson.id), (_, _) {});
       while (!run().finished) {

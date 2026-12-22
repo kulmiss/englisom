@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/pictures.dart';
 import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo.dart';
+import '../../data/app_prefs.dart';
 import '../../data/models.dart';
 import 'engine.dart';
 import 'widgets.dart';
@@ -42,15 +44,31 @@ class QuestionHeader extends StatelessWidget {
 }
 
 /// New word card: picture, English, Somali, audio and an example.
-class IntroView extends ConsumerWidget {
+class IntroView extends ConsumerStatefulWidget {
   const IntroView({super.key, required this.item, required this.unitTitle});
   final WordItem item;
   final String unitTitle;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<IntroView> createState() => _IntroViewState();
+}
+
+class _IntroViewState extends ConsumerState<IntroView> {
+  @override
+  void initState() {
+    super.initState();
+    // Say the new word once, unless the learner turned this off.
+    if (ref.read(appPrefsProvider).autoplayAudio) {
+      ref.read(audioProvider).speak(widget.item.english);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.colors;
     final audio = ref.read(audioProvider);
+    final item = widget.item;
+    final unitTitle = widget.unitTitle;
     return Container(
       decoration: BoxDecoration(
         color: c.surface,
@@ -61,8 +79,12 @@ class IntroView extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          if (!item.isPhrase)
-            PicturePlaceholder(height: 160, tint: c.gold.withValues(alpha: .2)),
+          if (wordPicture(item.english, item.imageUrl) case final picture?)
+            WordPicture(
+              asset: picture,
+              height: 160,
+              tint: c.gold.withValues(alpha: .2),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             child: Column(
@@ -107,12 +129,12 @@ class IntroView extends ConsumerWidget {
                     _RoundAction(
                       icon: Icons.volume_up_rounded,
                       label: So.listen,
-                      onTap: () => audio.play(item.audioUrl),
+                      onTap: () => audio.speak(item.english),
                     ),
                     _RoundAction(
                       icon: Icons.slow_motion_video_rounded,
                       label: So.slow,
-                      onTap: () => audio.play(item.audioUrl, slow: true),
+                      onTap: () => audio.speak(item.english, slow: true),
                     ),
                   ],
                 ),
@@ -242,7 +264,7 @@ class _ChoiceViewState extends ConsumerState<ChoiceView> {
               child: ex.toSomali
                   ? SpeakerChip(
                       text: ex.prompt,
-                      onTap: () => audio.play(ex.item.audioUrl),
+                      onTap: () => audio.speak(ex.item.english),
                     )
                   : Text(
                       ex.prompt,
@@ -271,7 +293,8 @@ class _ChoiceViewState extends ConsumerState<ChoiceView> {
                   child: Column(
                     children: [
                       Expanded(
-                        child: PicturePlaceholder(
+                        child: WordPicture(
+                          asset: ex.pictures[o]!,
                           tint: _picked == o
                               ? c.gold.withValues(alpha: .2)
                               : null,
@@ -495,7 +518,7 @@ class _ListeningViewState extends ConsumerState<ListeningView> {
   @override
   void initState() {
     super.initState();
-    ref.read(audioProvider).play(widget.ex.item.audioUrl);
+    ref.read(audioProvider).speak(widget.ex.item.english);
   }
 
   @override
@@ -514,14 +537,14 @@ class _ListeningViewState extends ConsumerState<ListeningView> {
               icon: Icons.volume_up_rounded,
               size: 96,
               label: So.listen,
-              onTap: () => audio.play(ex.item.audioUrl),
+              onTap: () => audio.speak(ex.item.english),
             ),
             const SizedBox(width: 16),
             _BigSpeaker(
               icon: Icons.slow_motion_video_rounded,
               size: 64,
               label: So.slow,
-              onTap: () => audio.play(ex.item.audioUrl, slow: true),
+              onTap: () => audio.speak(ex.item.english, slow: true),
             ),
           ],
         ),

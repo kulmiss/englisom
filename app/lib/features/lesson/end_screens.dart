@@ -6,7 +6,7 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
-import '../../core/widgets/geelo.dart';
+import '../../core/widgets/celebration.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/auth.dart';
 import '../../data/progress.dart';
@@ -24,98 +24,106 @@ class LessonDoneScreen extends ConsumerWidget {
     final s = summary;
     final mins = s.duration.inMinutes;
     final secs = (s.duration.inSeconds % 60).toString().padLeft(2, '0');
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Column(
-            children: [
-              const Spacer(),
-              const Geelo(size: 180, mood: GeeloMood.cheer),
-              const SizedBox(height: 16),
-              Text(
-                So.lessonDone,
-                textAlign: TextAlign.center,
-                style: AppText.display.copyWith(color: c.goldText),
-              ),
-              const SizedBox(height: 6),
-              Text(So.geeloProud, style: AppText.body.copyWith(color: c.muted)),
-              if (s.perfectBonus > 0) ...[
+    return Confetti(
+      child: Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(
+              children: [
+                const Spacer(),
+                const CelebratingGeelo(size: 160),
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                Text(
+                  So.lessonDone,
+                  textAlign: TextAlign.center,
+                  style: AppText.display.copyWith(color: c.goldText),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  So.geeloProud,
+                  style: AppText.body.copyWith(color: c.muted),
+                ),
+                if (s.perfectBonus > 0) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.gold.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${So.perfectLesson} +${s.perfectBonus}',
+                      style: AppText.label.copyWith(color: c.goldText),
+                    ),
                   ),
-                  decoration: BoxDecoration(
-                    color: c.gold.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${So.perfectLesson} +${s.perfectBonus}',
-                    style: AppText.label.copyWith(color: c.goldText),
-                  ),
+                ],
+                const Spacer(),
+                Row(
+                  children: [
+                    _StatCard(
+                      title: So.points,
+                      value: '${s.points}',
+                      count: s.points,
+                      icon: Icons.star_rounded,
+                      color: c.gold,
+                      onColor: c.onGold,
+                      valueColor: c.goldText,
+                    ),
+                    const SizedBox(width: 8),
+                    _StatCard(
+                      title: So.accuracy,
+                      value: '${(s.accuracy * 100).round()}%',
+                      count: (s.accuracy * 100).round(),
+                      suffix: '%',
+                      icon: Icons.check_circle_rounded,
+                      color: c.success,
+                      onColor: c.surface,
+                      valueColor: c.success,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _StatCard(
+                      title: So.time,
+                      value: '$mins:$secs',
+                      icon: Icons.schedule_rounded,
+                      color: c.primary,
+                      onColor: c.onPrimary,
+                      valueColor: c.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    _StatCard(
+                      title: So.wordsLearned,
+                      value: '${s.wordsLearned}',
+                      icon: Icons.menu_book_rounded,
+                      color: c.primaryDeep,
+                      onColor: c.surface,
+                      valueColor: c.ink,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                TactileButton(
+                  label: So.continueBtn,
+                  onPressed: () {
+                    // A guest who tried the first lesson signs in next.
+                    final auth = ref.read(authProvider);
+                    if (auth.hasServer && !auth.signedIn) {
+                      return context.go('/sign-in');
+                    }
+                    s.dailyGoalReached
+                        ? context.pushReplacement('/daily-goal')
+                        : context.go('/home');
+                  },
                 ),
               ],
-              const Spacer(),
-              Row(
-                children: [
-                  _StatCard(
-                    title: So.points,
-                    value: '${s.points}',
-                    icon: Icons.star_rounded,
-                    color: c.gold,
-                    onColor: c.onGold,
-                    valueColor: c.goldText,
-                  ),
-                  const SizedBox(width: 8),
-                  _StatCard(
-                    title: So.accuracy,
-                    value: '${(s.accuracy * 100).round()}%',
-                    icon: Icons.check_circle_rounded,
-                    color: c.success,
-                    onColor: c.surface,
-                    valueColor: c.success,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _StatCard(
-                    title: So.time,
-                    value: '$mins:$secs',
-                    icon: Icons.schedule_rounded,
-                    color: c.primary,
-                    onColor: c.onPrimary,
-                    valueColor: c.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  _StatCard(
-                    title: So.wordsLearned,
-                    value: '${s.wordsLearned}',
-                    icon: Icons.menu_book_rounded,
-                    color: c.primaryDeep,
-                    onColor: c.surface,
-                    valueColor: c.ink,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              TactileButton(
-                label: So.continueBtn,
-                onPressed: () {
-                  // A guest who tried the first lesson signs in next.
-                  final auth = ref.read(authProvider);
-                  if (auth.hasServer && !auth.signedIn) {
-                    return context.go('/sign-in');
-                  }
-                  s.dailyGoalReached
-                      ? context.pushReplacement('/daily-goal')
-                      : context.go('/home');
-                },
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -131,7 +139,13 @@ class _StatCard extends StatelessWidget {
     required this.color,
     required this.onColor,
     required this.valueColor,
+    this.count,
+    this.suffix = '',
   });
+
+  /// When set, the number counts up from 0.
+  final int? count;
+  final String suffix;
 
   final String title;
   final String value;
@@ -174,10 +188,17 @@ class _StatCard extends StatelessWidget {
                   children: [
                     Icon(icon, color: color, size: 22),
                     const SizedBox(width: 6),
-                    Text(
-                      value,
-                      style: AppText.title.copyWith(color: valueColor),
-                    ),
+                    if (count == null)
+                      Text(
+                        value,
+                        style: AppText.title.copyWith(color: valueColor),
+                      )
+                    else
+                      CountUp(
+                        value: count!,
+                        suffix: suffix,
+                        style: AppText.title.copyWith(color: valueColor),
+                      ),
                   ],
                 ),
               ),
@@ -197,73 +218,75 @@ class DailyGoalScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final p = ref.watch(progressProvider);
-    return Scaffold(
-      backgroundColor: c.navy,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Column(
-            children: [
-              const Spacer(),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.6, end: 1),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 600),
-                curve: Curves.elasticOut,
-                builder: (_, v, child) =>
-                    Transform.scale(scale: v, child: child),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 220,
-                      height: 220,
-                      child: CircularProgressIndicator(
-                        value: 1,
-                        strokeWidth: 14,
-                        color: c.gold,
+    return Confetti(
+      child: Scaffold(
+        backgroundColor: c.navy,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(
+              children: [
+                const Spacer(),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.6, end: 1),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 600),
+                  curve: Curves.elasticOut,
+                  builder: (_, v, child) =>
+                      Transform.scale(scale: v, child: child),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 220,
+                        height: 220,
+                        child: CircularProgressIndicator(
+                          value: 1,
+                          strokeWidth: 14,
+                          color: c.gold,
+                        ),
                       ),
+                      const CelebratingGeelo(size: 130),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  So.dailyGoalDone,
+                  textAlign: TextAlign.center,
+                  style: AppText.display.copyWith(color: c.gold),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  So.dailyGoalBody,
+                  textAlign: TextAlign.center,
+                  style: AppText.body.copyWith(color: const Color(0xFFF3F2FF)),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.local_fire_department_rounded,
+                      color: c.gold,
+                      size: 28,
                     ),
-                    const Geelo(size: 150, mood: GeeloMood.cheer),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${p.streak} ${So.streakDays}',
+                      style: AppText.heading.copyWith(color: c.gold),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                So.dailyGoalDone,
-                textAlign: TextAlign.center,
-                style: AppText.display.copyWith(color: c.gold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                So.dailyGoalBody,
-                textAlign: TextAlign.center,
-                style: AppText.body.copyWith(color: const Color(0xFFF3F2FF)),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.local_fire_department_rounded,
-                    color: c.gold,
-                    size: 28,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${p.streak} ${So.streakDays}',
-                    style: AppText.heading.copyWith(color: c.gold),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              TactileButton(
-                label: So.continueBtn,
-                style: TactileStyle.gold,
-                onPressed: () => context.go('/home'),
-              ),
-            ],
+                const Spacer(),
+                TactileButton(
+                  label: So.continueBtn,
+                  style: TactileStyle.gold,
+                  onPressed: () => context.go('/home'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

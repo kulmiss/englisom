@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['key', 'title_so', 'description_so', 'icon_path', 'price_points', 'sort_order', 'is_active'])]
 class ShopItem extends Model
 {
+    use LogsAdminActivity;
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];

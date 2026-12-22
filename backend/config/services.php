@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    // Google sign-in. The app's OAuth client ids (comma separated) from Google Cloud / Firebase.
+    'google' => [
+        'client_ids' => array_filter(explode(',', (string) env('GOOGLE_CLIENT_IDS', ''))),
+    ],
+
+    // Push notifications. Path to the Firebase service account JSON (keep it outside git).
+    'firebase' => [
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
 ];
