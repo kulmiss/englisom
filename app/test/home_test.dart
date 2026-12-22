@@ -204,9 +204,7 @@ void main() {
       });
     }
 
-    testWidgets('all lessons done: no BILOW, but the quests stay', (
-      tester,
-    ) async {
+    testWidgets('all lessons done: no card with BILOW', (tester) async {
       final container = homeContainer();
       addTearDown(container.dispose);
       container.read(progressProvider.notifier).state = UserProgress(
@@ -223,7 +221,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(So.start.toUpperCase()), findsNothing);
-      expect(find.text(So.questsTitle), findsOneWidget);
+      expect(find.byType(NextLessonCard), findsNothing);
     });
   });
 }

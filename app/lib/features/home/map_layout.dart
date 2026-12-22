@@ -4,7 +4,7 @@ import 'dart:ui';
 /// Plain numbers only, so it is quick to work out and easy to test.
 ///
 /// The learner climbs: the first lesson is at the bottom and the reward
-/// chest is at the top, near the horizon. Stop 0 is the first lesson and
+/// chest is at the top. Stop 0 is the first lesson and
 /// the last stop is the chest.
 class MapLayout {
   MapLayout({
@@ -17,13 +17,12 @@ class MapLayout {
     final ys = List.filled(stops, y);
     for (var i = stops - 2; i >= 0; i--) {
       y += _gap;
-      if (i + 1 == current) y += _labelGap;
-      // Geelo stands under the chest's name.
-      if (i == current && i == stops - 2) y += _labelGap;
+      // Geelo stands just under the building.
+      if (i == current && i == stops - 2) y += _geeloGap;
       ys[i] = y;
     }
     centers = [for (var i = 0; i < stops; i++) Offset(_x(i), ys[i])];
-    height = ys.first + 78 + bottomSpace;
+    height = ys.first + 70 + bottomSpace;
   }
 
   final double width;
@@ -38,12 +37,11 @@ class MapLayout {
   late final List<Offset> centers;
   late final double height;
 
-  static const chestY = 208.0;
-  static const horizonY = 184.0;
+  static const chestY = 172.0;
   static const _gap = 106.0;
 
-  /// The current lesson has its name under it, so it needs more room.
-  static const _labelGap = 26.0;
+  /// More room for Geelo beside the last lesson.
+  static const _geeloGap = 26.0;
 
   bool isLeft(int stop) => stop.isEven;
 

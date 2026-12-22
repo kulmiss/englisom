@@ -42,18 +42,14 @@ void main() {
     expect(container.read(questsProvider).doneCount, 0);
   });
 
-  testWidgets('home shows the quests bar; tapping it lists the quests', (
-    tester,
-  ) async {
+  testWidgets("the Account tab lists today's quests", (tester) async {
     await tester.pumpWidget(
       ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
     );
     await tester.pumpAndSettle();
-    expect(find.text(So.questsTitle), findsOneWidget);
-    expect(find.text('0/3'), findsOneWidget);
-
-    await tester.tap(find.text(So.questsTitle));
+    await tester.tap(find.bySemanticsLabel(So.tabProfile));
     await tester.pumpAndSettle();
+    expect(find.text(So.questsTitle), findsOneWidget);
     final today = questsFor(dayKey(DateTime.now()));
     for (final q in today) {
       expect(find.text(q.title), findsOneWidget);

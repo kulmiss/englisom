@@ -6,11 +6,13 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo_message.dart';
+import '../../core/widgets/tab_page.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
+import 'strength_bars.dart';
 import 'word_tile.dart';
 
 /// Words tab: learned words and starred words, with a filter.
@@ -42,73 +44,81 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
         ? all.where((w) => p.starredWords.contains(w.id)).toList()
         : all;
 
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(So.tabWords, style: AppText.title.copyWith(color: c.ink)),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                _FilterChip(
-                  label: '${So.all} · ${all.length}',
-                  selected: !_starredOnly,
-                  onTap: () => setState(() => _starredOnly = false),
-                ),
-                const SizedBox(width: 8),
-                _FilterChip(
-                  label: '${So.starred} · ${p.starredWords.length}',
-                  icon: Icons.star_rounded,
-                  selected: _starredOnly,
-                  onTap: () => setState(() => _starredOnly = true),
-                ),
-              ],
+    final total = {
+      if (level != null)
+        for (final u in level.units)
+          for (final l in u.lessons)
+            for (final w in l.items) w.id,
+    }.length;
+
+    return TabPage(
+      title: So.tabWords,
+      picture: 'assets/pictures/garden.webp',
+      itemCount: words.length,
+      itemBuilder: (_, i) {
+        final w = words[i];
+        final star = p.starredWords.contains(w.id);
+        return WordTile(
+          key: ValueKey('word-${w.id}'),
+          item: w,
+          onTap: () => _showWord(context, w),
+          trailing: IconButton(
+            tooltip: So.starred,
+            onPressed: () =>
+                ref.read(progressProvider.notifier).toggleStar(w.id),
+            icon: Icon(
+              star ? Icons.star_rounded : Icons.star_border_rounded,
+              color: star ? c.gold : c.muted,
+              size: 28,
             ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: words.isEmpty
-                  ? Center(
-                      child: GeeloMessage(
-                        title: _starredOnly ? So.starredEmpty : So.wordsEmpty,
-                        message: _starredOnly
-                            ? So.starredEmptyBody
-                            : So.wordsEmptyBody,
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      itemCount: words.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (_, i) {
-                        final w = words[i];
-                        final star = p.starredWords.contains(w.id);
-                        return WordTile(
-                          key: ValueKey('word-${w.id}'),
-                          item: w,
-                          onTap: () => _showWord(context, w),
-                          trailing: IconButton(
-                            tooltip: So.starred,
-                            onPressed: () => ref
-                                .read(progressProvider.notifier)
-                                .toggleStar(w.id),
-                            icon: Icon(
-                              star
-                                  ? Icons.star_rounded
-                                  : Icons.star_border_rounded,
-                              color: star ? c.gold : c.muted,
-                              size: 28,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+          ),
+        );
+      },
+      children: [
+        HeroCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HeroNumber(
+                value: p.learnedWords.length,
+                label: So.wordsLearnedLabel,
+              ),
+              const SizedBox(height: 10),
+              HeroProgress(
+                label: So.level1,
+                value: p.learnedWords.length,
+                total: total,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _StrengthCard(progress: p),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _FilterChip(
+              label: '${So.all} · ${all.length}',
+              selected: !_starredOnly,
+              onTap: () => setState(() => _starredOnly = false),
+            ),
+            _FilterChip(
+              label: '${So.starred} · ${p.starredWords.length}',
+              icon: Icons.star_rounded,
+              selected: _starredOnly,
+              onTap: () => setState(() => _starredOnly = true),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 12),
+        if (words.isEmpty)
+          GeeloMessage(
+            title: _starredOnly ? So.starredEmpty : So.wordsEmpty,
+            message: _starredOnly ? So.starredEmptyBody : So.wordsEmptyBody,
+          ),
+      ],
     );
   }
 
@@ -195,6 +205,62 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
   }
 }
 
+/// How many learned words are strong, medium and weak.
+class _StrengthCard extends StatelessWidget {
+  const _StrengthCard({required this.progress});
+  final UserProgress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final counts = [0, 0, 0];
+    for (final id in progress.learnedWords) {
+      counts[StrengthBars.barsFor(progress.strengthOf(id)) - 1]++;
+    }
+    return SectionCard(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      child: Row(
+        children: [
+          for (final (bars, label) in const [
+            (3, So.strongWords),
+            (2, So.mediumWords),
+            (1, So.weakWords),
+          ])
+            Expanded(
+              child: Semantics(
+                label: '$label: ${counts[bars - 1]}',
+                excludeSemantics: true,
+                child: Column(
+                  children: [
+                    FittedBox(
+                      child: Row(
+                        children: [
+                          Text(
+                            '${counts[bars - 1]}',
+                            style: AppText.heading.copyWith(color: c.ink),
+                          ),
+                          const SizedBox(width: 6),
+                          StrengthBars.filled(bars),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.label.copyWith(color: c.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
     required this.label,
@@ -235,10 +301,14 @@ class _FilterChip extends StatelessWidget {
                 Icon(icon, size: 18, color: selected ? c.primary : c.gold),
                 const SizedBox(width: 4),
               ],
-              Text(
-                label,
-                style: AppText.label.copyWith(
-                  color: selected ? c.primary : c.ink,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.label.copyWith(
+                    color: selected ? c.primary : c.ink,
+                  ),
                 ),
               ),
             ],

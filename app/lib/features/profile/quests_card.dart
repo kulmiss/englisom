@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/tab_page.dart';
 import '../../data/quests.dart';
 
-/// A slim row under the next lesson: "Today's quests 1/3". Tapping it opens
-/// the list. It stays small so the map is still in view.
+/// Today's quests with progress bars.
 class QuestsCard extends ConsumerWidget {
   const QuestsCard({super.key});
 
@@ -16,86 +16,8 @@ class QuestsCard extends ConsumerWidget {
     final c = context.colors;
     ref.watch(questsProvider);
     final day = ref.read(questsProvider.notifier).today;
-    final total = day.quests.length;
-
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => _showQuests(context),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Icon(
-                  day.allDone ? Icons.emoji_events_rounded : Icons.flag_rounded,
-                  color: c.gold,
-                  size: 22,
-                ),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 140),
-                  child: Text(
-                    So.questsTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.label.copyWith(color: c.ink),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: day.doneCount / total,
-                      minHeight: 8,
-                      color: day.allDone ? c.success : c.gold,
-                      backgroundColor: c.track,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  '${day.doneCount}/$total',
-                  style: AppText.label.copyWith(color: c.muted),
-                ),
-                Icon(Icons.chevron_right_rounded, color: c.muted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showQuests(BuildContext context) {
-    final c = context.colors;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: c.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => const SafeArea(child: QuestsList()),
-    );
-  }
-}
-
-/// The full list of today's quests with progress bars.
-class QuestsList extends ConsumerWidget {
-  const QuestsList({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    ref.watch(questsProvider);
-    final day = ref.read(questsProvider.notifier).today;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+    return SectionCard(
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(So.questsTitle, style: AppText.heading.copyWith(color: c.ink)),

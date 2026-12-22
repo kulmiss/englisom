@@ -6,8 +6,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
 import '../../core/widgets/geelo.dart';
+import '../../core/widgets/tab_page.dart';
 import '../../data/progress.dart';
 import '../../data/settings.dart';
+import '../lesson/engine.dart';
 
 /// Shop: spend points (Dhibco) on a streak freeze or a heart refill.
 class ShopScreen extends ConsumerWidget {
@@ -20,136 +22,209 @@ class ShopScreen extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final n = ref.read(progressProvider.notifier);
 
+    final plus = p.isPlusAt(DateTime.now());
+
     void toast(String m) => ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(m)));
 
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        children: [
-          Row(
+    return TabPage(
+      title: So.tabShop,
+      picture: 'assets/pictures/market.webp',
+      children: [
+        HeroCard(
+          child: Column(
             children: [
-              Expanded(
-                child: Text(
-                  So.tabShop,
-                  style: AppText.title.copyWith(color: c.ink),
-                ),
+              Row(
+                children: [
+                  Icon(Icons.star_rounded, color: c.gold, size: 38),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: HeroNumber(value: p.points, label: So.points),
+                  ),
+                ],
               ),
-              _PointsPill(points: p.points),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _Owned(
+                    icon: Icons.favorite_rounded,
+                    value: plus ? '∞' : '${p.hearts}/${p.maxHearts}',
+                    label: So.hearts,
+                  ),
+                  const SizedBox(width: 12),
+                  _Owned(
+                    icon: Icons.shield_rounded,
+                    value: '${p.streakFreezes}',
+                    label: So.streakFreeze,
+                  ),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: 20),
-          _ShopItem(
-            icon: Icons.shield_outlined,
-            iconColor: c.primary,
-            iconBg: c.primarySoft,
-            title: So.streakFreeze,
-            body: p.streakFreezes > 0
-                ? '${So.streakFreezeBody} · ${So.youHave} ${p.streakFreezes}'
-                : So.streakFreezeBody,
-            price: s.streakFreezePrice,
-            canBuy: p.points >= s.streakFreezePrice,
-            onBuy: () async => toast(await n.buyStreakFreeze() ?? So.bought),
-          ),
+        ),
+        const SizedBox(height: 12),
+        _ShopItem(
+          icon: Icons.shield_outlined,
+          iconColor: c.primary,
+          iconBg: c.primarySoft,
+          title: So.streakFreeze,
+          body: So.streakFreezeBody,
+          price: s.streakFreezePrice,
+          canBuy: p.points >= s.streakFreezePrice,
+          onBuy: () async => toast(await n.buyStreakFreeze() ?? So.bought),
+        ),
+        const SizedBox(height: 12),
+        _ShopItem(
+          icon: Icons.favorite_border_rounded,
+          iconColor: c.red,
+          iconBg: c.redSoft,
+          title: So.heartRefill,
+          body: So.heartRefillBody,
+          price: s.heartRefillPrice,
+          canBuy: p.points >= s.heartRefillPrice && p.hearts < p.maxHearts,
+          onBuy: () async => toast(await n.buyHeartRefill() ?? So.bought),
+        ),
+        if (!plus) ...[
           const SizedBox(height: 12),
-          _ShopItem(
-            icon: Icons.favorite_border_rounded,
-            iconColor: c.red,
-            iconBg: c.redSoft,
-            title: So.heartRefill,
-            body: So.heartRefillBody,
-            price: s.heartRefillPrice,
-            canBuy: p.points >= s.heartRefillPrice && p.hearts < p.maxHearts,
-            onBuy: () async => toast(await n.buyHeartRefill() ?? So.bought),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: c.navy,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Row(
+              children: [
+                const Geelo(size: 90, mood: GeeloMood.cheer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'EngliSom Plus',
+                        style: AppText.heading.copyWith(color: c.gold),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        So.plusBody,
+                        style: AppText.label.copyWith(
+                          color: const Color(0xFFF3F2FF),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: c.gold,
+                          foregroundColor: c.onGold,
+                          minimumSize: const Size(96, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: () async {
+                          final ok = await openWhatsApp(
+                            s.whatsappNumber,
+                            So.plusMessage,
+                          );
+                          if (!ok) toast(So.whatsappMissing);
+                        },
+                        child: Text(
+                          So.see.toUpperCase(),
+                          style: AppText.button.copyWith(color: c.onGold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 24),
-          if (!p.isPlusAt(DateTime.now()))
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: c.navy,
-                borderRadius: BorderRadius.circular(22),
+        ],
+        const SectionLabel(So.howToEarn),
+        const SectionCard(
+          child: Column(
+            children: [
+              _EarnRow(
+                icon: Icons.check_circle_rounded,
+                label: So.earnCorrect,
+                points: Points.perCorrect,
               ),
-              child: Row(
+              SizedBox(height: 14),
+              _EarnRow(
+                icon: Icons.emoji_events_rounded,
+                label: So.perfectLesson,
+                points: Points.perfectBonus,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Something the learner has now, in the purple card.
+class _Owned extends StatelessWidget {
+  const _Owned({required this.icon, required this.value, required this.label});
+  final IconData icon;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Expanded(
+      child: Semantics(
+        label: '$label: $value',
+        excludeSemantics: true,
+        child: Row(
+          children: [
+            Icon(icon, color: c.onPrimary, size: 24),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Geelo(size: 90, mood: GeeloMood.cheer),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'EngliSom Plus',
-                          style: AppText.heading.copyWith(color: c.gold),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          So.plusBody,
-                          style: AppText.label.copyWith(
-                            color: const Color(0xFFF3F2FF),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: c.gold,
-                            foregroundColor: c.onGold,
-                            minimumSize: const Size(96, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          onPressed: () async {
-                            final ok = await openWhatsApp(
-                              s.whatsappNumber,
-                              So.plusMessage,
-                            );
-                            if (!ok) toast(So.whatsappMissing);
-                          },
-                          child: Text(
-                            So.see.toUpperCase(),
-                            style: AppText.button.copyWith(color: c.onGold),
-                          ),
-                        ),
-                      ],
-                    ),
+                  Text(value, style: AppText.stat.copyWith(color: c.onPrimary)),
+                  Text(
+                    label,
+                    style: AppText.label.copyWith(color: c.onPrimary),
                   ),
                 ],
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _PointsPill extends StatelessWidget {
-  const _PointsPill({required this.points});
+/// One way to earn points, e.g. "Every right answer +10".
+class _EarnRow extends StatelessWidget {
+  const _EarnRow({
+    required this.icon,
+    required this.label,
+    required this.points,
+  });
+  final IconData icon;
+  final String label;
   final int points;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Semantics(
-      label: '${So.points}: $points',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: c.primarySoft,
-          borderRadius: BorderRadius.circular(20),
+    return Row(
+      children: [
+        Icon(icon, color: c.success, size: 24),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(label, style: AppText.body.copyWith(color: c.ink)),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.star_rounded, color: c.primary, size: 20),
-            const SizedBox(width: 4),
-            Text('$points', style: AppText.stat.copyWith(color: c.primary)),
-          ],
-        ),
-      ),
+        const SizedBox(width: 8),
+        Text('+$points', style: AppText.stat.copyWith(color: c.primary)),
+      ],
     );
   }
 }

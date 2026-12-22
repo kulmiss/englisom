@@ -122,6 +122,9 @@ class So {
       'Erayada aad barato halkan ayay ku soo bixi doonaan.';
   static const starredEmpty = 'Wali eray xiddig ma saarin';
   static const starredEmptyBody = 'Taabo xiddigga si aad eray u keydiso.';
+  static const strongWords = 'Xooggan';
+  static const mediumWords = 'Dhexe';
+  static const weakWords = 'Daciif';
   static const reportError = 'Soo sheeg qalad';
   static const reportSent = 'Mahadsanid! Waan eegi doonnaa.';
   static const example = 'Tusaale';
@@ -131,12 +134,14 @@ class So {
   static const streakFreezeBody = 'Ilaali streak-kaaga hal maalin';
   static const heartRefill = 'Buuxi wadnayaasha';
   static const heartRefillBody = 'Hel 5 wadne hadda';
-  static const youHave = 'Waxaad haysaa';
   static const buy = 'Iibso';
   static const bought = 'Waa la iibsaday!';
   static const heartsFull = 'Wadnayaashaadu way buuxaan.';
   static const plusBody = 'Wadnayaal aan xad lahayn iyo wax badan.';
   static const see = 'Eeg';
+  static const hearts = 'Wadnaha';
+  static const howToEarn = 'Sida dhibco loo helo';
+  static const earnCorrect = 'Jawaab kasta oo sax ah';
 
   // Profile
   static const level1 = 'Heerka 1';

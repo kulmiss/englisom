@@ -76,23 +76,28 @@ class _TactileButtonState extends State<TactileButton> {
                 height: 56,
                 child: Container(
                   alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
                     color: face,
                     borderRadius: BorderRadius.circular(18),
                     border: line == null ? null : Border.all(color: line),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (widget.icon != null) ...[
-                        Icon(widget.icon, color: text, size: 20),
-                        const SizedBox(width: 8),
+                  // Long words or big phone text get smaller, never cut.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(widget.icon, color: text, size: 20),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          widget.label.toUpperCase(),
+                          style: AppText.button.copyWith(color: text),
+                        ),
                       ],
-                      Text(
-                        widget.label.toUpperCase(),
-                        style: AppText.button.copyWith(color: text),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
