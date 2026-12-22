@@ -247,7 +247,9 @@ class LessonController extends Notifier<LessonRun> {
         queue: [...s.queue, ex],
         lastTypo: false,
       );
-      if (ex.canCostHeart && !s.practice) {
+      // Only real lessons cost hearts. Review and practice never do (the
+      // server agrees): they are how a learner earns hearts back.
+      if (ex.canCostHeart && !isMadeLesson(lessonId)) {
         ref.read(progressProvider.notifier).loseHeart();
       }
     }

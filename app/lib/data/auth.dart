@@ -3,10 +3,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../core/reminders.dart';
+import '../features/stories/story_data.dart';
 import 'app_prefs.dart';
 import 'content_repository.dart';
 import 'local/database_provider.dart';
+import 'mistakes.dart';
 import 'progress.dart';
+import 'quests.dart';
 import 'remote/api_client.dart';
 import 'sync.dart';
 
@@ -96,9 +100,10 @@ class AuthService {
         'device_name': 'android',
       });
       final token = res['token'] as String;
+      final user = res['user'];
+      await _forgetOtherLearner(user is Map ? user['id'] : null);
       await ref.read(tokenStoreProvider).write(token);
       ref.read(authTokenProvider.notifier).set(token);
-      final user = res['user'];
       final progress = ref.read(progressProvider.notifier);
       if (user is Map<String, dynamic>) progress.applyUser(user);
       if (res['is_new'] == true) await _sendOnboardingAnswers();
@@ -147,10 +152,42 @@ class AuthService {
     } catch (_) {}
     await ref.read(tokenStoreProvider).delete();
     ref.read(authTokenProvider.notifier).set(null);
+    await _clearLocalData();
+    // No study reminders for a phone with nobody signed in.
+    await ref
+        .read(remindersProvider)
+        .plan(
+          on: false,
+          time: ref.read(appPrefsProvider).reminder,
+          studiedToday: false,
+        );
+  }
+
+  /// Removes the learner's own data from the phone: progress, unsent
+  /// results, mistakes, finished stories and today's quests.
+  /// Downloaded lessons stay.
+  Future<void> _clearLocalData() async {
     await ref.read(databaseProvider)?.clearUserData();
+    ref.read(questsProvider.notifier).clear();
     ref.invalidate(syncProvider);
     ref.invalidate(progressProvider);
+    ref.invalidate(mistakesProvider);
+    ref.invalidate(storiesDoneProvider);
   }
+
+  /// When a different learner signs in than last time (for example after
+  /// the old sign-in ended), the old learner's data must not go to the new
+  /// account: remove it first.
+  Future<void> _forgetOtherLearner(Object? userId) async {
+    final id = userId is num ? userId.toInt() : int.tryParse('$userId');
+    if (id == null) return;
+    final sp = ref.read(sharedPrefsProvider);
+    final last = sp?.getInt(_lastUserKey);
+    if (last != null && last != id) await _clearLocalData();
+    await sp?.setInt(_lastUserKey, id);
+  }
+
+  static const _lastUserKey = 'lastUserId';
 }
 
 final authProvider = Provider<AuthService>(AuthService.new);

@@ -15,6 +15,16 @@ String? pictureFor(String english) {
   return bundledPictures.contains(slug) ? 'assets/pictures/$slug.webp' : null;
 }
 
+/// The picture to show for a word: the one that comes with the app
+/// (works offline), else the one the admin uploaded (an https address;
+/// it needs internet). Null when there is none.
+String? wordPicture(String english, String? imageUrl) =>
+    pictureFor(english) ??
+    (imageUrl != null && imageUrl.startsWith('http') ? imageUrl : null);
+
+/// True when [source] is a web address, not a picture inside the app.
+bool isWebPicture(String source) => source.startsWith('http');
+
 /// Every picture in assets/pictures (keep in step with the folder;
 /// a test checks it).
 const bundledPictures = <String>{

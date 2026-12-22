@@ -53,6 +53,8 @@ class SyncNotifier extends Notifier<SyncState> {
 
   @override
   SyncState build() {
+    // Built again after sign out: events kept in memory go too.
+    _memory.clear();
     _loadCount();
     return const SyncState();
   }

@@ -136,6 +136,16 @@ class QuestsNotifier extends Notifier<QuestDay> {
     );
   }
 
+  /// Today's quests from zero (a different learner signed in).
+  void clear() => _save(QuestDay(day: dayKey(now())));
+
+  /// The quests to show now. After midnight this is a new, empty day even
+  /// before [refresh] runs.
+  QuestDay get today {
+    final d = dayKey(now());
+    return state.day == d ? state : QuestDay(day: d);
+  }
+
   void _save(QuestDay d) {
     state = d;
     ref.read(sharedPrefsProvider)?.setString(_key, jsonEncode(d.toJson()));

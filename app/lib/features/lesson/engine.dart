@@ -144,13 +144,14 @@ List<Exercise> buildExercises(
 /// The first question about a word: with pictures when the word and
 /// 3 other words have one, otherwise text only.
 ChoiceExercise _firstQuestion(WordItem w, List<WordItem> pool, Random rnd) {
-  final picture = pictureFor(w.english);
+  String? pic(WordItem x) => wordPicture(x.english, x.imageUrl);
+  final picture = pic(w);
   if (picture != null) {
     final seen = {w.somali};
     final others = <WordItem>[];
     for (final x in [...pool]..shuffle(rnd)) {
       if (others.length == 3) break;
-      if (pictureFor(x.english) != null && seen.add(x.somali)) others.add(x);
+      if (pic(x) != null && seen.add(x.somali)) others.add(x);
     }
     if (others.length == 3) {
       final items = [w, ...others]..shuffle(rnd);
@@ -158,7 +159,7 @@ ChoiceExercise _firstQuestion(WordItem w, List<WordItem> pool, Random rnd) {
         w,
         toSomali: true,
         options: [for (final x in items) x.somali],
-        pictures: {for (final x in items) x.somali: pictureFor(x.english)!},
+        pictures: {for (final x in items) x.somali: pic(x)!},
       );
     }
   }

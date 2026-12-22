@@ -79,7 +79,7 @@ class _IntroViewState extends ConsumerState<IntroView> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          if (pictureFor(item.english) case final picture?)
+          if (wordPicture(item.english, item.imageUrl) case final picture?)
             WordPicture(
               asset: picture,
               height: 160,

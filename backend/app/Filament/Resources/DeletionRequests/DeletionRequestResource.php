@@ -12,6 +12,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
+use Spatie\Activitylog\Models\Activity;
 use UnitEnum;
 
 /**
@@ -42,11 +43,20 @@ class DeletionRequestResource extends Resource
     public static function approve(DeletionRequest $request): void
     {
         DB::transaction(function () use ($request) {
-            if ($request->user) {
-                $request->user->tokens()->delete();
-                $request->user->delete();
+            if ($user = $request->user) {
+                $user->tokens()->delete();
+                $user->delete();
+                // The activity log keeps old names (also in the "deleted" entry
+                // just written): remove the learner's entries too.
+                Activity::where('subject_type', $user->getMorphClass())->where('subject_id', $user->id)->delete();
             }
-            $request->update(['status' => 'approved', 'handled_at' => now()]);
+            // Keep that a request was handled, but not who asked (privacy).
+            $request->update([
+                'status' => 'approved',
+                'handled_at' => now(),
+                'email' => 'deleted-'.$request->id.'@deleted.invalid',
+                'reason' => null,
+            ]);
         });
     }
 

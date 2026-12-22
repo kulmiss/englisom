@@ -72,7 +72,6 @@ class ContentPack
         $premiumItemIds = $plus ? [] : Item::whereIn('lesson_id', $unit->lessons->pluck('id'))
             ->where('is_premium', true)->pluck('id')->all();
         $free = fn (Question $q) => ! in_array($q->item_id, $premiumItemIds);
-        $lessons = $plus ? $unit->lessons : $unit->lessons->reject(fn (Lesson $l) => $l->is_premium);
 
         return [
             'id' => $unit->id,
@@ -86,15 +85,17 @@ class ContentPack
             'is_premium' => $unit->is_premium,
             'pass_mark' => $unit->pass_mark ?? (int) Setting::get('unit_test_pass_mark'),
             'pack_version' => $this->unitVersion($unit, $plus),
-            'lessons' => $lessons->map(fn (Lesson $lesson) => [
+            // Free learners get Plus-only lessons without their words, so the
+            // app can show them on the path with a "Plus needed" lock.
+            'lessons' => $unit->lessons->map(fn (Lesson $lesson) => [
                 'id' => $lesson->id,
                 'title' => $lesson->title,
                 'title_so' => $lesson->title_so,
                 'is_premium' => $lesson->is_premium,
                 'question_count' => $lesson->question_count ?? (int) Setting::get('lesson_question_count'),
-                'items' => $lesson->items->filter(fn (Item $item) => $plus || ! $item->is_premium)
+                'items' => $lesson->is_premium && ! $plus ? [] : $lesson->items->filter(fn (Item $item) => $plus || ! $item->is_premium)
                     ->map(fn (Item $item) => $this->item($item))->values(),
-                'questions' => $lesson->questions->filter($free)->map(fn (Question $q) => $this->question($q))->values(),
+                'questions' => $lesson->is_premium && ! $plus ? [] : $lesson->questions->filter($free)->map(fn (Question $q) => $this->question($q))->values(),
             ])->values(),
             'unit_test' => $unit->questions->filter($free)->map(fn (Question $q) => $this->question($q))->values(),
         ];

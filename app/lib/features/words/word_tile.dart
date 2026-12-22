@@ -4,6 +4,7 @@ import '../../core/pictures.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models.dart';
+import '../lesson/widgets.dart';
 
 /// A word row: English big and dark, Somali smaller under it.
 class WordTile extends StatelessWidget {
@@ -31,15 +32,16 @@ class WordTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              if (pictureFor(item.english) case final picture?) ...[
-                Image.asset(
-                  picture,
+              if (wordPicture(item.english, item.imageUrl)
+                  case final picture?) ...[
+                SizedBox(
                   width: 44,
                   height: 44,
-                  cacheWidth: (44 * MediaQuery.devicePixelRatioOf(context))
-                      .round(),
-                  excludeFromSemantics: true,
-                  errorBuilder: (_, _, _) => const SizedBox(width: 44),
+                  child: PictureImage(
+                    source: picture,
+                    cacheSize: (44 * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
+                  ),
                 ),
                 const SizedBox(width: 12),
               ],

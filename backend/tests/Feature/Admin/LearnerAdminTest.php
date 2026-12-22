@@ -9,10 +9,12 @@ use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\DeletionRequest;
 use App\Models\ErrorReport;
 use App\Models\Item;
+use App\Models\PlusGrant;
 use App\Models\Setting;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 
 class LearnerAdminTest extends AdminTestCase
 {
@@ -82,6 +84,22 @@ class LearnerAdminTest extends AdminTestCase
 
         $this->assertModelMissing($user);
         $this->assertSame('approved', $request->fresh()->status);
+    }
+
+    public function test_a_deleted_account_leaves_no_email_or_name_but_keeps_plus_payments(): void
+    {
+        $user = User::factory()->create(['name' => 'Amina Secret', 'email' => 'amina@example.com']);
+        $user->update(['name' => 'Amina Changed']); // writes an activity log entry
+        PlusGrant::create(['user_id' => $user->id, 'plan' => 'monthly', 'amount' => 3, 'starts_at' => now(), 'expires_at' => now()->addMonth()]);
+        $request = DeletionRequest::create(['user_id' => $user->id, 'email' => $user->email, 'reason' => 'bye']);
+
+        Livewire::test(ManageDeletionRequests::class)
+            ->callAction(TestAction::make('approve')->table($request));
+
+        $this->assertStringNotContainsString('amina', $request->fresh()->email);
+        $this->assertNull($request->fresh()->reason);
+        $this->assertSame(0, Activity::where('subject_type', $user->getMorphClass())->where('subject_id', $user->id)->count());
+        $this->assertSame(1, PlusGrant::whereNull('user_id')->count());
     }
 
     public function test_closing_an_error_report(): void

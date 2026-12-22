@@ -8,6 +8,7 @@ import 'core/router.dart';
 import 'core/theme/app_theme.dart';
 import 'data/app_prefs.dart';
 import 'data/progress.dart';
+import 'data/remote/api_client.dart';
 import 'data/quests.dart';
 import 'data/sync.dart';
 
@@ -52,11 +53,15 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
   /// Plans the next week of study reminders on the phone.
   void _planReminders() {
     final prefs = ref.read(appPrefsProvider);
-    final day = ref.read(questsProvider);
+    final day = ref.read(questsProvider.notifier).today;
+    // Signed out (with a server): nobody to remind.
+    final signedIn =
+        ref.read(apiClientProvider) == null ||
+        ref.read(authTokenProvider) != null;
     ref
         .read(remindersProvider)
         .plan(
-          on: prefs.remindersOn && prefs.onboarded,
+          on: prefs.remindersOn && prefs.onboarded && signedIn,
           time: prefs.reminder,
           studiedToday:
               day.count(QuestKind.lessons) + day.count(QuestKind.review) > 0,
@@ -71,6 +76,7 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
       appPrefsProvider.select((p) => (p.reminder, p.remindersOn, p.onboarded)),
       (_, _) => _planReminders(),
     );
+    ref.listen(authTokenProvider, (_, _) => _planReminders());
     ref.listen(
       questsProvider.select(
         (d) => d.count(QuestKind.lessons) + d.count(QuestKind.review) > 0,

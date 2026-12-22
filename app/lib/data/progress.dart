@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/l10n/so.dart';
+import 'content_repository.dart';
 import 'local/database_provider.dart';
 import 'models.dart';
 import 'remote/api_client.dart';
@@ -239,10 +240,13 @@ Map<int, LessonState> lessonStates(
   for (final unit in level.units) {
     final skipped = p.passedUnits.contains(unit.id);
     for (final lesson in unit.lessons) {
-      if (skipped || p.completed.containsKey(lesson.id)) {
+      if (p.completed.containsKey(lesson.id)) {
         result[lesson.id] = LessonState.done;
       } else if (lesson.isPremium && !plus) {
+        // Plus-only stays locked, even in a unit passed by a test.
         result[lesson.id] = LessonState.locked;
+      } else if (skipped) {
+        result[lesson.id] = LessonState.done;
       } else if (!currentGiven) {
         result[lesson.id] = LessonState.current;
         currentGiven = true;
@@ -309,6 +313,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
   void applyUser(Map<String, dynamic> u) {
     DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
     final avatar = u['avatar'];
+    final hadPlus = state.isPlusAt(DateTime.now());
     state = UserProgress(
       name: (u['name'] as String?) ?? state.name,
       avatar: avatar is num
@@ -332,6 +337,12 @@ class ProgressNotifier extends Notifier<UserProgress> {
       starredWords: state.starredWords,
       memory: state.memory,
     );
+    // Plus started or ended: load the lessons again, so Plus-only lessons
+    // appear (or go) now, not only after a restart.
+    if (hadPlus != state.isPlusAt(DateTime.now()) &&
+        ref.read(apiClientProvider) != null) {
+      ref.invalidate(levelProvider);
+    }
   }
 
   /// Updates lessons and words from GET /progress.
@@ -559,9 +570,11 @@ class ProgressNotifier extends Notifier<UserProgress> {
     _call('PUT', '/items/$wordId/favorite', {'favorite': starred});
   }
 
-  void setDailyGoal(int points) {
+  /// [send] false: only on this phone (onboarding, before sign-in; a new
+  /// account sends it after sign-in, an existing one keeps its own goal).
+  void setDailyGoal(int points, {bool send = true}) {
     state = state.copyWith(dailyGoal: points);
-    _call('PATCH', '/me', {'daily_goal': points});
+    if (send) _call('PATCH', '/me', {'daily_goal': points});
   }
 
   void setAvatar(int avatar) {

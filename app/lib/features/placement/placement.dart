@@ -37,9 +37,13 @@ class PlacementTest {
   static List<Unit> testable(Level level, {required bool plus}) {
     final out = <Unit>[];
     for (final u in level.units) {
-      final ok =
-          u.lessons.isNotEmpty &&
-          u.lessons.every((l) => l.isDownloaded && (plus || !l.isPremium));
+      // Without Plus, Plus-only lessons are skipped (they have no words on
+      // the phone); the unit is tested on its free lessons.
+      final lessons = [
+        for (final l in u.lessons)
+          if (plus || !l.isPremium) l,
+      ];
+      final ok = lessons.isNotEmpty && lessons.every((l) => l.isDownloaded);
       if (!ok) break;
       out.add(u);
     }

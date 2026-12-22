@@ -14,7 +14,8 @@ class QuestsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final day = ref.watch(questsProvider);
+    ref.watch(questsProvider);
+    final day = ref.read(questsProvider.notifier).today;
     final total = day.quests.length;
 
     return Padding(
@@ -89,7 +90,8 @@ class QuestsList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final day = ref.watch(questsProvider);
+    ref.watch(questsProvider);
+    final day = ref.read(questsProvider.notifier).today;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
       child: Column(

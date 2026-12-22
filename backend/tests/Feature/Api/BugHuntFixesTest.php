@@ -105,6 +105,19 @@ class BugHuntFixesTest extends TestCase
         $this->assertStringContainsString('PREMIUM WORD test', $this->getJson("/api/v1/units/{$this->lesson->unit_id}/pack")->getContent());
     }
 
+    public function test_free_learners_see_plus_lessons_without_their_words(): void
+    {
+        $plusLesson = Lesson::factory()->for($this->lesson->unit)->create(['is_premium' => true, 'title' => 'Plus lesson', 'sort_order' => 5]);
+        Item::factory()->for($plusLesson)->create(['english' => 'PLUS LESSON WORD']);
+
+        $pack = $this->getJson("/api/v1/units/{$this->lesson->unit_id}/pack")->assertOk();
+        $lesson = collect($pack->json('lessons'))->firstWhere('id', $plusLesson->id);
+
+        $this->assertTrue($lesson['is_premium']);
+        $this->assertSame([], $lesson['items']);
+        $this->assertStringNotContainsString('PLUS LESSON WORD', $pack->getContent());
+    }
+
     public function test_trial_lesson_has_no_premium_words(): void
     {
         $this->assertStringNotContainsString('PREMIUM WORD', $this->getJson('/api/v1/trial-lesson')->assertOk()->getContent());

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/pictures.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
@@ -158,14 +159,39 @@ class WordPicture extends StatelessWidget {
       ),
       padding: EdgeInsets.all(height * 0.06),
       alignment: Alignment.center,
-      child: Image.asset(
-        asset,
-        cacheHeight: px.clamp(48, 320),
-        fit: BoxFit.contain,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-      ),
+      child: PictureImage(source: asset, cacheSize: px.clamp(48, 320)),
     );
+  }
+}
+
+/// A word picture from the app ([source] is an asset path) or from the
+/// admin panel ([source] is an https address). Never crashes: a picture
+/// that cannot load (for example offline) is just left out.
+class PictureImage extends StatelessWidget {
+  const PictureImage({super.key, required this.source, this.cacheSize});
+  final String source;
+  final int? cacheSize;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget none(BuildContext _, Object _, StackTrace? _) =>
+        const SizedBox.shrink();
+    return isWebPicture(source)
+        ? Image.network(
+            source,
+            cacheHeight: cacheSize,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            excludeFromSemantics: true,
+            errorBuilder: none,
+          )
+        : Image.asset(
+            source,
+            cacheHeight: cacheSize,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            excludeFromSemantics: true,
+            errorBuilder: none,
+          );
   }
 }

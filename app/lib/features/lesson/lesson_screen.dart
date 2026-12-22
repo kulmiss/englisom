@@ -84,11 +84,11 @@ class _PlayerState extends ConsumerState<_Player> {
 
   void _onContinue() {
     final p = ref.read(progressProvider);
-    final practice = ref
-        .read(lessonControllerProvider(widget.lessonId))
-        .practice;
+    // Review and practice go on at 0 hearts: "practice for a heart".
     final outOfHearts =
-        !practice && p.hearts == 0 && !p.isPlusAt(DateTime.now());
+        !isMadeLesson(widget.lessonId) &&
+        p.hearts == 0 &&
+        !p.isPlusAt(DateTime.now());
     if (outOfHearts) {
       _ctrl.abandon();
       context.pushReplacement('/out-of-hearts');
