@@ -22,9 +22,18 @@ class PushService
 {
     public const MAX_PER_DAY = 2;
 
+    /** The Android notification channel (the app makes it with the same id). */
+    public const CHANNEL = 'news';
+
     public const NIGHT_STARTS = 22;
 
     public const NIGHT_ENDS = 7;
+
+    /** Is the Firebase file on the server? Without it nothing can be sent. */
+    public function isReady(): bool
+    {
+        return $this->credentials() !== null;
+    }
 
     /** Send to one learner. Returns true if at least one phone got it. */
     public function sendToUser(User $user, string $title, string $body, array $data = []): bool
@@ -75,7 +84,7 @@ class PushService
                     'token' => $device->fcm_token,
                     'notification' => ['title' => $title, 'body' => $body],
                     'data' => array_map('strval', $data),
-                    'android' => ['priority' => 'normal'],
+                    'android' => ['priority' => 'normal', 'notification' => ['channel_id' => self::CHANNEL]],
                 ],
             ]);
 

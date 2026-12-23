@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Your own build values: copy config/release.example.json to config/release.json
+/config/release.json

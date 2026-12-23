@@ -1,10 +1,15 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The API address, set at build time:
 ///   flutter run --dart-define=API_URL=http://10.0.2.2:8000/api/v1
-/// Empty = the app uses sample data (no server needed).
-const apiBaseUrl = String.fromEnvironment('API_URL');
+/// Release builds use the live server when it is not set, so a store build
+/// can never ship with sample data. In debug, empty = sample data (no server).
+const apiBaseUrl = String.fromEnvironment(
+  'API_URL',
+  defaultValue: kReleaseMode ? 'https://englisom.kulmiss.com/api/v1' : '',
+);
 
 /// Talks to the Laravel API. Sends the Sanctum token on every call.
 class ApiClient {
@@ -83,18 +88,24 @@ class ApiClient {
   }
 }
 
-/// True when the server answered with an error (4xx), so sending the
-/// same thing again will not help. False for "no internet", and for
-/// errors that pass: 401 (sign in again), 408 (too slow) and
-/// 429 (too many requests). Those are sent again later.
+/// Every answer of the EngliSom API has this header (also its errors).
+const apiMark = 'x-englisom-api';
+
+/// True when our server read the request and said no, so sending the same
+/// thing again will not help. Only then may a saved result be dropped.
+/// False for everything else: no internet, a wrong address, a firewall, a
+/// too big request, "sign in again" (401), blocked (403) or "too many
+/// requests" (429). Those are sent again later.
 bool isServerRefusal(Object e) {
   if (e is! DioException) return false;
-  final code = e.response?.statusCode;
-  return code != null &&
-      code >= 400 &&
-      code < 500 &&
-      !const {401, 408, 429}.contains(code);
+  final r = e.response;
+  return r != null &&
+      r.headers.value(apiMark) != null &&
+      const {400, 404, 409, 410, 422}.contains(r.statusCode);
 }
+
+/// True when some server answered (so the phone does have internet).
+bool gotAnswer(Object e) => e is DioException && e.response != null;
 
 /// True when the server says the sign-in is no longer valid.
 bool isSignedOut(Object e) =>

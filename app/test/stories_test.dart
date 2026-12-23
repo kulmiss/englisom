@@ -47,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel(So.tabReview));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(So.stories));
+    await tester.tap(find.textContaining(So.stories));
     await tester.pumpAndSettle();
 
     final first = stories.first;

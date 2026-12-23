@@ -58,12 +58,72 @@ class WordItem {
   };
 }
 
+/// A question the admin wrote in the panel, for a lesson or a unit test.
+class QuizQuestion {
+  const QuizQuestion({
+    required this.id,
+    required this.type,
+    required this.toSomali,
+    required this.prompt,
+    required this.answers,
+    this.options = const [],
+    this.itemId,
+    this.explanation,
+    this.audioUrl,
+  });
+
+  final int id;
+
+  /// multiple_choice, matching, typing, listening or sentence_building.
+  final String type;
+
+  /// True: English to Somali.
+  final bool toSomali;
+  final String prompt;
+  final List<String> options;
+
+  /// Every accepted answer (typing), or the words in order (sentence).
+  final List<String> answers;
+
+  /// The word this question is about, if the admin picked one.
+  final int? itemId;
+
+  /// Shown after the answer (Somali).
+  final String? explanation;
+  final String? audioUrl;
+
+  factory QuizQuestion.fromJson(Map<String, dynamic> j) {
+    List<String> texts(Object? v) => [
+      for (final x in (v is List ? v : const []))
+        if ('$x'.trim().isNotEmpty) '$x'.trim(),
+    ];
+    final explanation = (j['explanation_so'] as String?)?.trim() ?? '';
+    return QuizQuestion(
+      id: (j['id'] as num).toInt(),
+      type: '${j['type']}',
+      toSomali: j['direction'] != 'so_en',
+      prompt: '${j['prompt'] ?? ''}'.trim(),
+      options: texts(j['options']),
+      answers: texts(j['answer']),
+      itemId: (j['item_id'] as num?)?.toInt(),
+      explanation: explanation.isEmpty ? null : explanation,
+      audioUrl: j['audio_url'] as String?,
+    );
+  }
+
+  static List<QuizQuestion> listFrom(Object? json) => [
+    for (final q in (json is List ? json : const []))
+      QuizQuestion.fromJson(q as Map<String, dynamic>),
+  ];
+}
+
 class Lesson {
   const Lesson({
     required this.id,
     required this.unitId,
     required this.title,
     required this.items,
+    this.questions = const [],
     this.titleEnglish,
     this.isPremium = false,
     this.questionCount,
@@ -76,6 +136,9 @@ class Lesson {
   /// The English name, shown small under the Somali one.
   final String? titleEnglish;
   final List<WordItem> items;
+
+  /// Extra questions from the admin panel.
+  final List<QuizQuestion> questions;
   final bool isPremium;
 
   /// How many questions the admin wants in this lesson (null = all).
@@ -98,10 +161,11 @@ class Lesson {
       for (final i in (j['items'] as List? ?? const []))
         WordItem.fromJson(i as Map<String, dynamic>),
     ],
+    questions: QuizQuestion.listFrom(j['questions']),
   );
 
   /// False when the unit pack is not downloaded yet.
-  bool get isDownloaded => items.isNotEmpty;
+  bool get isDownloaded => items.isNotEmpty || questions.isNotEmpty;
 }
 
 class Unit {
@@ -113,6 +177,7 @@ class Unit {
     this.grammarTip,
     this.packVersion,
     this.passMark = 80,
+    this.test = const [],
   });
 
   final int id;
@@ -129,6 +194,9 @@ class Unit {
   /// Percent needed to pass this unit's test (skip the unit).
   final int passMark;
 
+  /// The questions of the unit test (empty = this unit has no test).
+  final List<QuizQuestion> test;
+
   factory Unit.fromJson(Map<String, dynamic> j, {int? number}) {
     final id = (j['id'] as num).toInt();
     return Unit(
@@ -138,6 +206,7 @@ class Unit {
       grammarTip: (j['grammar_tip_so'] ?? j['grammar_tip']) as String?,
       packVersion: j['pack_version'] as String?,
       passMark: (j['pass_mark'] as num?)?.toInt() ?? 80,
+      test: QuizQuestion.listFrom(j['unit_test']),
       lessons: [
         for (final l in (j['lessons'] as List? ?? const []))
           Lesson.fromJson(

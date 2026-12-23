@@ -79,7 +79,7 @@ void main() {
       ctrl().next();
       while (!run().finished) {
         if (run().current is MatchingExercise) {
-          ctrl().markSeen(award: true);
+          ctrl().markSeen();
         } else {
           ctrl().answer(true);
           ctrl().next();

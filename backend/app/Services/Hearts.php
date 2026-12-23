@@ -22,10 +22,14 @@ class Hearts
         return max(1, (int) Setting::get('heart_refill_minutes'));
     }
 
-    /** Hearts right now, counting the ones that came back with time. */
-    public static function current(User $user): int
+    /**
+     * Hearts at a moment (default: now), counting the ones that came back with
+     * time. Offline results use the time the lesson was done.
+     */
+    public static function current(User $user, ?Carbon $at = null): int
     {
-        if ($user->hasPlus()) {
+        $at ??= now();
+        if ($user->hadPlusAt($at)) {
             return static::max();
         }
 
@@ -33,7 +37,7 @@ class Hearts
             return min($user->hearts, static::max());
         }
 
-        $refilled = intdiv((int) $user->hearts_updated_at->diffInMinutes(now()), static::refillMinutes());
+        $refilled = intdiv(static::minutesSince($user, $at), static::refillMinutes());
 
         return min(static::max(), $user->hearts + $refilled);
     }
@@ -45,26 +49,33 @@ class Hearts
         }
 
         $minutes = static::refillMinutes();
-        $passed = (int) $user->hearts_updated_at->diffInMinutes(now());
+        $passed = static::minutesSince($user, now());
 
         return $user->hearts_updated_at->copy()->addMinutes((intdiv($passed, $minutes) + 1) * $minutes);
     }
 
-    /** Add (positive) or remove (negative) hearts. Does not save. */
-    public static function change(User $user, int $amount): void
+    /** Minutes since the hearts last changed. 0 for a result older than that change. */
+    private static function minutesSince(User $user, Carbon $at): int
     {
-        if ($user->hasPlus()) {
+        return max(0, (int) $user->hearts_updated_at->diffInMinutes($at));
+    }
+
+    /** Add (positive) or remove (negative) hearts at a moment (default: now). Does not save. */
+    public static function change(User $user, int $amount, ?Carbon $at = null): void
+    {
+        $at ??= now();
+        if ($user->hadPlusAt($at)) {
             return;
         }
 
-        $now = static::current($user);
+        $now = static::current($user, $at);
         $wasFull = $now >= static::max() || ! $user->hearts_updated_at;
 
         // Keep the part of the refill time that already passed.
-        $clock = now();
+        $clock = $user->hearts_updated_at?->gt($at) ? $user->hearts_updated_at->copy() : $at->copy();
         if (! $wasFull) {
             $minutes = static::refillMinutes();
-            $steps = intdiv((int) $user->hearts_updated_at->diffInMinutes(now()), $minutes);
+            $steps = intdiv(static::minutesSince($user, $at), $minutes);
             $clock = $user->hearts_updated_at->copy()->addMinutes($steps * $minutes);
         }
 

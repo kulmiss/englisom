@@ -6,20 +6,21 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo_message.dart';
+import '../../core/widgets/landscape.dart';
 import '../../core/widgets/stats_bar.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
+import '../lesson/lesson_controller.dart';
 import 'map_layout.dart';
-import 'map_scene.dart';
 import 'next_lesson_card.dart';
 import 'placement_card.dart';
 import 'unit_map.dart';
 
-/// Home: a journey map. The learner climbs a road through Somali scenes,
-/// one scene for each unit, with the next lesson in a card at the bottom.
+/// Home: a journey map. The learner climbs a road from unit to unit, with
+/// the next lesson in a card at the bottom.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -30,46 +31,49 @@ class HomeScreen extends ConsumerWidget {
     final now = DateTime.now();
 
     return ColoredBox(
-      color: SceneColors.skyOf(context),
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            StatsBar(
+      color: context.colors.bg,
+      child: Column(
+        children: [
+          Container(
+            height: MediaQuery.paddingOf(context).top,
+            color: SceneColors.of(context).sky,
+          ),
+          PageScene(
+            picture: 'assets/pictures/city.webp',
+            child: StatsBar(
               streak: p.streak,
               points: p.points,
               hearts: p.hearts,
               unlimitedHearts: p.isPlusAt(now),
             ),
-            const PlacementCard(),
-            Expanded(
-              child: RefreshIndicator(
-                color: context.colors.primary,
-                onRefresh: () async {
-                  await ref.read(syncProvider.notifier).sync();
-                  ref.read(progressProvider.notifier).refillHearts();
-                  ref.invalidate(levelProvider);
-                  await ref.read(levelProvider.future);
-                },
-                child: level.when(
-                  data: (l) => _JourneyMap(level: l, progress: p),
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (_, _) => ListView(
-                    children: [
-                      GeeloMessage(
-                        title: So.errorTitle,
-                        message: So.errorBody,
-                        actionLabel: So.tryAgain,
-                        onAction: () => ref.invalidate(levelProvider),
-                      ),
-                    ],
-                  ),
+          ),
+          const PlacementCard(),
+          Expanded(
+            child: RefreshIndicator(
+              color: context.colors.primary,
+              onRefresh: () async {
+                await ref.read(syncProvider.notifier).sync();
+                ref.read(progressProvider.notifier).refillHearts();
+                ref.invalidate(levelProvider);
+                await ref.read(levelProvider.future);
+              },
+              child: level.when(
+                data: (l) => _JourneyMap(level: l, progress: p),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (_, _) => ListView(
+                  children: [
+                    GeeloMessage(
+                      title: So.errorTitle,
+                      message: So.errorBody,
+                      actionLabel: So.tryAgain,
+                      onAction: () => ref.invalidate(levelProvider),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -87,7 +91,7 @@ class _JourneyMap extends StatefulWidget {
 
 class _JourneyMapState extends State<_JourneyMap> {
   /// Room for the card at the bottom.
-  static const _cardSpace = 136.0;
+  static const _cardSpace = 104.0;
 
   ScrollController? _scroll;
   int? _shownLesson;
@@ -145,8 +149,7 @@ class _JourneyMapState extends State<_JourneyMap> {
                   layout: layouts[i],
                   states: states,
                   onLesson: (l, s) => _onLessonTap(context, l, s),
-                  onChest: () =>
-                      _showSheet(context, title: So.chest, body: So.chestHint),
+                  onChest: () => _onChest(context, unit, states),
                   onGuide: unit.grammarTip == null
                       ? null
                       : () => _showSheet(
@@ -157,23 +160,44 @@ class _JourneyMapState extends State<_JourneyMap> {
                 );
               },
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: NextLessonCard(
-                lesson: next,
-                onStart: () => _onLessonTap(
-                  context,
-                  next!,
-                  LessonState.current,
-                  startNow: true,
+            if (next != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: NextLessonCard(
+                  lesson: next,
+                  onStart: () => _onLessonTap(
+                    context,
+                    next!,
+                    LessonState.current,
+                    startNow: true,
+                  ),
                 ),
               ),
-            ),
           ],
         );
       },
+    );
+  }
+
+  /// The chest opens the unit test, if the admin made one. It is for the
+  /// unit the learner is in, and for finished ones.
+  void _onChest(BuildContext context, Unit unit, Map<int, LessonState> states) {
+    final open = unit.lessons.any((l) => states[l.id] != LessonState.locked);
+    final free =
+        progress.isPlusAt(DateTime.now()) ||
+        unit.lessons.any((l) => !l.isPremium);
+    if (unit.test.isEmpty || !open || !free) {
+      _showSheet(context, title: So.chest, body: So.chestHint);
+      return;
+    }
+    _showSheet(
+      context,
+      title: So.unitTest,
+      body: So.unitTestIntro(unit.test.length, unit.passMark),
+      action: So.start,
+      onAction: () => context.push('/lesson/${unitTestLessonId(unit.id)}'),
     );
   }
 
@@ -226,7 +250,7 @@ class _JourneyMapState extends State<_JourneyMap> {
     for (final l in layouts) {
       if (l.current == null) continue;
       final y = l.centers[l.current!].dy;
-      // Show the whole scene from its name down if the lesson fits.
+      // Show the whole unit from its name down if the lesson fits.
       target = y + 104 <= visible ? top : top + y - visible * 0.5;
     }
     final max = total - viewHeight;

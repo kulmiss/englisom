@@ -59,7 +59,7 @@ class _IntroViewState extends ConsumerState<IntroView> {
     super.initState();
     // Say the new word once, unless the learner turned this off.
     if (ref.read(appPrefsProvider).autoplayAudio) {
-      ref.read(audioProvider).speak(widget.item.english);
+      ref.read(audioProvider).speakWord(widget.item);
     }
   }
 
@@ -129,12 +129,12 @@ class _IntroViewState extends ConsumerState<IntroView> {
                     _RoundAction(
                       icon: Icons.volume_up_rounded,
                       label: So.listen,
-                      onTap: () => audio.speak(item.english),
+                      onTap: () => audio.speakWord(item),
                     ),
                     _RoundAction(
                       icon: Icons.slow_motion_video_rounded,
                       label: So.slow,
-                      onTap: () => audio.speak(item.english, slow: true),
+                      onTap: () => audio.speakWord(item, slow: true),
                     ),
                   ],
                 ),
@@ -254,6 +254,8 @@ class _ChoiceViewState extends ConsumerState<ChoiceView> {
           caption: ex.toSomali ? So.newWord : So.practice,
           title: pictures
               ? So.pickPicture
+              : ex.quiz != null
+              ? So.pickAnswer
               : (ex.toSomali ? So.pickMeaning : So.pickEnglish),
         ),
         Row(
@@ -261,10 +263,12 @@ class _ChoiceViewState extends ConsumerState<ChoiceView> {
             const Geelo(size: 96),
             const SizedBox(width: 8),
             Flexible(
-              child: ex.toSomali
+              // An admin's question may be written in Somali: the phone's
+              // English voice only reads it when it is about a word.
+              child: ex.toSomali && (ex.quiz == null || ex.wordId != null)
                   ? SpeakerChip(
                       text: ex.prompt,
-                      onTap: () => audio.speak(ex.item.english),
+                      onTap: () => audio.speakWord(ex.item),
                     )
                   : Text(
                       ex.prompt,
@@ -369,10 +373,7 @@ class _TypingViewState extends State<TypingView> {
     widget.onPending(
       t.trim().isEmpty
           ? null
-          : () => (
-              ok: typingMatches(t, widget.ex.answer),
-              typo: hasTypo(t, widget.ex.answer),
-            ),
+          : () => (ok: widget.ex.matches(t), typo: widget.ex.isTypo(t)),
     );
     setState(() {});
   }
@@ -384,14 +385,17 @@ class _TypingViewState extends State<TypingView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const QuestionHeader(caption: So.practice, title: So.typeEnglish),
+        QuestionHeader(
+          caption: So.practice,
+          title: ex.quiz != null ? So.typeAnswer : So.typeEnglish,
+        ),
         Row(
           children: [
             const Geelo(size: 80),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                ex.item.somali,
+                ex.prompt,
                 style: AppText.title.copyWith(color: c.ink),
               ),
             ),
@@ -518,18 +522,39 @@ class _ListeningViewState extends ConsumerState<ListeningView> {
   @override
   void initState() {
     super.initState();
-    ref.read(audioProvider).speak(widget.ex.item.english);
+    _say();
+  }
+
+  void _say({bool slow = false}) {
+    final ex = widget.ex;
+    final own = ex.quiz?.audioUrl;
+    ref
+        .read(audioProvider)
+        .speak(
+          ex.spoken,
+          slow: slow,
+          url: own ?? ex.item.audioUrl,
+          slowUrl: own == null ? ex.item.audioSlowUrl : null,
+        );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final ex = widget.ex;
-    final audio = ref.read(audioProvider);
+    final prompt = ex.quiz?.prompt ?? '';
+    // Never show the word that is being said.
+    final showPrompt =
+        prompt.isNotEmpty &&
+        normalize(prompt) != normalize(ex.spoken) &&
+        normalize(prompt) != normalize(ex.answer);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const QuestionHeader(caption: So.listen, title: So.whatDidYouHear),
+        QuestionHeader(
+          caption: So.listen,
+          title: showPrompt ? prompt : So.whatDidYouHear,
+        ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -537,14 +562,14 @@ class _ListeningViewState extends ConsumerState<ListeningView> {
               icon: Icons.volume_up_rounded,
               size: 96,
               label: So.listen,
-              onTap: () => audio.speak(ex.item.english),
+              onTap: _say,
             ),
             const SizedBox(width: 16),
             _BigSpeaker(
               icon: Icons.slow_motion_video_rounded,
               size: 64,
               label: So.slow,
-              onTap: () => audio.speak(ex.item.english, slow: true),
+              onTap: () => _say(slow: true),
             ),
           ],
         ),
@@ -690,14 +715,14 @@ class _SentenceViewState extends State<SentenceView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const QuestionHeader(caption: So.practice, title: So.buildSentence),
+        QuestionHeader(caption: So.practice, title: So.buildSentence),
         Row(
           children: [
             const Geelo(size: 80),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                ex.item.exampleSomali ?? '',
+                ex.prompt,
                 style: AppText.heading.copyWith(color: c.ink),
               ),
             ),
@@ -737,7 +762,9 @@ class _SentenceViewState extends State<SentenceView> {
 class MatchingView extends ConsumerStatefulWidget {
   const MatchingView({super.key, required this.ex, required this.onDone});
   final MatchingExercise ex;
-  final VoidCallback onDone;
+
+  /// Called with the number of wrong pairs.
+  final void Function(int mistakes) onDone;
 
   @override
   ConsumerState<MatchingView> createState() => _MatchingViewState();
@@ -747,6 +774,7 @@ class _MatchingViewState extends ConsumerState<MatchingView> {
   late final List<WordItem> _left = [...widget.ex.pairs]..shuffle();
   late final List<WordItem> _right = [...widget.ex.pairs]..shuffle();
   final _matched = <int>{};
+  int _mistakes = 0;
   int? _pickLeft;
   int? _pickRight;
   int? _wrongLeft;
@@ -761,11 +789,12 @@ class _MatchingViewState extends ConsumerState<MatchingView> {
       _pickLeft = _pickRight = null;
       if (_matched.length == widget.ex.pairs.length) {
         Future.delayed(const Duration(milliseconds: 250), () {
-          if (mounted) widget.onDone();
+          if (mounted) widget.onDone(_mistakes);
         });
       }
     } else {
       audio.wrong();
+      _mistakes++;
       _wrongLeft = _pickLeft;
       _wrongRight = _pickRight;
       _pickLeft = _pickRight = null;
@@ -818,7 +847,7 @@ class _MatchingViewState extends ConsumerState<MatchingView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const QuestionHeader(caption: So.practice, title: So.matchPairs),
+        QuestionHeader(caption: So.practice, title: So.matchPairs),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

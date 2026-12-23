@@ -10,6 +10,7 @@ use App\Filament\Resources\Lessons\Pages\EditLesson;
 use App\Filament\Resources\Lessons\RelationManagers\ItemsRelationManager;
 use App\Filament\Resources\Levels\LevelResource;
 use App\Filament\Resources\Levels\Pages\CreateLevel;
+use App\Filament\Resources\Levels\Pages\EditLevel;
 use App\Filament\Resources\Units\Pages\ListUnits;
 use App\Filament\Resources\Units\UnitResource;
 use App\Filament\Widgets\LearnersChart;
@@ -66,6 +67,29 @@ class ContentAdminTest extends AdminTestCase
         Livewire::test(ListItems::class)->callTableBulkAction('publish', $items);
 
         $this->assertSame(3, Item::published()->count());
+    }
+
+    public function test_a_deleted_word_can_be_restored(): void
+    {
+        $item = Item::factory()->create();
+        $item->delete();
+
+        Livewire::test(ListItems::class)
+            ->assertCanNotSeeTableRecords([$item])
+            ->filterTable('trashed', true)
+            ->assertCanSeeTableRecords([$item])
+            ->callAction(TestAction::make('restore')->table($item));
+
+        $this->assertFalse($item->fresh()->trashed());
+    }
+
+    public function test_a_level_with_units_cannot_be_deleted(): void
+    {
+        $unit = Unit::factory()->create();
+        Livewire::test(EditLevel::class, ['record' => $unit->level->getRouteKey()])->assertActionHidden('delete');
+
+        $empty = Level::factory()->create(['code' => 'C2']);
+        Livewire::test(EditLevel::class, ['record' => $empty->getRouteKey()])->assertActionVisible('delete');
     }
 
     public function test_units_can_be_filtered_by_level(): void

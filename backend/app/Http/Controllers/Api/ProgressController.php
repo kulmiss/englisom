@@ -11,6 +11,7 @@ use App\Services\ContentPack;
 use App\Services\ProgressService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -45,27 +46,24 @@ class ProgressController extends Controller
             }],
         ]);
 
-        // Check that the words and lessons exist with one query each
-        // (not one query per answer, which made big syncs slow).
-        $itemIds = collect($data['attempts'] ?? [])->pluck('answers')->flatten(1)->pluck('item_id')->filter()->unique();
-        if ($itemIds->diff(Item::whereIn('id', $itemIds)->pluck('id'))->isNotEmpty()) {
-            throw ValidationException::withMessages(['attempts' => 'An answer is about a word that does not exist.']);
-        }
         $lessonIds = collect($data['resume'] ?? [])->pluck('lesson_id')->unique();
-        if ($lessonIds->diff(Lesson::whereIn('id', $lessonIds)->pluck('id'))->isNotEmpty()) {
+        if ($lessonIds->diff(Lesson::withTrashed()->whereIn('id', $lessonIds)->pluck('id'))->isNotEmpty()) {
             throw ValidationException::withMessages(['resume' => 'Unknown lesson.']);
         }
 
         $user = $request->user();
         $results = [];
 
-        foreach ($data['attempts'] ?? [] as $attempt) {
+        // Oldest first, so hearts and the streak are counted in the right order.
+        $attempts = collect($data['attempts'] ?? [])->sortBy(fn (array $a) => Carbon::parse($a['finished_at'])->timestamp);
+        foreach ($attempts as $attempt) {
             $saved = $progress->record($user, $attempt);
             $results[] = [
                 'client_id' => $attempt['client_id'],
                 'points' => $saved['points'],
                 'duplicate' => $saved['duplicate'],
                 'unit_test_passed' => $saved['unit_test_passed'],
+                'out_of_hearts' => $saved['out_of_hearts'],
             ];
         }
 

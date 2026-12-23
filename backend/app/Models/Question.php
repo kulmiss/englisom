@@ -6,6 +6,7 @@ use App\Enums\ContentStatus;
 use App\Enums\QuestionType;
 use App\Enums\QuizDirection;
 use App\Models\Concerns\HasPublishStatus;
+use App\Models\Concerns\HidesWhenDeleted;
 use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class Question extends Model
 {
-    use HasFactory, HasPublishStatus, LogsAdminActivity;
+    use HasFactory, HasPublishStatus, HidesWhenDeleted, LogsAdminActivity;
 
     protected function casts(): array
     {

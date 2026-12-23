@@ -1,10 +1,13 @@
 import 'package:englisom/app.dart';
 import 'package:englisom/core/l10n/so.dart';
+import 'package:englisom/core/widgets/tab_page.dart';
 import 'package:englisom/data/mock/mock_content.dart';
 import 'package:englisom/data/progress.dart';
 import 'package:englisom/features/lesson/lesson_controller.dart';
+import 'package:englisom/features/words/word_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
@@ -46,6 +49,58 @@ void main() {
       final lesson = buildReviewLesson(mockLevel, p, now);
       expect(lesson.items.map((w) => w.id), [2, 1]);
     });
+  });
+
+  // An overflow or a layout error fails these tests.
+  for (final (name, size, scale) in [
+    ('a small phone', const Size(320, 568), 1.0),
+    ('a small phone with big text', const Size(320, 568), 2.0),
+    ('a tablet', const Size(800, 1280), 1.0),
+  ]) {
+    for (final (who, progress) in [
+      ('a learner', sampleProgress),
+      ('a new learner', const UserProgress()),
+      ('a Plus learner', UserProgress(plusUntil: DateTime(2099))),
+    ]) {
+      testWidgets('all tabs fit $name for $who', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final c = await _open(tester, So.tabReview);
+        c.read(progressProvider.notifier).state = progress;
+        for (final tab in [
+          So.tabReview,
+          So.tabWords,
+          So.tabShop,
+          So.tabProfile,
+        ]) {
+          await tester.tap(find.bySemanticsLabel(tab).last);
+          await tester.pumpAndSettle();
+          expect(find.byType(HeroCard), findsOneWidget);
+          // To the end of the page, so every card is laid out.
+          await tester.fling(
+            find.byType(CustomScrollView),
+            const Offset(0, -3000),
+            5000,
+          );
+          await tester.pumpAndSettle();
+        }
+      });
+    }
+  }
+
+  testWidgets('words tab builds only the rows in view', (tester) async {
+    final c = await _open(tester, So.tabWords);
+    final ids = {
+      for (final u in mockLevel.units)
+        for (final l in u.lessons)
+          for (final w in l.items) w.id,
+    };
+    c.read(progressProvider.notifier).state = UserProgress(learnedWords: ids);
+    await tester.pumpAndSettle();
+    expect(find.byType(WordTile).evaluate().length, lessThan(ids.length));
   });
 
   testWidgets('words tab filters starred words', (tester) async {

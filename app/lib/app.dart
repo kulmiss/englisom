@@ -4,13 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/l10n/so.dart';
 import 'core/reminders.dart';
+import 'core/push.dart';
 import 'core/router.dart';
 import 'core/theme/app_theme.dart';
 import 'data/app_prefs.dart';
+import 'data/content_repository.dart';
+import 'data/media_cache.dart';
 import 'data/progress.dart';
 import 'data/remote/api_client.dart';
 import 'data/quests.dart';
+import 'data/settings.dart';
 import 'data/sync.dart';
+import 'features/gate/app_gate.dart';
 
 final routerProvider = Provider<GoRouter>((ref) => buildRouter());
 
@@ -47,7 +52,21 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
     ref.read(progressProvider.notifier).refillHearts();
     ref.read(questsProvider.notifier).refresh();
     ref.read(syncProvider.notifier).sync();
+    ref.read(settingsProvider.notifier).refresh();
+    ref.read(pushRegistrationProvider).register();
+    _saveMedia();
     _planReminders();
+  }
+
+  /// Saves the admin's pictures and recordings for offline lessons.
+  void _saveMedia() {
+    final cache = ref.read(mediaCacheProvider);
+    final level = ref.read(levelProvider).value;
+    if (cache == null || level == null) return;
+    cache.fill(
+      MediaCache.urlsOf(level),
+      wifiOnly: ref.read(appPrefsProvider).wifiOnlyDownloads,
+    );
   }
 
   /// Plans the next week of study reminders on the phone.
@@ -77,6 +96,9 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
       (_, _) => _planReminders(),
     );
     ref.listen(authTokenProvider, (_, _) => _planReminders());
+    if (ref.watch(mediaCacheProvider) != null) {
+      ref.listen(levelProvider, (_, _) => _saveMedia());
+    }
     ref.listen(
       questsProvider.select(
         (d) => d.count(QuestKind.lessons) + d.count(QuestKind.review) > 0,
@@ -91,6 +113,7 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
       // Follows the phone unless changed in Settings.
       themeMode: ref.watch(appPrefsProvider.select((p) => p.themeMode)),
       routerConfig: ref.watch(routerProvider),
+      builder: (_, child) => AppGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }

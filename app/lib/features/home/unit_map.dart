@@ -5,6 +5,7 @@ import '../../core/pictures.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo.dart';
+import '../../core/widgets/landscape.dart';
 import '../../data/models.dart';
 import '../lesson/widgets.dart';
 import 'map_layout.dart';
@@ -12,8 +13,8 @@ import 'map_scene.dart';
 import 'path_node.dart';
 import 'unit_banner.dart';
 
-/// One unit on the journey map: the scene, the unit's name at the top, the
-/// lessons along the road, and Geelo beside the current lesson.
+/// One unit on the journey map: the unit's name at the top, the lessons
+/// along the road, and Geelo beside the current lesson.
 class UnitMap extends StatelessWidget {
   const UnitMap({
     super.key,
@@ -32,8 +33,8 @@ class UnitMap extends StatelessWidget {
   final VoidCallback onChest;
   final VoidCallback? onGuide;
 
-  static const _landmarkSize = 84.0;
-  static const _geeloSize = 116.0;
+  static const _landmarkSize = 76.0;
+  static const _geeloSize = 104.0;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +54,7 @@ class UnitMap extends StatelessWidget {
                 child: CustomPaint(
                   painter: MapScenePainter(
                     layout: layout,
-                    colors: SceneColors.of(context, unit.number),
+                    colors: SceneColors.of(context),
                   ),
                 ),
               ),
@@ -74,14 +75,14 @@ class UnitMap extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: 12,
+              top: 0,
               child: UnitBanner(unit: unit, onGuide: onGuide),
             ),
             if (current != null) _geelo(current),
             // Names first, so they never cover a button.
             for (var i = 0; i < unit.lessons.length; i++)
-              _name(i, unit.lessons[i]),
-            _under(layout.stops - 1, const _NameTag(title: So.chest)),
+              // The card at the bottom already names the current lesson.
+              if (i != current) _name(context, i, unit.lessons[i]),
             for (var i = 0; i < unit.lessons.length; i++)
               _lessonNode(i, unit.lessons[i]),
             _node(
@@ -148,9 +149,9 @@ class UnitMap extends StatelessWidget {
     );
   }
 
-  Widget _name(int stop, Lesson lesson) {
-    final tag = _NameTag(title: lesson.title, subtitle: lesson.titleEnglish);
-    if (stop == layout.current) return _under(stop, tag);
+  Widget _name(BuildContext context, int stop, Lesson lesson) {
+    final colors = context.colors;
+    final locked = states[lesson.id] == LessonState.locked;
     // Beside the button, towards the middle of the map.
     final c = layout.centers[stop];
     final gap = layout.sizeOf(stop) / 2 + 8;
@@ -162,20 +163,20 @@ class UnitMap extends StatelessWidget {
       height: 84,
       child: Align(
         alignment: left ? Alignment.centerLeft : Alignment.centerRight,
-        child: tag,
+        // The button already says the name to screen readers.
+        child: ExcludeSemantics(
+          child: Text(
+            lesson.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: left ? TextAlign.left : TextAlign.right,
+            style: AppText.label.copyWith(
+              color: locked ? colors.muted : colors.ink,
+              fontSize: 15,
+            ),
+          ),
+        ),
       ),
-    );
-  }
-
-  /// A name centred under a button.
-  Widget _under(int stop, Widget tag) {
-    final c = layout.centers[stop];
-    final half = (c.dx < layout.width / 2 ? c.dx : layout.width - c.dx) - 8;
-    return Positioned(
-      left: c.dx - half,
-      width: half * 2,
-      top: c.dy + layout.sizeOf(stop) / 2 + (stop == layout.current ? 19 : 11),
-      child: Center(child: tag),
     );
   }
 
@@ -199,49 +200,4 @@ String landmarkOf(Unit unit) {
   }
   const turns = ['house', 'school', 'mosque', 'market'];
   return turns[unit.number % turns.length];
-}
-
-class _NameTag extends StatelessWidget {
-  const _NameTag({required this.title, this.subtitle});
-
-  final String title;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    // The button next to it already says the name to screen readers.
-    return ExcludeSemantics(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(11, 5, 11, 6),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.label.copyWith(
-                color: c.ink,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            if (subtitle != null)
-              Text(
-                subtitle!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.label.copyWith(color: c.muted, fontSize: 12),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }

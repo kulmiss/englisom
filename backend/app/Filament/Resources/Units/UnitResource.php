@@ -97,8 +97,9 @@ class UnitResource extends Resource
             ->filters([
                 SelectFilter::make('level')->relationship('level', 'title'),
                 ContentActions::statusFilter(),
+                ContentActions::deletedFilter(),
             ])
-            ->recordActions([EditAction::make()->url(fn (Unit $record) => static::getUrl('edit', ['record' => $record]))])
+            ->recordActions([EditAction::make()->url(fn (Unit $record) => static::getUrl('edit', ['record' => $record]))->hidden(fn ($record) => $record->trashed()), ContentActions::restore()])
             ->toolbarActions([
                 BulkActionGroup::make([
                     ContentActions::publish(),

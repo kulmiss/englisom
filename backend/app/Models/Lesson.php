@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContentStatus;
 use App\Models\Concerns\HasPublishStatus;
+use App\Models\Concerns\HidesWhenDeleted;
 use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,13 +15,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['unit_id', 'title', 'title_so', 'question_count', 'sort_order', 'status', 'is_premium'])]
 class Lesson extends Model
 {
-    use HasFactory, HasPublishStatus, LogsAdminActivity;
+    use HasFactory, HasPublishStatus, HidesWhenDeleted, LogsAdminActivity;
+
+    protected function contentInside(): array
+    {
+        return ['items', 'questions'];
+    }
 
     protected function casts(): array
     {
         return [
             'status' => ContentStatus::class,
             'is_premium' => 'boolean',
+            'first_published_at' => 'datetime',
+            'plus_since' => 'datetime',
         ];
     }
 

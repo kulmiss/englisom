@@ -22,8 +22,8 @@ class SendPlusReminders extends Command
             // Only the grant that really ends the learner's Plus.
             ->filter(fn (PlusGrant $g) => $g->user && $g->user->plus_expires_at?->equalTo($g->expires_at));
 
-        $title = UiText::where('key', 'push.plus_expiring.title')->value('value_so') ?? 'EngliSom Plus';
-        $body = UiText::where('key', 'push.plus_expiring.body')->value('value_so') ?? 'EngliSom Plus-kaagu wuxuu dhamaanayaa 3 maalmood gudahood.';
+        $title = UiText::forServer('push.plus_expiring.title');
+        $body = UiText::forServer('push.plus_expiring.body');
 
         foreach ($grants as $grant) {
             if ($push->sendToUser($grant->user, $title, $body, ['type' => 'plus_expiring'])) {

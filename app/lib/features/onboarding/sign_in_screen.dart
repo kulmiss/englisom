@@ -10,6 +10,7 @@ import '../../core/widgets/tactile_button.dart';
 import '../../data/auth.dart';
 import '../../data/progress.dart';
 import '../lesson/lesson_controller.dart';
+import '../settings/legal_links.dart';
 
 /// Google sign-in. A new learner can try 1 lesson first.
 class SignInScreen extends ConsumerStatefulWidget {
@@ -118,6 +119,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   letterSpacing: 0,
                 ),
               ),
+              LegalLinks(color: light.withValues(alpha: .9)),
             ],
           ),
         ),

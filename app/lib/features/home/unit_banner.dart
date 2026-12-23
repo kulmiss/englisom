@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/tab_page.dart';
 import '../../data/models.dart';
 
 /// Primary card with the unit name and a guide (book) button.
@@ -15,19 +16,10 @@ class UnitBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: c.primaryDeep,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Container(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: HeroCard(
         padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
-        decoration: BoxDecoration(
-          color: c.primary,
-          borderRadius: BorderRadius.circular(22),
-        ),
         child: Row(
           children: [
             Expanded(

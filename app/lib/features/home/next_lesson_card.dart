@@ -7,10 +7,8 @@ import '../../core/theme/app_text.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/models.dart';
 import '../lesson/widgets.dart';
-import 'quests_card.dart';
 
-/// The card at the bottom of Home: the next lesson with one big button,
-/// and today's quests under it.
+/// The card at the bottom of Home: the next lesson with one big button.
 class NextLessonCard extends StatelessWidget {
   const NextLessonCard({
     super.key,
@@ -18,14 +16,12 @@ class NextLessonCard extends StatelessWidget {
     required this.onStart,
   });
 
-  /// Null when every lesson is done.
-  final Lesson? lesson;
+  final Lesson lesson;
   final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final lesson = this.lesson;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.2,
       child: Container(
@@ -34,55 +30,47 @@ class NextLessonCard extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           boxShadow: [c.shadow],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+        child: Row(
           children: [
-            if (lesson != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: Row(
-                  children: [
-                    _picture(context, lesson),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            lesson.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.stat.copyWith(color: c.ink),
-                          ),
-                          if (lesson.isDownloaded)
-                            Text(
-                              '${lesson.items.length} ${So.words}',
-                              style: AppText.label.copyWith(color: c.muted),
-                            ),
-                        ],
-                      ),
+            _picture(context, lesson),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    lesson.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.stat.copyWith(color: c.ink),
+                  ),
+                  if (lesson.isDownloaded)
+                    Text(
+                      '${lesson.items.length} ${So.words}',
+                      style: AppText.label.copyWith(color: c.muted),
                     ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      width: 116,
-                      child: TactileButton(label: So.start, onPressed: onStart),
-                    ),
-                  ],
-                ),
+                ],
               ),
-            const QuestsCard(),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 116,
+              child: TactileButton(label: So.start, onPressed: onStart),
+            ),
           ],
         ),
       ),
     );
   }
 
-  /// The first word of the lesson that has a picture.
+  /// The first word of the lesson that has a picture (in the app or
+  /// uploaded in admin).
   Widget _picture(BuildContext context, Lesson lesson) {
     final c = context.colors;
     String? source;
     for (final w in lesson.items) {
-      source = pictureFor(w.english);
+      source = wordPicture(w.english, w.imageUrl);
       if (source != null) break;
     }
     return Container(

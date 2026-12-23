@@ -279,6 +279,13 @@ final sampleProgress = UserProgress(
   },
 );
 
+/// One full answer of the server: GET /me, /progress and /stats/weekly.
+typedef ServerProgress = ({
+  Map<String, dynamic> user,
+  Map<String, dynamic> progress,
+  Map<String, dynamic> week,
+});
+
 class ProgressNotifier extends Notifier<UserProgress> {
   static const _key = 'progress';
 
@@ -309,10 +316,18 @@ class ProgressNotifier extends Notifier<UserProgress> {
   void _call(String method, String path, Map<String, dynamic> body) =>
       ref.read(syncProvider.notifier).recordCall(method, path, body);
 
+  /// Hearts lost in the lesson being played now. The server only hears about
+  /// them when the lesson ends, so its number is still too high.
+  int _heartsNotSent = 0;
+
+  int _minusUnsent(int hearts) =>
+      hearts > _heartsNotSent ? hearts - _heartsNotSent : 0;
+
   /// Updates the stats from the server's "user" object.
   void applyUser(Map<String, dynamic> u) {
     DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
     final avatar = u['avatar'];
+    final hearts = (u['hearts'] as num?)?.toInt();
     final hadPlus = state.isPlusAt(DateTime.now());
     state = UserProgress(
       name: (u['name'] as String?) ?? state.name,
@@ -322,9 +337,11 @@ class ProgressNotifier extends Notifier<UserProgress> {
       joinedAt: date(u['created_at']) ?? state.joinedAt,
       points: (u['points'] as num?)?.toInt() ?? state.points,
       streak: (u['streak_days'] as num?)?.toInt() ?? state.streak,
-      hearts: (u['hearts'] as num?)?.toInt() ?? state.hearts,
+      hearts: hearts == null ? state.hearts : _minusUnsent(hearts),
       maxHearts: (u['hearts_max'] as num?)?.toInt() ?? state.maxHearts,
-      nextHeartAt: date(u['next_heart_at']),
+      nextHeartAt:
+          date(u['next_heart_at']) ??
+          (_heartsNotSent > 0 ? state.nextHeartAt : null),
       dailyGoal: (u['daily_goal'] as num?)?.toInt() ?? state.dailyGoal,
       streakFreezes:
           (u['streak_freezes'] as num?)?.toInt() ?? state.streakFreezes,
@@ -389,13 +406,22 @@ class ProgressNotifier extends Notifier<UserProgress> {
     state = state.copyWith(weekPoints: days, todayPoints: days.last);
   }
 
-  /// Loads the learner's stats, progress and week from the server.
-  Future<void> loadFromServer() async {
+  /// Gets the learner's stats, progress and week from the server.
+  /// Nothing changes on the screen before [applyFetched].
+  Future<ServerProgress?> fetchFromServer() async {
     final api = ref.read(apiClientProvider);
-    if (api == null) return;
-    applyUser(await api.get('/me').then((r) => _user(r)));
-    applyProgress(await api.get('/progress'));
-    applyWeekly(await api.get('/stats/weekly'));
+    if (api == null) return null;
+    return (
+      user: _user(await api.get('/me')),
+      progress: await api.get('/progress'),
+      week: await api.get('/stats/weekly'),
+    );
+  }
+
+  void applyFetched(ServerProgress s) {
+    applyUser(s.user);
+    applyProgress(s.progress);
+    applyWeekly(s.week);
   }
 
   Map<String, dynamic> _user(Map<String, dynamic> r) =>
@@ -409,6 +435,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
   /// A wrong answer costs 1 heart (Plus has unlimited hearts).
   void loseHeart() {
     if (_plus || state.hearts == 0) return;
+    _heartsNotSent++;
     state = state.copyWith(
       hearts: state.hearts - 1,
       nextHeartAt: () => state.nextHeartAt ?? DateTime.now().add(_heartWait),
@@ -438,7 +465,9 @@ class ProgressNotifier extends Notifier<UserProgress> {
 
   /// Fills all hearts with points. Returns an error message, or null.
   Future<String?> buyHeartRefill() async {
-    if (state.hearts >= state.maxHearts) return So.heartsFull;
+    if (state.hearts >= state.maxHearts || state.isPlusAt(DateTime.now())) {
+      return So.heartsFull;
+    }
     final price = ref.read(settingsProvider).heartRefillPrice;
     if (state.points < price) return So.notEnoughPoints;
     final remote = await _buy('hearts_refill');
@@ -468,19 +497,37 @@ class ProgressNotifier extends Notifier<UserProgress> {
 
   /// Buys on the server (it checks the points). Returns null on success,
   /// a message on failure, or [_local] when there is no server.
-  Future<String?> _buy(String key) async {
+  ///
+  /// A second tap waits for the first request instead of buying again. When
+  /// the answer was lost on a slow network, the next try uses the same
+  /// purchase id, so the server does not take the points twice.
+  Future<String?> _buy(String key) =>
+      _buying[key] ??= _buyOnce(key).whenComplete(() {
+        _buying.remove(key);
+      });
+
+  final _buying = <String, Future<String?>>{};
+  final _purchaseIds = <String, String>{};
+
+  Future<String?> _buyOnce(String key) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return _local;
+    // The server must know the latest points and hearts first.
+    final sync = ref.read(syncProvider.notifier);
+    if (ref.read(syncProvider).pending > 0) await sync.sync();
+    final id = _purchaseIds[key] ??= newClientId();
     try {
-      final r = await api.post('/shop/$key/buy');
+      final r = await api.post('/shop/$key/buy', {'purchase_id': id});
+      _purchaseIds.remove(key);
       applyUser(_user(r));
       return null;
     } catch (e) {
+      if (isServerRefusal(e)) _purchaseIds.remove(key);
       return switch (serverErrorKey(e)) {
         'not_enough_points' => So.notEnoughPoints,
         'hearts_full' => So.heartsFull,
         'max_freezes' => So.maxFreezes,
-        _ when isServerRefusal(e) => So.errorTitle,
+        _ when gotAnswer(e) => So.errorTitle,
         _ => So.needInternet,
       };
     }
@@ -506,6 +553,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
     List<Map<String, dynamic>> answers = const [],
     int seconds = 0,
   }) {
+    if (lessonId >= 0) _heartsNotSent = 0;
     ref
         .read(syncProvider.notifier)
         .recordAttempt(
@@ -513,8 +561,23 @@ class ProgressNotifier extends Notifier<UserProgress> {
           lessonId: lessonId < 0 ? null : lessonId,
           answers: answers,
         );
-    final wasReached = state.dailyGoalReached;
     final best = state.completed[lessonId] ?? 0;
+    final goal = _earn(points);
+    state = state.copyWith(
+      completed: lessonId < 0
+          ? null
+          : {...state.completed, lessonId: accuracy > best ? accuracy : best},
+      learnedWords: {...state.learnedWords, ...wordIds},
+    );
+    // A review of 3 or more due words gives back 1 heart (server rule).
+    if (lessonId < 0 && wordIds.length >= 3) _addHeart();
+    return goal;
+  }
+
+  /// Adds points to the total, today and this week, and counts the day for
+  /// the streak. True when the daily goal is reached by these points.
+  bool _earn(int points) {
+    final wasReached = state.dailyGoalReached;
     final firstToday = state.todayPoints == 0;
     final week = [...state.weekPoints];
     if (week.isNotEmpty) week[week.length - 1] += points;
@@ -523,13 +586,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
       todayPoints: state.todayPoints + points,
       weekPoints: week,
       streak: firstToday ? state.streak + 1 : state.streak,
-      completed: lessonId < 0
-          ? null
-          : {...state.completed, lessonId: accuracy > best ? accuracy : best},
-      learnedWords: {...state.learnedWords, ...wordIds},
     );
-    // A review of 3 or more due words gives back 1 heart (server rule).
-    if (lessonId < 0 && wordIds.length >= 3) _addHeart();
     return !wasReached && state.dailyGoalReached;
   }
 
@@ -540,6 +597,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
     required List<Map<String, dynamic>> answers,
   }) {
     if (lessonId < 0 || answers.isEmpty) return;
+    _heartsNotSent = 0;
     ref
         .read(syncProvider.notifier)
         .recordAttempt(
@@ -551,15 +609,26 @@ class ProgressNotifier extends Notifier<UserProgress> {
   }
 
   /// The learner passed a unit's test: its lessons count as done.
-  /// The server checks the answers again and gives the points.
-  void passUnitTest({
+  /// The server checks the answers again and gives the points; [points] is
+  /// what the app shows until then. True when the daily goal is reached.
+  bool passUnitTest({
+    required int unitId,
+    required List<Map<String, dynamic>> answers,
+    int points = 0,
+  }) {
+    recordUnitTest(unitId: unitId, answers: answers);
+    state = state.copyWith(passedUnits: {...state.passedUnits, unitId});
+    return points > 0 && _earn(points);
+  }
+
+  /// Saves a finished unit test (passed or not) for the server.
+  void recordUnitTest({
     required int unitId,
     required List<Map<String, dynamic>> answers,
   }) {
     ref
         .read(syncProvider.notifier)
         .recordAttempt(kind: 'unit_test', unitId: unitId, answers: answers);
-    state = state.copyWith(passedUnits: {...state.passedUnits, unitId});
   }
 
   void toggleStar(int wordId) {
@@ -582,9 +651,12 @@ class ProgressNotifier extends Notifier<UserProgress> {
     _call('PATCH', '/me', {'avatar': avatar});
   }
 
+  /// The server needs a name of at least this many letters.
+  static const minNameLength = 2;
+
   void setName(String name) {
     final n = name.trim();
-    if (n.isEmpty) return;
+    if (n.length < minNameLength) return;
     state = state.copyWith(name: n);
     _call('PATCH', '/me', {'name': n});
   }

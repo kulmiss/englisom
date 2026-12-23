@@ -6,7 +6,7 @@ use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['title_so', 'body_so', 'send_at', 'sent_at'])]
+#[Fillable(['title_so', 'body_so', 'send_at', 'sent_at', 'sent_count'])]
 class Announcement extends Model
 {
     use LogsAdminActivity;

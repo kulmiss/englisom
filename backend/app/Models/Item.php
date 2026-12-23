@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ContentStatus;
 use App\Enums\ItemType;
 use App\Models\Concerns\HasPublishStatus;
+use App\Models\Concerns\HidesWhenDeleted;
 use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class Item extends Model
 {
-    use HasFactory, HasPublishStatus, LogsAdminActivity;
+    use HasFactory, HasPublishStatus, HidesWhenDeleted, LogsAdminActivity;
 
     protected function casts(): array
     {
@@ -28,6 +29,8 @@ class Item extends Model
             'type' => ItemType::class,
             'status' => ContentStatus::class,
             'is_premium' => 'boolean',
+            'first_published_at' => 'datetime',
+            'plus_since' => 'datetime',
         ];
     }
 

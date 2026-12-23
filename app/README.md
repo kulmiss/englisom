@@ -21,6 +21,14 @@ flutter run \
 
 `GOOGLE_SERVER_CLIENT_ID` is the **Web** OAuth client id from Google Cloud. Google sign-in on Android also needs an **Android** OAuth client with the package `com.kulmis.englisom` and your signing key's SHA-1.
 
+## Build values
+
+Copy `config/release.example.json` to `config/release.json` (git ignores it), fill in what you have and add `--dart-define-from-file=config/release.json` to `flutter run` or `flutter build`. Empty values are fine: without the Firebase values the app simply gets no push messages.
+
+How to make the store version: [RELEASE.md](RELEASE.md).
+
+After a change of a text in `lib/core/l10n/so.dart`, run `python3 tools/app_texts.py` in the main folder, so the admin panel knows the text.
+
 ## Folders
 
 | Folder | What is inside |
@@ -28,7 +36,7 @@ flutter run \
 | `lib/core/theme/` | Colors, text styles, light and dark theme |
 | `lib/core/widgets/` | Shared widgets: buttons, Geelo the camel |
 | `lib/core/l10n/` | All Somali texts |
-| `lib/data/` | Models, offline database (Drift), API client (Dio), sync, sign-in |
+| `lib/data/` | Models, offline database (Drift), API client (Dio), sync, sign-in, saved pictures and recordings |
 | `lib/features/` | One folder per screen |
 | `docs/API.md` | Which API calls the app makes |
 

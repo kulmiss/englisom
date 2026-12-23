@@ -165,7 +165,7 @@ class BugHuntFixesTest extends TestCase
 
     public function test_draft_units_and_levels_give_no_progress(): void
     {
-        $this->lesson->unit->level->update(['status' => ContentStatus::Draft]);
+        $this->lesson->unit->level->forceFill(['status' => ContentStatus::Draft, 'first_published_at' => null])->save();
 
         $this->postJson('/api/v1/sync', ['attempts' => [$this->attempt('lesson', [['item_id' => $this->free->id, 'correct' => true]])]])->assertUnprocessable();
         $this->patchJson('/api/v1/me', ['placement_level_id' => $this->lesson->unit->level_id])->assertUnprocessable();

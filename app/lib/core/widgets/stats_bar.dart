@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/so.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 
@@ -22,7 +23,6 @@ class StatsBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       decoration: BoxDecoration(
         color: c.surface,
@@ -50,7 +50,7 @@ class StatsBar extends StatelessWidget {
             iconColor: c.red,
             value: unlimitedHearts ? '∞' : '$hearts',
             valueColor: c.red,
-            label: 'Wadnaha',
+            label: So.hearts,
           ),
         ],
       ),
