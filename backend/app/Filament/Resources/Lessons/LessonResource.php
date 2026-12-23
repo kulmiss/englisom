@@ -71,8 +71,9 @@ class LessonResource extends Resource
             ->filters([
                 SelectFilter::make('unit')->relationship('unit', 'title'),
                 ContentActions::statusFilter(),
+                ContentActions::deletedFilter(),
             ])
-            ->recordActions([EditAction::make()->url(fn (Lesson $record) => static::getUrl('edit', ['record' => $record]))])
+            ->recordActions([EditAction::make()->url(fn (Lesson $record) => static::getUrl('edit', ['record' => $record]))->hidden(fn ($record) => $record->trashed()), ContentActions::restore()])
             ->toolbarActions([
                 BulkActionGroup::make([
                     ContentActions::publish(),

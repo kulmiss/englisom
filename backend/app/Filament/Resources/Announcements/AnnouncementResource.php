@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Announcements;
 
 use App\Filament\Resources\Announcements\Pages\ManageAnnouncements;
 use App\Models\Announcement;
+use App\Services\PushService;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -46,7 +47,8 @@ class AnnouncementResource extends Resource
                 TextColumn::make('title_so')->label('Title'),
                 TextColumn::make('body_so')->label('Message')->limit(60),
                 TextColumn::make('send_at')->dateTime()->placeholder('Now'),
-                TextColumn::make('sent_at')->dateTime()->placeholder('Not sent yet'),
+                TextColumn::make('sent_at')->dateTime()->placeholder(fn () => app(PushService::class)->isReady() ? 'Not sent yet' : 'Waiting for Firebase setup'),
+                TextColumn::make('sent_count')->label('Learners reached')->placeholder('-'),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()]);
     }

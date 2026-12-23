@@ -61,8 +61,9 @@ class QuestionForm
                 TextColumn::make('answer')->formatStateUsing(fn (Question $record) => implode(' ', $record->answer ?? [])),
                 ContentActions::statusColumn(),
             ])
+            ->filters([ContentActions::deletedFilter()])
             ->headerActions([CreateAction::make()])
-            ->recordActions([EditAction::make(), DeleteAction::make()])
+            ->recordActions([EditAction::make(), DeleteAction::make(), ContentActions::restore()])
             ->toolbarActions([
                 BulkActionGroup::make([
                     ContentActions::publish(),

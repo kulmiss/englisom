@@ -101,8 +101,9 @@ class ItemResource extends Resource
                 SelectFilter::make('lesson')->relationship('lesson', 'title')->searchable()->preload(),
                 SelectFilter::make('type')->options(ItemType::class),
                 ContentActions::statusFilter(),
+                ContentActions::deletedFilter(),
             ])
-            ->recordActions([EditAction::make()])
+            ->recordActions([EditAction::make()->hidden(fn ($record) => $record->trashed()), ContentActions::restore()])
             ->toolbarActions([
                 BulkActionGroup::make([
                     ContentActions::publish(),

@@ -21,7 +21,7 @@ class ConfigController extends Controller
         return response()->json([
             'min_app_version' => $s['min_app_version'],
             'maintenance_mode' => (bool) $s['maintenance_mode'],
-            'whatsapp_number' => $s['whatsapp_number'],
+            'whatsapp_number' => (string) $s['whatsapp_number'],
             'features' => $s['features'],
             'hearts_max' => (int) $s['hearts_max'],
             'heart_refill_minutes' => (int) $s['heart_refill_minutes'],
@@ -31,6 +31,13 @@ class ConfigController extends Controller
                 'price_monthly' => (float) $s['plus_price_monthly'],
                 'price_yearly' => (float) $s['plus_price_yearly'],
                 'features' => $s['plus_features'],
+            ],
+            // How the server counts points, so the app shows the same numbers.
+            'points' => [
+                'per_lesson' => (int) $s['points_per_lesson'],
+                'per_correct_answer' => (int) $s['points_per_correct_answer'],
+                'retry_percent' => (int) $s['retry_points_percent'],
+                'review_percent' => (int) $s['review_points_percent'],
             ],
             'points_multiplier' => PointBoost::currentMultiplier(),
             'shop' => ShopItem::where('is_active', true)->orderBy('sort_order')

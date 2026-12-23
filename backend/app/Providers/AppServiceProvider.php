@@ -38,7 +38,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request) => $request->user()
             ? Limit::perMinute(120)->by('user:'.$request->user()->id)
             : Limit::perMinute(1000)->by('ip:'.$request->ip()));
-        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(60)->by('ip:'.$request->ip()));
+        // Sign in: each Google token can be tried 10 times a minute.
+        RateLimiter::for('auth', fn (Request $request) => [
+            Limit::perMinute(600)->by('auth-ip:'.$request->ip()),
+            Limit::perMinute(10)->by('auth-token:'.sha1($request->string('id_token'))),
+        ]);
 
         // API docs (made automatically from the code) at /docs/api.
         // Only the signed-in admin can see them on the live server.

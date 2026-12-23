@@ -45,7 +45,7 @@ class ProgressService
 
     /**
      * @param  array{client_id: string, kind: string, lesson_id?: ?int, unit_id?: ?int, answers: array<int, array{item_id?: ?int, correct: bool}>, finished_at: string}  $data
-     * @return array{attempt: LessonAttempt, points: int, duplicate: bool, unit_test_passed: ?bool}
+     * @return array{attempt: LessonAttempt, points: int, duplicate: bool, unit_test_passed: ?bool, out_of_hearts: bool}
      */
     public function record(User $user, array $data): array
     {
@@ -54,31 +54,38 @@ class ProgressService
 
             $existing = LessonAttempt::where('user_id', $user->id)->where('client_id', $data['client_id'])->first();
             if ($existing) {
-                return ['attempt' => $existing, 'points' => $existing->points, 'duplicate' => true, 'unit_test_passed' => null];
+                return ['attempt' => $existing, 'points' => $existing->points, 'duplicate' => true, 'unit_test_passed' => null, 'out_of_hearts' => false];
             }
 
             $kind = AttemptKind::from($data['kind']);
             // A lesson the learner quit (or ran out of hearts in): it still costs
             // hearts for wrong answers, but gives no points, no streak and no progress.
             $abandoned = $kind === AttemptKind::Lesson && ! empty($data['abandoned']);
-            [$lesson, $unit] = $this->content($user, $kind, $data);
-
             $finishedAt = $this->finishedAt($data['finished_at']);
+            [$lesson, $unit] = $this->content($user, $kind, $data, $finishedAt);
+
             $recent = $finishedAt->gt(now()->subDays(self::MAX_OFFLINE_DAYS));
             $localDay = $finishedAt->copy()->setTimezone($user->timezone ?: config('app.timezone'));
 
-            $answers = $this->checkedAnswers($user, $kind, $lesson, $unit, collect($data['answers']));
+            // A lesson needs a heart, counted at the time it was done. The lesson and
+            // its words are still saved (an honest phone can count a little
+            // differently), but it earns no points and no streak.
+            $outOfHearts = $recent && $kind === AttemptKind::Lesson && ! $abandoned
+                && Hearts::current($user, $finishedAt) === 0;
+            $earns = ! $abandoned && ! $outOfHearts;
+
+            $answers = $this->checkedAnswers($user, $kind, $lesson, $unit, collect($data['answers']), $finishedAt);
             $total = $answers->count();
             $correct = $answers->where('correct', true)->count();
             $score = $this->score($answers);
 
             // Words: spaced repetition (once per word per attempt).
             foreach ($answers->filter(fn ($a) => ! empty($a['item_id']))->groupBy('item_id') as $itemId => $tries) {
-                SpacedRepetition::answer($user, (int) $itemId, (bool) $tries->every('correct'));
+                SpacedRepetition::answer($user, (int) $itemId, (bool) $tries->every('correct'), $finishedAt);
             }
 
             // Points.
-            $points = $recent && ! $abandoned ? $this->points($user, $kind, $lesson, $unit, $answers, $localDay) : 0;
+            $points = $recent && $earns ? $this->points($user, $kind, $lesson, $unit, $answers, $localDay) : 0;
 
             // Lesson and unit progress.
             $unitTestPassed = null;
@@ -96,11 +103,11 @@ class ProgressService
             } elseif ($recent && $kind === AttemptKind::Review && $this->reviewEarnsHeart($user, $answers, $localDay)) {
                 $heartsChange = 1;
             }
-            Hearts::change($user, $heartsChange);
+            Hearts::change($user, $heartsChange, $finishedAt);
 
             // Streak and the day's activity.
             // A review with no real due words does not count as a day of learning.
-            $realWork = ! $abandoned && ($kind !== AttemptKind::Review || $total > 0);
+            $realWork = $earns && ($kind !== AttemptKind::Review || $total > 0);
             // Only results that reach the server on the same day count for the
             // streak. Results sent on a later day (made offline) still give
             // points, but no streak day.
@@ -138,12 +145,12 @@ class ProgressService
             $day = DailyActivity::where('user_id', $user->id)->whereDate('date', $localDay->toDateString())->first()
                 ?? new DailyActivity(['user_id' => $user->id, 'date' => $localDay->toDateString()]);
             $day->points += $points;
-            $day->lessons_completed += $kind === AttemptKind::Lesson && ! $abandoned ? 1 : 0;
+            $day->lessons_completed += $kind === AttemptKind::Lesson && $earns ? 1 : 0;
             $day->save();
 
             $user->save();
 
-            return ['attempt' => $attempt, 'points' => $points, 'duplicate' => false, 'unit_test_passed' => $unitTestPassed];
+            return ['attempt' => $attempt, 'points' => $points, 'duplicate' => false, 'unit_test_passed' => $unitTestPassed, 'out_of_hearts' => $outOfHearts];
         });
     }
 
@@ -156,25 +163,30 @@ class ProgressService
         $progress->save();
     }
 
-    /** @return array{0: ?Lesson, 1: ?Unit} */
-    private function content(User $user, AttemptKind $kind, array $data): array
+    /**
+     * The lesson or unit of a result. Content that was unpublished, deleted or
+     * made Plus-only after the phone downloaded it is still accepted.
+     *
+     * @return array{0: ?Lesson, 1: ?Unit}
+     */
+    private function content(User $user, AttemptKind $kind, array $data, Carbon $at): array
     {
         if ($kind === AttemptKind::Review) {
             return [null, null];
         }
 
         if ($kind === AttemptKind::UnitTest) {
-            $unit = Unit::published()->with('level')->find($data['unit_id'] ?? null);
-            if (! $unit || ! $unit->level->isPublished() || ($unit->is_premium && ! $user->hasPlus())) {
+            $unit = Unit::withTrashed()->with('level')->find($data['unit_id'] ?? null);
+            if (! $unit || ! $unit->level->first_published_at || ! $unit->couldBeOnPhone($user, $at)) {
                 throw ValidationException::withMessages(['unit_id' => 'Unknown unit.']);
             }
 
             return [null, $unit];
         }
 
-        $lesson = Lesson::published()->with('unit.level')->find($data['lesson_id'] ?? null);
-        $hidden = ! $lesson || ! $lesson->unit->isPublished() || ! $lesson->unit->level->isPublished();
-        if ($hidden || (($lesson->is_premium || $lesson->unit->is_premium) && ! $user->hasPlus())) {
+        $lesson = Lesson::withTrashed()->with(['unit' => fn ($q) => $q->withTrashed(), 'unit.level'])->find($data['lesson_id'] ?? null);
+        if (! $lesson || ! $lesson->unit->level->first_published_at
+            || ! $lesson->unit->couldBeOnPhone($user, $at) || ! $lesson->couldBeOnPhone($user, $at)) {
             throw ValidationException::withMessages(['lesson_id' => 'Unknown lesson.']);
         }
 
@@ -258,39 +270,35 @@ class ProgressService
 
     /**
      * Only answers about real words of this lesson, unit or review set count.
-     * Too many answers is refused.
+     * Other answers, and answers over the limit, are left out: the admin may
+     * have moved a word or made the lesson shorter since the phone downloaded it.
      */
-    private function checkedAnswers(User $user, AttemptKind $kind, ?Lesson $lesson, ?Unit $unit, Collection $answers): Collection
+    private function checkedAnswers(User $user, AttemptKind $kind, ?Lesson $lesson, ?Unit $unit, Collection $answers, Carbon $at): Collection
     {
         $answers = $answers->values()->map(fn ($a, $i) => [...$a, '_index' => $i]);
         $itemIds = $answers->pluck('item_id')->filter()->unique();
 
         if ($kind === AttemptKind::Review) {
-            // Only words that are really due for this learner. Others are ignored.
+            // Only words that were really due for this learner. Others are ignored.
             $due = ItemProgress::where('user_id', $user->id)->whereIn('item_id', $itemIds)
-                ->where('due_at', '<=', now())->pluck('item_id')->all();
+                ->where('due_at', '<=', $at)->pluck('item_id')->all();
 
             return $answers->filter(fn ($a) => in_array($a['item_id'] ?? null, $due))->values();
         }
 
-        $lessonIds = $kind === AttemptKind::Lesson ? [$lesson->id] : $unit->lessons()->published()->pluck('id')->all();
-        $allowed = Item::published()->whereIn('lesson_id', $lessonIds)
-            ->when(! $user->hasPlus(), fn ($q) => $q->where('is_premium', false))
+        $lessonIds = $kind === AttemptKind::Lesson ? [$lesson->id] : $unit->lessons()->withTrashed()->pluck('id')->all();
+        $allowed = Item::withTrashed()->whereIn('id', $itemIds)->whereIn('lesson_id', $lessonIds)->get()
+            ->filter(fn (Item $item) => $item->couldBeOnPhone($user, $at))
             ->pluck('id')->all();
 
-        if ($itemIds->diff($allowed)->isNotEmpty()) {
-            throw ValidationException::withMessages(['answers' => 'An answer is about a word that is not in this lesson.']);
+        $max = self::ANSWERS_PER_QUESTION * ($kind === AttemptKind::Lesson ? $this->questionCount($lesson) : $this->unitQuestionCount($unit));
+        $known = $answers->filter(fn ($a) => empty($a['item_id']) || in_array($a['item_id'], $allowed))->take($max)->values();
+
+        if ($known->isEmpty()) {
+            throw ValidationException::withMessages(['answers' => 'No answer is about a word of this lesson.']);
         }
 
-        $max = $kind === AttemptKind::Lesson
-            ? $this->questionCount($lesson) * self::ANSWERS_PER_QUESTION
-            : $this->unitQuestionCount($unit) * self::ANSWERS_PER_QUESTION;
-
-        if ($answers->count() > $max) {
-            throw ValidationException::withMessages(['answers' => 'Too many answers for this lesson.']);
-        }
-
-        return $answers;
+        return $known;
     }
 
     private function reviewEarnsHeart(User $user, Collection $answers, Carbon $localDay): bool

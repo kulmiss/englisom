@@ -184,7 +184,8 @@ class ProgressApiTest extends TestCase
 
     public function test_premium_lessons_need_plus(): void
     {
-        $this->lesson->update(['is_premium' => true]);
+        // Plus-only from the start (never free, so no free copy can be on a phone).
+        $this->lesson->forceFill(['is_premium' => true, 'plus_since' => null])->saveQuietly();
 
         $this->postJson('/api/v1/sync', ['attempts' => [$this->attempt([true])]])->assertStatus(422);
     }

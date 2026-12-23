@@ -20,10 +20,10 @@ class ProfileController extends Controller
         return new UserResource($request->user());
     }
 
-    /** Onboarding answers and profile changes. */
     /** A learner can change their time zone once a week (a quick change could add a streak day). */
     public const TIMEZONE_CHANGE_DAYS = 7;
 
+    /** Onboarding answers and profile changes. */
     public function update(Request $request): UserResource
     {
         // The app sends the avatar as a number.
@@ -37,7 +37,7 @@ class ProfileController extends Controller
             'learning_reason' => ['sometimes', 'nullable', 'string', 'max:50'],
             'daily_goal' => ['sometimes', 'integer', 'min:1', 'max:500'],
             'reminder_time' => ['sometimes', 'nullable', 'date_format:H:i'],
-            'timezone' => ['sometimes', 'timezone:all'],
+            'timezone' => ['sometimes', 'timezone:all_with_bc'],
             'placement_level_id' => ['sometimes', 'nullable', Rule::exists(Level::class, 'id')->where('status', ContentStatus::Published->value)],
         ]);
 

@@ -73,6 +73,7 @@ class PushTest extends TestCase
         $this->artisan('englisom:send-announcements')->assertSuccessful();
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'englisom-test/messages:send') && $request['message']['notification']['title'] === 'Ciid wanaagsan');
+        $this->assertSame(2, Announcement::first()->sent_count);
         $this->assertSame(2, collect(Http::recorded())->filter(fn ($r) => str_contains($r[0]->url(), 'messages:send'))->count());
     }
 
@@ -88,6 +89,24 @@ class PushTest extends TestCase
         $this->travelTo(now('Africa/Mogadishu')->addDay()->setTime(8, 0)->utc());
         $this->artisan('englisom:send-announcements')->assertSuccessful();
         $this->assertNotNull($announcement->fresh()->sent_at);
+    }
+
+    public function test_announcements_are_not_marked_sent_without_firebase(): void
+    {
+        $path = config('services.firebase.credentials');
+        config(['services.firebase.credentials' => null]);
+        $this->learner();
+        $announcement = Announcement::create(['title_so' => 'War', 'body_so' => 'War cusub']);
+
+        $this->artisan('englisom:send-announcements')->assertSuccessful();
+        $this->assertNull($announcement->fresh()->sent_at);
+
+        // Set up too late: old news is not sent any more.
+        config(['services.firebase.credentials' => $path]);
+        $this->travel(3)->days();
+        $this->artisan('englisom:send-announcements')->assertSuccessful();
+        $this->assertNull($announcement->fresh()->sent_at);
+        Http::assertNothingSent();
     }
 
     public function test_plus_reminder_three_days_before_the_end(): void

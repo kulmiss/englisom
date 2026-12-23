@@ -19,13 +19,22 @@ class ShopController extends Controller
     /** The most streak freezes a learner can hold. */
     public const MAX_FREEZES = 2;
 
-    /** Buy something with points. */
+    /**
+     * Buy something with points. The app sends its own purchase_id, so a request
+     * that is sent twice (slow network, double tap) buys only once.
+     */
     public function buy(Request $request, string $key): JsonResponse
     {
+        $data = $request->validate(['purchase_id' => ['nullable', 'uuid']]);
+        $purchaseId = $data['purchase_id'] ?? null;
         $item = ShopItem::where('key', $key)->where('is_active', true)->firstOrFail();
 
-        DB::transaction(function () use ($request, $item) {
+        DB::transaction(function () use ($request, $item, $purchaseId) {
             $user = User::lockForUpdate()->findOrFail($request->user()->id);
+
+            if ($purchaseId && Purchase::where('user_id', $user->id)->where('client_id', $purchaseId)->exists()) {
+                return; // already bought
+            }
 
             abort_if($user->points < $item->price_points, 422, 'not_enough_points');
 
@@ -39,7 +48,7 @@ class ShopController extends Controller
             $user->points -= $item->price_points;
             $user->save();
             $user->pointEvents()->create(['amount' => -$item->price_points, 'reason' => PointReason::Purchase]);
-            Purchase::create(['user_id' => $user->id, 'shop_item_id' => $item->id, 'points_spent' => $item->price_points]);
+            Purchase::create(['user_id' => $user->id, 'shop_item_id' => $item->id, 'points_spent' => $item->price_points, 'client_id' => $purchaseId]);
         });
 
         return response()->json(['user' => new UserResource($request->user()->refresh())]);

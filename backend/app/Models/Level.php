@@ -17,7 +17,7 @@ class Level extends Model
 
     protected function casts(): array
     {
-        return ['status' => ContentStatus::class];
+        return ['status' => ContentStatus::class, 'first_published_at' => 'datetime'];
     }
 
     public function units(): HasMany

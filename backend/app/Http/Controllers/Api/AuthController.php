@@ -50,6 +50,12 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        $data = $request->validate(['fcm_token' => ['nullable', 'string', 'max:255']]);
+
+        // No more pushes for this learner on this phone.
+        if (! empty($data['fcm_token'])) {
+            $request->user()->devices()->where('fcm_token', $data['fcm_token'])->delete();
+        }
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'ok']);
