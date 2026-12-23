@@ -115,9 +115,10 @@ class PlacementTest {
     required bool toSomali,
   }) {
     String text(WordItem x) => toSomali ? x.somali : x.english;
+    // Words with the same meaning (long and tall) would be right too.
     final others = {
       for (final x in pool)
-        if (text(x) != text(w)) text(x),
+        if (x.somali != w.somali && x.english != w.english) text(x),
     }.toList()..shuffle(_rnd);
     final options = [text(w), ...others.take(3)]..shuffle(_rnd);
     return PlacementQuestion(item: w, toSomali: toSomali, options: options);

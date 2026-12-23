@@ -13,12 +13,20 @@ bool _reduceMotion(BuildContext context) =>
 
 /// A burst of confetti that falls once over its child.
 class Confetti extends StatefulWidget {
-  const Confetti({super.key, required this.child, this.pieces = 36});
+  const Confetti({
+    super.key,
+    required this.child,
+    this.pieces = 36,
+    this.on = true,
+  });
 
   final Widget child;
 
   /// Few pieces on purpose: cheap to draw on any phone.
   final int pieces;
+
+  /// False: only the child, no confetti.
+  final bool on;
 
   @override
   State<Confetti> createState() => _ConfettiState();
@@ -78,13 +86,14 @@ class _ConfettiState extends State<Confetti>
     return Stack(
       children: [
         widget.child,
-        Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: _ConfettiPainter(_ctrl, _pieces)),
+        if (widget.on)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(painter: _ConfettiPainter(_ctrl, _pieces)),
+              ),
             ),
           ),
-        ),
       ],
     );
   }

@@ -13,6 +13,7 @@ import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
+import '../lesson/lesson_controller.dart';
 import 'map_layout.dart';
 import 'next_lesson_card.dart';
 import 'placement_card.dart';
@@ -148,8 +149,7 @@ class _JourneyMapState extends State<_JourneyMap> {
                   layout: layouts[i],
                   states: states,
                   onLesson: (l, s) => _onLessonTap(context, l, s),
-                  onChest: () =>
-                      _showSheet(context, title: So.chest, body: So.chestHint),
+                  onChest: () => _onChest(context, unit, states),
                   onGuide: unit.grammarTip == null
                       ? null
                       : () => _showSheet(
@@ -178,6 +178,26 @@ class _JourneyMapState extends State<_JourneyMap> {
           ],
         );
       },
+    );
+  }
+
+  /// The chest opens the unit test, if the admin made one. It is for the
+  /// unit the learner is in, and for finished ones.
+  void _onChest(BuildContext context, Unit unit, Map<int, LessonState> states) {
+    final open = unit.lessons.any((l) => states[l.id] != LessonState.locked);
+    final free =
+        progress.isPlusAt(DateTime.now()) ||
+        unit.lessons.any((l) => !l.isPremium);
+    if (unit.test.isEmpty || !open || !free) {
+      _showSheet(context, title: So.chest, body: So.chestHint);
+      return;
+    }
+    _showSheet(
+      context,
+      title: So.unitTest,
+      body: So.unitTestIntro(unit.test.length, unit.passMark),
+      action: So.start,
+      onAction: () => context.push('/lesson/${unitTestLessonId(unit.id)}'),
     );
   }
 

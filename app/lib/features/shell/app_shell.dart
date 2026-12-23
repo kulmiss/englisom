@@ -11,7 +11,7 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell shell;
 
-  static const _tabs = [
+  static final _tabs = [
     (Icons.home_rounded, So.tabHome),
     (Icons.replay_rounded, So.tabReview),
     (Icons.menu_book_rounded, So.tabWords),

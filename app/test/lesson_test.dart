@@ -124,11 +124,11 @@ void main() {
       expect(container.read(progressProvider).hearts, 2);
     });
 
-    test('perfect lesson gets the bonus and saves progress', () {
+    test('perfect lesson counts points like the server and saves progress', () {
       container.listen(lessonControllerProvider(lesson.id), (_, _) {});
       while (!run().finished) {
         if (run().current is IntroCard || run().current is MatchingExercise) {
-          ctrl().markSeen(award: run().current is MatchingExercise);
+          ctrl().markSeen();
         } else {
           ctrl().answer(true);
           ctrl().next();
@@ -136,7 +136,9 @@ void main() {
       }
       final pointsBefore = container.read(progressProvider).points;
       final s = ctrl().finish();
-      expect(s.perfectBonus, Points.perfectBonus);
+      // 1 point for each word (each word once) and 10 for the lesson.
+      expect(s.points, lesson.items.length + 10);
+      expect(s.perfect, isTrue);
       expect(s.accuracy, 1.0);
       expect(s.wordsLearned, lesson.items.length);
       final p = container.read(progressProvider);

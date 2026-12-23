@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../core/push.dart';
 import '../core/reminders.dart';
 import '../features/stories/story_data.dart';
 import 'app_prefs.dart';
@@ -66,6 +67,17 @@ Future<String?> _googleIdToken() async {
 
 final googleIdTokenProvider = Provider<GoogleIdToken>((ref) => _googleIdToken);
 
+/// The phone's time zone, e.g. "Africa/Mogadishu". Null when unknown.
+final phoneTimezoneProvider = Provider<Future<String?> Function()>(
+  (ref) => () async {
+    try {
+      return (await FlutterTimezone.getLocalTimezone()).identifier;
+    } catch (_) {
+      return null;
+    }
+  },
+);
+
 /// Why a sign-in did not work.
 enum SignInError { cancelled, noInternet, blocked, failed }
 
@@ -109,19 +121,17 @@ class AuthService {
       if (res['is_new'] == true) await _sendOnboardingAnswers();
       ref.invalidate(levelProvider);
       await ref.read(syncProvider.notifier).sync();
+      ref.read(pushRegistrationProvider).register();
       return null;
     } catch (e) {
       if (serverErrorKey(e) == 'blocked') return SignInError.blocked;
-      return isServerRefusal(e) ? SignInError.failed : SignInError.noInternet;
+      return gotAnswer(e) ? SignInError.failed : SignInError.noInternet;
     }
   }
 
   /// Sends what the learner picked during onboarding.
   Future<void> _sendOnboardingAnswers() async {
-    String? zone;
-    try {
-      zone = (await FlutterTimezone.getLocalTimezone()).identifier;
-    } catch (_) {}
+    final zone = await ref.read(phoneTimezoneProvider)();
     final prefs = ref.read(appPrefsProvider);
     final p = ref.read(progressProvider);
     final t = prefs.reminder;
@@ -143,10 +153,15 @@ class AuthService {
       await ref.read(syncProvider.notifier).sync();
     } catch (_) {}
     try {
-      await ref.read(apiClientProvider)?.post('/auth/logout');
+      // With the push address, so the server forgets this phone too.
+      final pushToken = ref.read(pushRegistrationProvider).sentToken;
+      await ref.read(apiClientProvider)?.post('/auth/logout', {
+        'fcm_token': ?pushToken,
+      });
     } catch (_) {
       // Offline: the token is removed on the phone anyway.
     }
+    await ref.read(pushRegistrationProvider).forget();
     try {
       await GoogleSignIn.instance.signOut();
     } catch (_) {}

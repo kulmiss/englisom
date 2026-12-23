@@ -153,7 +153,7 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
                   ),
                   IconButton(
                     tooltip: So.listen,
-                    onPressed: () => audio.speak(w.english),
+                    onPressed: () => audio.speakWord(w),
                     icon: Icon(Icons.volume_up_rounded, color: c.primary),
                   ),
                 ],
@@ -192,9 +192,8 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
                       .read(syncProvider.notifier)
                       .recordCall('POST', '/items/${w.id}/report', {});
                   ref.read(syncProvider.notifier).sync();
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(const SnackBar(content: Text(So.reportSent)));
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(So.reportSent)));
                 },
                 icon: Icon(Icons.flag_outlined, color: c.muted, size: 18),
                 label: Text(
@@ -226,7 +225,7 @@ class _StrengthCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       child: Row(
         children: [
-          for (final (bars, label) in const [
+          for (final (bars, label) in [
             (3, So.strongWords),
             (2, So.mediumWords),
             (1, So.weakWords),

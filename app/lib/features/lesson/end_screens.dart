@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
 import '../../core/widgets/celebration.dart';
+import '../../core/widgets/geelo.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/auth.dart';
 import '../../data/progress.dart';
@@ -24,7 +25,9 @@ class LessonDoneScreen extends ConsumerWidget {
     final s = summary;
     final mins = s.duration.inMinutes;
     final secs = (s.duration.inSeconds % 60).toString().padLeft(2, '0');
+    final failed = s.testPassed == false;
     return Confetti(
+      on: !failed,
       child: Scaffold(
         body: SafeArea(
           child: Padding(
@@ -32,19 +35,26 @@ class LessonDoneScreen extends ConsumerWidget {
             child: Column(
               children: [
                 const Spacer(),
-                const CelebratingGeelo(size: 160),
+                failed
+                    ? const Geelo(size: 160)
+                    : const CelebratingGeelo(size: 160),
                 const SizedBox(height: 16),
                 Text(
-                  So.lessonDone,
+                  switch (s.testPassed) {
+                    null => So.lessonDone,
+                    true => So.unitTestPassed,
+                    false => So.unitTestFailed,
+                  },
                   textAlign: TextAlign.center,
                   style: AppText.display.copyWith(color: c.goldText),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  So.geeloProud,
+                  failed ? So.unitTestFailedBody : So.geeloProud,
+                  textAlign: TextAlign.center,
                   style: AppText.body.copyWith(color: c.muted),
                 ),
-                if (s.perfectBonus > 0) ...[
+                if (s.perfect) ...[
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -56,7 +66,7 @@ class LessonDoneScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '${So.perfectLesson} +${s.perfectBonus}',
+                      So.perfectLesson,
                       style: AppText.label.copyWith(color: c.goldText),
                     ),
                   ),
@@ -295,11 +305,27 @@ class DailyGoalScreen extends ConsumerWidget {
 }
 
 /// Shown when hearts run out. This is the only place the Plus offer shows.
-class OutOfHeartsScreen extends ConsumerWidget {
+class OutOfHeartsScreen extends ConsumerStatefulWidget {
   const OutOfHeartsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OutOfHeartsScreen> createState() => _OutOfHeartsScreenState();
+}
+
+class _OutOfHeartsScreenState extends ConsumerState<OutOfHeartsScreen> {
+  bool _buying = false;
+
+  Future<void> _buy() async {
+    setState(() => _buying = true);
+    final error = await ref.read(progressProvider.notifier).buyHeartRefill();
+    if (!mounted) return;
+    setState(() => _buying = false);
+    if (error == null) return context.go('/home');
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.colors;
     final p = ref.watch(progressProvider);
     final settings = ref.watch(settingsProvider);
@@ -343,7 +369,7 @@ class OutOfHeartsScreen extends ConsumerWidget {
                       text: '$h ${So.hours} $m ${So.minutes}',
                       style: TextStyle(color: c.ink),
                     ),
-                    const TextSpan(text: ' ${So.after}.'),
+                    TextSpan(text: ' ${So.after}.'),
                   ],
                 ),
                 textAlign: TextAlign.center,
@@ -373,9 +399,9 @@ class OutOfHeartsScreen extends ConsumerWidget {
                     So.plusMessage,
                   );
                   if (!ok && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text(So.whatsappMissing)),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(So.whatsappMissing)));
                   }
                 },
               ),
@@ -392,17 +418,7 @@ class OutOfHeartsScreen extends ConsumerWidget {
                     '${So.refillWithPoints} · ${settings.heartRefillPrice} ${So.points}',
                 icon: Icons.favorite_rounded,
                 style: TactileStyle.secondary,
-                onPressed: canBuy
-                    ? () async {
-                        final error = await ref
-                            .read(progressProvider.notifier)
-                            .buyHeartRefill();
-                        if (!context.mounted) return;
-                        if (error == null) return context.go('/home');
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(error)));
-                      }
-                    : null,
+                onPressed: canBuy && !_buying ? _buy : null,
               ),
               TextButton(
                 onPressed: () => context.go('/home'),

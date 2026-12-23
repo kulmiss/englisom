@@ -254,6 +254,7 @@ class ProfileScreen extends ConsumerWidget {
   void _editName(BuildContext context, WidgetRef ref, String name) {
     final c = context.colors;
     final text = TextEditingController(text: name);
+    final error = ValueNotifier<String?>(null);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -274,16 +275,25 @@ class ProfileScreen extends ConsumerWidget {
           children: [
             Text(So.editName, style: AppText.heading.copyWith(color: c.ink)),
             const SizedBox(height: 12),
-            TextField(
-              controller: text,
-              autofocus: true,
-              maxLength: 40,
-              style: AppText.heading.copyWith(color: c.ink),
+            ValueListenableBuilder(
+              valueListenable: error,
+              builder: (_, message, _) => TextField(
+                controller: text,
+                autofocus: true,
+                maxLength: 40,
+                style: AppText.heading.copyWith(color: c.ink),
+                decoration: InputDecoration(errorText: message),
+                onChanged: (_) => error.value = null,
+              ),
             ),
             const SizedBox(height: 12),
             TactileButton(
               label: So.save,
               onPressed: () {
+                if (text.text.trim().length < ProgressNotifier.minNameLength) {
+                  error.value = So.nameTooShort;
+                  return;
+                }
                 ref.read(progressProvider.notifier).setName(text.text);
                 Navigator.of(sheet).pop();
               },
@@ -291,7 +301,10 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
       ),
-    ).whenComplete(text.dispose);
+    ).whenComplete(() {
+      text.dispose();
+      error.dispose();
+    });
   }
 }
 

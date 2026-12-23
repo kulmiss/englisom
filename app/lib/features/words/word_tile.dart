@@ -51,7 +51,7 @@ class WordTile extends ConsumerWidget {
               ] else ...[
                 IconButton(
                   tooltip: So.listen,
-                  onPressed: () => ref.read(audioProvider).speak(item.english),
+                  onPressed: () => ref.read(audioProvider).speakWord(item),
                   style: IconButton.styleFrom(
                     backgroundColor: c.primarySoft,
                     minimumSize: const Size(44, 44),

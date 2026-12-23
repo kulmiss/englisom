@@ -17,21 +17,48 @@ class FakeApi extends ApiClient {
   /// When set, every call fails with this HTTP status (e.g. 401, 429).
   int? failStatus;
 
+  /// False: the answer comes from something else than our API (a wrong
+  /// address, a firewall page).
+  bool ours = true;
+
+  /// Runs in the middle of a GET /me, like something the learner does while
+  /// the phone waits for a slow network.
+  Future<void> Function()? duringMe;
+
+  /// Extra settings in GET /config.
+  Map<String, dynamic> config = {};
+
+  /// The answer of a shop call is lost on the way (the server did it).
+  bool loseNextShopAnswer = false;
+  final shopCalls = <Map<String, dynamic>?>[];
+
+  DioException _refusal(String path, int status, [Object? data]) {
+    final req = RequestOptions(path: path);
+    return DioException(
+      requestOptions: req,
+      response: Response(
+        requestOptions: req,
+        statusCode: status,
+        data: data,
+        headers: Headers.fromMap({
+          if (ours) apiMark: ['1'],
+        }),
+      ),
+    );
+  }
+
   void _check(String what) {
     calls.add(what);
     if (!online) throw Exception('offline');
     if (failStatus != null) {
-      final req = RequestOptions(path: what);
-      throw DioException(
-        requestOptions: req,
-        response: Response(requestOptions: req, statusCode: failStatus),
-      );
+      throw _refusal(what, failStatus!);
     }
   }
 
   @override
   Future<Map<String, dynamic>> get(String path) async {
     _check('GET $path');
+    if (path == '/me') await duringMe?.call();
     return switch (path) {
       '/course' => {
         'levels': [
@@ -105,6 +132,7 @@ class FakeApi extends ApiClient {
           {'key': 'streak_freeze', 'price_points': 150},
           {'key': 'hearts_refill', 'price_points': 300},
         ],
+        ...config,
       },
       _ => throw Exception('unknown $path'),
     };
@@ -117,16 +145,17 @@ class FakeApi extends ApiClient {
   ]) async {
     _check('POST $path');
     final attempts = (body?['attempts'] as List?) ?? const [];
-    if (attempts.any((a) => (a as Map)['lesson_id'] == refuseLessonId)) {
-      final req = RequestOptions(path: path);
-      throw DioException(
-        requestOptions: req,
-        response: Response(
-          requestOptions: req,
-          statusCode: 422,
-          data: {'message': 'answers'},
-        ),
-      );
+    if (refuseLessonId != null &&
+        attempts.any((a) => (a as Map)['lesson_id'] == refuseLessonId)) {
+      throw _refusal(path, 422, {'message': 'answers'});
+    }
+    if (path.startsWith('/shop/')) {
+      shopCalls.add(body);
+      await Future<void>.delayed(Duration.zero);
+      if (loseNextShopAnswer) {
+        loseNextShopAnswer = false;
+        throw Exception('connection lost');
+      }
     }
     bodies[path] = body;
     points += 50;

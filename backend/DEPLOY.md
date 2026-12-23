@@ -14,6 +14,7 @@ Do the "first time" part once. After that, use "Update" for each new version.
 3. **Subdomain**: open *Domains* (or *Subdomains*), add `englisom.kulmiss.com`, and set the **document root** to:
    `englisom/backend/public`
 4. **SSL**: open *SSL/TLS Status* and run AutoSSL for the subdomain, so it works with `https://`.
+   Then open *Domains* and turn on **Force HTTPS Redirect** for it.
 
 ### 2. On the server (SSH)
 
@@ -29,6 +30,7 @@ php artisan key:generate
 nano .env                 # fill in the values from the list below, then Ctrl+O, Enter, Ctrl+X
 php artisan migrate --force
 php artisan db:seed --class=AppDataSeeder --force   # starting badges and shop items
+php artisan db:seed --class=A1ContentSeeder --force # the A1 lessons, saved as drafts
 php artisan storage:link
 php artisan englisom:admin                          # your admin email and password
 php artisan optimize
@@ -47,6 +49,7 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://englisom.kulmiss.com
 LOG_LEVEL=error
+SESSION_SECURE_COOKIE=true
 
 DB_CONNECTION=mysql
 DB_HOST=localhost
@@ -55,7 +58,7 @@ DB_DATABASE=(your cPanel database name)
 DB_USERNAME=(your cPanel database user)
 DB_PASSWORD=(the password)
 
-GOOGLE_CLIENT_IDS=(Android OAuth client id from Firebase, when the app is ready)
+GOOGLE_CLIENT_IDS=(the Web OAuth client id, the same as GOOGLE_SERVER_CLIENT_ID in the app)
 FIREBASE_CREDENTIALS=/home/(your cPanel user)/secrets/firebase.json
 ```
 
@@ -73,7 +76,15 @@ cd /home/YOUR_CPANEL_USER/englisom/backend && php artisan schedule:run >> /dev/n
 
 This runs CSV imports, push announcements, Plus reminders and the weekly summary.
 
-### 5. Check it
+### 5. In the admin panel (https://englisom.kulmiss.com/admin)
+
+1. **Settings**: fill in the WhatsApp number and the support email. The website and the app show them.
+2. **Lessons**: the A1 units, lessons, words and questions are drafts. Check the Somali, then publish them. Learners see only published content.
+3. Read the privacy, terms and "delete account" pages and check that they are right for you. The Play Store asks for the first and the last one.
+
+### 6. Check it
+
+- https://englisom.kulmiss.com opens the website, with `/privacy`, `/terms` and `/delete-account`.
 
 - https://englisom.kulmiss.com/up shows a green page.
 - https://englisom.kulmiss.com/admin opens the admin login.

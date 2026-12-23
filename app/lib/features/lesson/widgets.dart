@@ -1,8 +1,12 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/pictures.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../data/media_cache.dart';
 
 /// Answer tile with a tactile edge. Selected = primary soft + 2 px border.
 class AnswerTile extends StatefulWidget {
@@ -167,15 +171,28 @@ class WordPicture extends StatelessWidget {
 /// A word picture from the app ([source] is an asset path) or from the
 /// admin panel ([source] is an https address). Never crashes: a picture
 /// that cannot load (for example offline) is just left out.
-class PictureImage extends StatelessWidget {
+class PictureImage extends ConsumerWidget {
   const PictureImage({super.key, required this.source, this.cacheSize});
   final String source;
   final int? cacheSize;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     Widget none(BuildContext _, Object _, StackTrace? _) =>
         const SizedBox.shrink();
+    final saved = isWebPicture(source)
+        ? ref.watch(mediaCacheProvider)?.pathFor(source)
+        : null;
+    if (saved != null) {
+      return Image.file(
+        File(saved),
+        cacheHeight: cacheSize,
+        fit: BoxFit.contain,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+        errorBuilder: none,
+      );
+    }
     return isWebPicture(source)
         ? Image.network(
             source,

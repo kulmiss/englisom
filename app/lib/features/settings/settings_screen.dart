@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
 import '../../core/widgets/tactile_button.dart';
+import 'legal_links.dart';
 import '../../data/app_prefs.dart';
 import '../../data/auth.dart';
 import '../../data/progress.dart';
@@ -28,7 +29,7 @@ class SettingsScreen extends ConsumerWidget {
     final goal = ref.watch(progressProvider.select((p) => p.dailyGoal));
 
     return Scaffold(
-      appBar: AppBar(title: const Text(So.settings)),
+      appBar: AppBar(title: Text(So.settings)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
@@ -137,9 +138,9 @@ class SettingsScreen extends ConsumerWidget {
                     'Asc,',
                   );
                   if (!ok && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text(So.whatsappMissing)),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(So.whatsappMissing)));
                   }
                 },
               ),
@@ -159,6 +160,7 @@ class SettingsScreen extends ConsumerWidget {
               style: AppText.label.copyWith(color: c.red),
             ),
           ),
+          LegalLinks(color: c.muted),
         ],
       ),
     );
@@ -193,7 +195,7 @@ class SettingsScreen extends ConsumerWidget {
       sync.recordCall('POST', '/me/deletion-request', {});
       sync.sync();
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(So.deleteSent)));
+          .showSnackBar(SnackBar(content: Text(So.deleteSent)));
     }
   }
 

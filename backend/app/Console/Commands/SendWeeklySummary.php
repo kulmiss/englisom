@@ -16,8 +16,8 @@ class SendWeeklySummary extends Command
 {
     public function handle(PushService $push): int
     {
-        $title = UiText::where('key', 'push.weekly.title')->value('value_so') ?? 'Toddobaadkaaga';
-        $template = UiText::where('key', 'push.weekly.body')->value('value_so') ?? 'Toddobaadkan waxaad heshay :points dhibcood. Sii wad!';
+        $title = UiText::forServer('push.weekly.title');
+        $template = UiText::forServer('push.weekly.body');
 
         User::where('is_blocked', false)->whereHas('devices')
             ->whereHas('dailyActivity', fn ($q) => $q->where('date', '>=', now()->subDays(7)->toDateString()))

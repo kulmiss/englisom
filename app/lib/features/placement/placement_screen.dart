@@ -11,6 +11,7 @@ import '../../core/widgets/geelo.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/app_prefs.dart';
 import '../../data/content_repository.dart';
+import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
 import '../lesson/widgets.dart';
@@ -46,7 +47,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   void _speakIfEnglish() {
     final q = _test?.current;
     if (q != null && q.toSomali && ref.read(appPrefsProvider).autoplayAudio) {
-      ref.read(audioProvider).speak(q.item.english);
+      ref.read(audioProvider).speakWord(q.item);
     }
   }
 
@@ -109,7 +110,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                 number: _number,
                 onClose: _leave,
                 onAnswer: _answer,
-                onSpeak: (w) => ref.read(audioProvider).speak(w),
+                onSpeak: ref.read(audioProvider).speakWord,
               ),
             },
           ),
@@ -172,7 +173,7 @@ class _Question extends StatelessWidget {
   final int number;
   final VoidCallback onClose;
   final ValueChanged<String> onAnswer;
-  final ValueChanged<String> onSpeak;
+  final ValueChanged<WordItem> onSpeak;
 
   @override
   Widget build(BuildContext context) {
@@ -222,7 +223,7 @@ class _Question extends StatelessWidget {
             if (q.toSomali)
               IconButton(
                 tooltip: So.listen,
-                onPressed: () => onSpeak(q.item.english),
+                onPressed: () => onSpeak(q.item),
                 icon: Icon(Icons.volume_up_rounded, color: c.primary),
               ),
           ],

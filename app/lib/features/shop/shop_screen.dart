@@ -9,7 +9,6 @@ import '../../core/widgets/geelo.dart';
 import '../../core/widgets/tab_page.dart';
 import '../../data/progress.dart';
 import '../../data/settings.dart';
-import '../lesson/engine.dart';
 
 /// Shop: spend points (Dhibco) on a streak freeze or a heart refill.
 class ShopScreen extends ConsumerWidget {
@@ -24,9 +23,12 @@ class ShopScreen extends ConsumerWidget {
 
     final plus = p.isPlusAt(DateTime.now());
 
-    void toast(String m) => ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(m)));
+    void toast(String m) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(m)));
+    }
 
     return TabPage(
       title: So.tabShop,
@@ -143,20 +145,24 @@ class ShopScreen extends ConsumerWidget {
             ),
           ),
         ],
-        const SectionLabel(So.howToEarn),
-        const SectionCard(
+        SectionLabel(
+          s.pointsMultiplier > 1
+              ? '${So.howToEarn} · ${So.doublePoints}'
+              : So.howToEarn,
+        ),
+        SectionCard(
           child: Column(
             children: [
               _EarnRow(
                 icon: Icons.check_circle_rounded,
                 label: So.earnCorrect,
-                points: Points.perCorrect,
+                points: (s.points.perCorrect * s.pointsMultiplier).toInt(),
               ),
               SizedBox(height: 14),
               _EarnRow(
                 icon: Icons.emoji_events_rounded,
-                label: So.perfectLesson,
-                points: Points.perfectBonus,
+                label: So.earnLesson,
+                points: (s.points.perLesson * s.pointsMultiplier).toInt(),
               ),
             ],
           ),
@@ -231,7 +237,7 @@ class _EarnRow extends StatelessWidget {
   }
 }
 
-class _ShopItem extends StatelessWidget {
+class _ShopItem extends StatefulWidget {
   const _ShopItem({
     required this.icon,
     required this.iconColor,
@@ -250,11 +256,26 @@ class _ShopItem extends StatelessWidget {
   final String body;
   final int price;
   final bool canBuy;
-  final VoidCallback onBuy;
+  final Future<void> Function() onBuy;
+
+  @override
+  State<_ShopItem> createState() => _ShopItemState();
+}
+
+class _ShopItemState extends State<_ShopItem> {
+  /// True while the server answers: more taps do nothing.
+  bool _busy = false;
+
+  Future<void> _buy() async {
+    setState(() => _busy = true);
+    await widget.onBuy();
+    if (mounted) setState(() => _busy = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final _ShopItem(:title, :body, :price, :canBuy) = widget;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -268,10 +289,10 @@ class _ShopItem extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: iconBg,
+              color: widget.iconBg,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(icon, color: iconColor, size: 30),
+            child: Icon(widget.icon, color: widget.iconColor, size: 30),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -289,7 +310,7 @@ class _ShopItem extends StatelessWidget {
             label: '${So.buy} $title, $price ${So.points}',
             excludeSemantics: true,
             child: GestureDetector(
-              onTap: onBuy,
+              onTap: _busy ? null : _buy,
               child: Container(
                 height: 48,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -301,11 +322,20 @@ class _ShopItem extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.star_rounded,
-                      size: 18,
-                      color: canBuy ? c.primary : c.muted,
-                    ),
+                    if (_busy)
+                      SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: c.primary,
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.star_rounded,
+                        size: 18,
+                        color: canBuy ? c.primary : c.muted,
+                      ),
                     const SizedBox(width: 4),
                     Text(
                       '$price',

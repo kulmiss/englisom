@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/l10n/so.dart';
 import 'local/database_provider.dart';
 import 'remote/api_client.dart';
 
@@ -16,7 +17,9 @@ class AppSettings {
     this.minAppVersion = '1.0.0',
     this.maintenance = false,
     this.pointsMultiplier = 1,
+    this.points = const PointsRules(),
     this.texts = const {},
+    this.fresh = false,
   });
 
   final int maxHearts;
@@ -36,10 +39,18 @@ class AppSettings {
   /// 2 during a double-points event.
   final num pointsMultiplier;
 
+  /// How points are counted.
+  final PointsRules points;
+
+  /// True when this came from the server now, not from the saved copy.
+  /// Only then the app may be closed for maintenance or an update, so a
+  /// learner who is offline is never locked out by an old answer.
+  final bool fresh;
+
   /// App texts edited in the admin panel (key -> Somali).
   final Map<String, String> texts;
 
-  factory AppSettings.fromJson(Map<String, dynamic> j) {
+  factory AppSettings.fromJson(Map<String, dynamic> j, {bool fresh = false}) {
     int price(String key, int fallback) {
       for (final item in (j['shop'] as List? ?? const [])) {
         final m = item as Map<String, dynamic>;
@@ -57,12 +68,62 @@ class AppSettings {
       minAppVersion: (j['min_app_version'] as String?) ?? '1.0.0',
       maintenance: (j['maintenance_mode'] as bool?) ?? false,
       pointsMultiplier: (j['points_multiplier'] as num?) ?? 1,
+      points: PointsRules.fromJson(j['points']),
+      fresh: fresh,
       texts: {
         for (final e in ((j['texts'] as Map?) ?? const {}).entries)
           '${e.key}': '${e.value}',
       },
     );
   }
+}
+
+/// How the server counts points (admin Settings page), so the app shows the
+/// same numbers before the server has answered.
+class PointsRules {
+  const PointsRules({
+    this.perLesson = 10,
+    this.perCorrect = 1,
+    this.retryPercent = 50,
+    this.reviewPercent = 50,
+  });
+
+  final int perLesson;
+  final int perCorrect;
+  final int retryPercent;
+  final int reviewPercent;
+
+  factory PointsRules.fromJson(Object? json) {
+    final j = json is Map ? json : const {};
+    int read(String key, int fallback) => (j[key] as num?)?.toInt() ?? fallback;
+    const d = PointsRules();
+    return PointsRules(
+      perLesson: read('per_lesson', d.perLesson),
+      perCorrect: read('per_correct_answer', d.perCorrect),
+      retryPercent: read('retry_percent', d.retryPercent),
+      reviewPercent: read('review_percent', d.reviewPercent),
+    );
+  }
+
+  /// Points for a finished lesson or review with [correct] different right
+  /// answers (each word counts once).
+  int total({
+    required int correct,
+    required bool retry,
+    required bool review,
+    num multiplier = 1,
+  }) {
+    final base = review
+        ? correct * perCorrect * reviewPercent ~/ 100
+        : (correct * perCorrect + perLesson) *
+              (retry ? retryPercent : 100) ~/
+              100;
+    return (base * multiplier).toInt();
+  }
+
+  /// Points for passing a unit test (nothing extra for finishing).
+  int unitTest({required int correct, num multiplier = 1}) =>
+      (correct * perCorrect * multiplier).toInt();
 }
 
 /// Opens the saved settings at once, then loads the latest from the server.
@@ -79,20 +140,35 @@ class SettingsNotifier extends Notifier<AppSettings> {
     final db = ref.read(databaseProvider);
     final saved = await db?.readValue(_key);
     if (saved != null) {
-      state = AppSettings.fromJson(jsonDecode(saved) as Map<String, dynamic>);
+      _apply(AppSettings.fromJson(jsonDecode(saved) as Map<String, dynamic>));
     }
     await refresh();
   }
 
-  Future<void> refresh() async {
+  void _apply(AppSettings s) {
+    So.custom = s.texts;
+    state = s;
+  }
+
+  /// The last answer of the server, as it was sent.
+  Map<String, dynamic>? _json;
+  Future<void>? _refreshing;
+
+  /// Asks the server for the latest settings (one request at a time).
+  Future<void> refresh() =>
+      _refreshing ??= _fetch().whenComplete(() => _refreshing = null);
+
+  Future<void> _fetch() async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
     try {
       final json = await api.get('/config');
-      state = AppSettings.fromJson(json);
+      _json = json;
+      _apply(AppSettings.fromJson(json, fresh: true));
       await ref.read(databaseProvider)?.saveValue(_key, jsonEncode(json));
     } catch (_) {
-      // Offline: keep the saved settings.
+      // Offline: keep the saved settings, but do not keep the app closed.
+      if (state.fresh) _apply(AppSettings.fromJson(_json!));
     }
   }
 }

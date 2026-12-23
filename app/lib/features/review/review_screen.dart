@@ -65,7 +65,7 @@ class ReviewScreen extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
         const StoriesCard(),
-        if (words.isNotEmpty) const SectionLabel(So.wordsToReview),
+        if (words.isNotEmpty) SectionLabel(So.wordsToReview),
       ],
     );
   }

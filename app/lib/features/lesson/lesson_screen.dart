@@ -32,8 +32,10 @@ class LessonScreen extends ConsumerWidget {
         child: level.when(
           data: (l) =>
               l != null &&
-                  !isMadeLesson(lessonId) &&
-                  findLesson(l, lessonId) == null
+                  (unitOfTest(lessonId) != null
+                      ? findUnit(l, unitOfTest(lessonId)) == null
+                      : !isMadeLesson(lessonId) &&
+                            findLesson(l, lessonId) == null)
               ? Center(
                   child: GeeloMessage(
                     title: So.errorTitle,
@@ -202,10 +204,7 @@ class _PlayerState extends ConsumerState<_Player> {
         revealed: revealed,
         onPending: _setCheck,
       ),
-      MatchingExercise() => MatchingView(
-        ex: ex,
-        onDone: () => _ctrl.markSeen(award: true),
-      ),
+      MatchingExercise() => MatchingView(ex: ex, onDone: _ctrl.matchingDone),
     };
 
     return PopScope(
@@ -359,7 +358,8 @@ class _FeedbackSheet extends StatelessWidget {
     };
     final color = ok ? c.success : c.red;
     final combo = ok ? comboMessage(run.combo) : null;
-    final gained = Points.forCorrect(retry: run.retry);
+    final gained = run.gained;
+    final explanation = ex.quiz?.explanation;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
@@ -397,7 +397,7 @@ class _FeedbackSheet extends StatelessWidget {
                     style: AppText.heading.copyWith(color: color),
                   ),
                 ),
-                if (ok)
+                if (ok && gained > 0)
                   PopIn(
                     child: Text(
                       '+$gained',
@@ -411,11 +411,17 @@ class _FeedbackSheet extends StatelessWidget {
               if (run.lastTypo)
                 Text(So.typoNote, style: AppText.body.copyWith(color: c.ink)),
               Text(answer, style: AppText.heading.copyWith(color: c.ink)),
-              const SizedBox(height: 4),
-              Text(
-                '"${ex.item.english}" ${So.meaningIs} "${ex.item.somali}".',
-                style: AppText.body.copyWith(color: c.muted),
-              ),
+              if (ex.wordId != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '"${ex.item.english}" ${So.meaningIs} "${ex.item.somali}".',
+                  style: AppText.body.copyWith(color: c.muted),
+                ),
+              ],
+            ],
+            if (explanation != null) ...[
+              const SizedBox(height: 8),
+              Text(explanation, style: AppText.body.copyWith(color: c.ink)),
             ],
             const SizedBox(height: 16),
             TactileButton(

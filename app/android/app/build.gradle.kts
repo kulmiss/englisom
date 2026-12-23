@@ -1,8 +1,26 @@
+import java.util.Base64
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The signing key for the store. android/key.properties is never committed;
+// see app/README.md for how to make it.
+val keyFile = rootProject.file("key.properties")
+val key = Properties().apply { if (keyFile.exists()) keyFile.inputStream().use { load(it) } }
+
+// The values given with --dart-define or --dart-define-from-file.
+val dartDefines: Map<String, String> =
+    (findProperty("dart-defines") as String? ?: "")
+        .split(",")
+        .filter { it.isNotEmpty() }
+        .associate {
+            val line = String(Base64.getDecoder().decode(it))
+            line.substringBefore("=") to line.substringAfter("=", "")
+        }
 
 android {
     namespace = "com.kulmis.englisom"
@@ -18,7 +36,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // The id in the Play Store. It can never change after the first upload.
         applicationId = "com.kulmis.englisom"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -30,13 +48,39 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // The same names the Google services plugin makes, so Android can show
+        // a message while the app is closed. Left out without Firebase values.
+        mapOf(
+            "google_api_key" to "FIREBASE_API_KEY",
+            "google_app_id" to "FIREBASE_APP_ID",
+            "gcm_defaultSenderId" to "FIREBASE_SENDER_ID",
+            "project_id" to "FIREBASE_PROJECT_ID",
+        ).forEach { (name, define) ->
+            dartDefines[define]?.takeIf { it.isNotEmpty() }?.let { resValue("string", name, it) }
+        }
+    }
+
+    buildFeatures {
+        resValues = true
+    }
+
+    signingConfigs {
+        if (keyFile.exists()) {
+            create("store") {
+                storeFile = rootProject.file(key.getProperty("storeFile"))
+                storePassword = key.getProperty("storePassword")
+                keyAlias = key.getProperty("keyAlias")
+                keyPassword = key.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without key.properties the debug key is used. That build runs on
+            // your own phone, but the Play Store does not accept it.
+            signingConfig = signingConfigs.findByName("store") ?: signingConfigs.getByName("debug")
         }
     }
 }
@@ -49,6 +93,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+if (!keyFile.exists()) {
+    logger.warn("android/key.properties is missing: release builds use the debug key and cannot go to the Play Store.")
 }
 
 dependencies {
