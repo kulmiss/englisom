@@ -38,6 +38,8 @@ After the first upload, Google signs the app with its own key. Open *Play Consol
 
 ## 4. Build
 
+You need Java 21 (Android Studio brings its own; `flutter doctor -v` shows which one is used). With Java 17 the release build stops with a "lint" error.
+
 ```sh
 cd app
 cp config/release.example.json config/release.json     # once, then fill in your values
