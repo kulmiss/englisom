@@ -103,6 +103,9 @@ class PhoneSoundPlayer implements SoundPlayer {
   Future<bool> play(String source, {double rate = 1}) async {
     try {
       await _voice.stop();
+      // Always set: the player keeps the last speed, so after one slow word
+      // every next recording would play slow too.
+      await _voice.setPlaybackRate(rate);
       await _voice
           .play(
             source.startsWith('http')
@@ -110,7 +113,7 @@ class PhoneSoundPlayer implements SoundPlayer {
                 : DeviceFileSource(source),
           )
           .timeout(_patience);
-      if (rate != 1) await _voice.setPlaybackRate(rate);
+      await _voice.setPlaybackRate(rate);
       return true;
     } catch (_) {
       await stop();
