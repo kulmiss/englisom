@@ -6,14 +6,13 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo_message.dart';
-import '../../core/widgets/landscape.dart';
-import '../../core/widgets/stats_bar.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
 import '../lesson/lesson_controller.dart';
+import 'home_header.dart';
 import 'map_layout.dart';
 import 'next_lesson_card.dart';
 import 'placement_card.dart';
@@ -21,36 +20,38 @@ import 'unit_map.dart';
 
 /// Home: a journey map. The learner climbs a road from unit to unit, with
 /// the next lesson in a card at the bottom.
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  /// 0: the landscape is open. 1: it is folded, so the map has more room.
+  final _fold = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _fold.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final level = ref.watch(levelProvider);
     final p = ref.watch(progressProvider);
     final now = DateTime.now();
+    final headerHeight = HomeHeader.heightOf(context);
 
     return ColoredBox(
       color: context.colors.bg,
-      child: Column(
+      child: Stack(
         children: [
-          Container(
-            height: MediaQuery.paddingOf(context).top,
-            color: SceneColors.of(context).sky,
-          ),
-          PageScene(
-            picture: 'assets/pictures/city.webp',
-            child: StatsBar(
-              streak: p.streak,
-              points: p.points,
-              hearts: p.hearts,
-              unlimitedHearts: p.isPlusAt(now),
-            ),
-          ),
-          const PlacementCard(),
-          Expanded(
+          Positioned.fill(
             child: RefreshIndicator(
               color: context.colors.primary,
+              edgeOffset: headerHeight,
               onRefresh: () async {
                 await ref.read(syncProvider.notifier).sync();
                 ref.read(progressProvider.notifier).refillHearts();
@@ -58,9 +59,15 @@ class HomeScreen extends ConsumerWidget {
                 await ref.read(levelProvider.future);
               },
               child: level.when(
-                data: (l) => _JourneyMap(level: l, progress: p),
+                data: (l) => _JourneyMap(
+                  level: l,
+                  progress: p,
+                  topSpace: headerHeight,
+                  fold: _fold,
+                ),
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) => ListView(
+                  padding: EdgeInsets.only(top: headerHeight),
                   children: [
                     GeeloMessage(
                       title: So.errorTitle,
@@ -73,6 +80,20 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ),
+          // Over the map, so the map does not jump when the landscape folds.
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              HomeHeader(
+                fold: _fold,
+                streak: p.streak,
+                points: p.points,
+                hearts: p.hearts,
+                unlimitedHearts: p.isPlusAt(now),
+              ),
+              const PlacementCard(),
+            ],
+          ),
         ],
       ),
     );
@@ -80,10 +101,21 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _JourneyMap extends StatefulWidget {
-  const _JourneyMap({required this.level, required this.progress});
+  const _JourneyMap({
+    required this.level,
+    required this.progress,
+    required this.topSpace,
+    required this.fold,
+  });
 
   final Level level;
   final UserProgress progress;
+
+  /// The height of the open landscape, which is over the map.
+  final double topSpace;
+
+  /// Set while scrolling: how far the landscape is folded, from 0 to 1.
+  final ValueNotifier<double> fold;
 
   @override
   State<_JourneyMap> createState() => _JourneyMapState();
@@ -93,11 +125,27 @@ class _JourneyMapState extends State<_JourneyMap> {
   /// Room for the card at the bottom.
   static const _cardSpace = 104.0;
 
+  /// The landscape is folded after scrolling this far.
+  static const _foldDistance = 96.0;
+
   ScrollController? _scroll;
   int? _shownLesson;
 
+  /// The open landscape, and some free space under it.
+  double get _top => widget.topSpace + MapLayout.gap;
+
+  /// Where the map opens: at the current lesson.
+  double _home = 0;
+
   Level get level => widget.level;
   UserProgress get progress => widget.progress;
+
+  /// Folds the landscape as the learner scrolls away from the current
+  /// lesson, up or down, and opens it when they come back.
+  void _onScroll() {
+    final away = (_scroll!.offset - _home).abs();
+    widget.fold.value = (away / _foldDistance).clamp(0.0, 1.0);
+  }
 
   @override
   void dispose() {
@@ -135,7 +183,7 @@ class _JourneyMapState extends State<_JourneyMap> {
             // Every height is known, so far units are not built or drawn.
             ListView.builder(
               controller: _scroll,
-              padding: EdgeInsets.zero,
+              padding: EdgeInsets.only(top: _top),
               physics: const AlwaysScrollableScrollPhysics(
                 parent: ClampingScrollPhysics(),
               ),
@@ -220,10 +268,11 @@ class _JourneyMapState extends State<_JourneyMap> {
     _shownLesson = next?.id;
     if (_scroll != null && !moved) return;
 
-    final target = _offsetFor(layouts, viewHeight);
+    final target = _home = _offsetFor(layouts, viewHeight);
     final scroll = _scroll;
     if (scroll == null) {
-      _scroll = ScrollController(initialScrollOffset: target);
+      _scroll = ScrollController(initialScrollOffset: target)
+        ..addListener(_onScroll);
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -241,7 +290,7 @@ class _JourneyMapState extends State<_JourneyMap> {
   }
 
   double _offsetFor(List<MapLayout> layouts, double viewHeight) {
-    final visible = viewHeight - _cardSpace;
+    final visible = viewHeight - _top - _cardSpace;
     var top = 0.0, target = 0.0, total = 0.0;
     for (final l in layouts) {
       if (l.current != null) top = total;
@@ -253,7 +302,7 @@ class _JourneyMapState extends State<_JourneyMap> {
       // Show the whole unit from its name down if the lesson fits.
       target = y + 104 <= visible ? top : top + y - visible * 0.5;
     }
-    final max = total - viewHeight;
+    final max = _top + total - viewHeight;
     return target.clamp(0.0, max < 0 ? 0.0 : max);
   }
 

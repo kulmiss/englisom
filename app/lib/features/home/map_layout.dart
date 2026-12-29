@@ -16,13 +16,13 @@ class MapLayout {
     var y = chestY;
     final ys = List.filled(stops, y);
     for (var i = stops - 2; i >= 0; i--) {
-      y += _gap;
+      y += _step;
       // Geelo stands just under the building.
       if (i == current && i == stops - 2) y += _geeloGap;
       ys[i] = y;
     }
     centers = [for (var i = 0; i < stops; i++) Offset(_x(i), ys[i])];
-    height = ys.first + 70 + bottomSpace;
+    height = ys.first + 70 + gap + bottomSpace;
   }
 
   final double width;
@@ -38,7 +38,10 @@ class MapLayout {
   late final double height;
 
   static const chestY = 172.0;
-  static const _gap = 106.0;
+
+  /// Free space between the last lesson and the next unit's name.
+  static const gap = 24.0;
+  static const _step = 106.0;
 
   /// More room for Geelo beside the last lesson.
   static const _geeloGap = 26.0;
