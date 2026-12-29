@@ -121,7 +121,11 @@ class AuthService {
       if (res['is_new'] == true) await _sendOnboardingAnswers();
       ref.invalidate(levelProvider);
       await ref.read(syncProvider.notifier).sync();
-      ref.read(pushRegistrationProvider).register();
+      // Always after a sign-in: the old sign-in may have ended without a
+      // sign-out (expired), and its learner must not get this phone's pushes.
+      ref.read(pushRegistrationProvider)
+        ..sentToken = null
+        ..register();
       return null;
     } catch (e) {
       if (serverErrorKey(e) == 'blocked') return SignInError.blocked;

@@ -237,6 +237,28 @@ void main() {
     expect(reg.sentToken, isNull);
   });
 
+  test('push address: sent again after a new sign-in', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final api = _GoogleApi();
+    final c = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        pushProvider.overrideWithValue(_FakePush()),
+        phoneTimezoneProvider.overrideWithValue(() async => null),
+        appVersionProvider.overrideWithValue('1.0.0'),
+        googleIdTokenProvider.overrideWithValue(() async => 'google-id'),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.read(authTokenProvider.notifier).set('old-token');
+    await c.read(pushRegistrationProvider).register();
+    // The old sign-in expired (no sign-out); someone signs in again.
+    c.read(authTokenProvider.notifier).set(null);
+    expect(await c.read(authProvider).signInWithGoogle(), isNull);
+    await Future<void>.delayed(Duration.zero);
+    expect(api.calls.where((x) => x == 'POST /devices').length, 2);
+  });
+
   test('versions are compared as numbers', () {
     expect(isOlderVersion('1.2.0', '1.10.0'), isTrue);
     expect(isOlderVersion('1.10.0', '1.2.0'), isFalse);
@@ -330,4 +352,22 @@ void main() {
     });
     expect(MediaCache.nameFor('$url/audio/a.mp3'), endsWith('audio_a.mp3'));
   });
+}
+
+class _GoogleApi extends FakeApi {
+  @override
+  Future<Map<String, dynamic>> post(
+    String path, [
+    Map<String, dynamic>? body,
+  ]) async {
+    if (path == '/auth/google') {
+      calls.add('POST $path');
+      return {
+        'token': 'new-token',
+        'is_new': false,
+        'user': {'id': 8, 'name': 'Hodan'},
+      };
+    }
+    return super.post(path, body);
+  }
 }
