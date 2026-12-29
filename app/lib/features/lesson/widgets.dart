@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/pictures.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/motion.dart';
 import '../../data/media_cache.dart';
 
 /// Answer tile with a tactile edge. Selected = primary soft + 2 px border.
+/// It bounces when it turns out right and shakes when it is wrong.
 class AnswerTile extends StatefulWidget {
   const AnswerTile({
     super.key,
@@ -56,7 +58,7 @@ class _AnswerTileState extends State<AnswerTile> {
     };
     const edgeH = 4.0;
     final pressed = _down && widget.onTap != null;
-    return GestureDetector(
+    final tile = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: widget.onTap == null
           ? null
@@ -82,6 +84,14 @@ class _AnswerTileState extends State<AnswerTile> {
           child: widget.child,
         ),
       ),
+    );
+    return Nudge(
+      kind: switch (widget.state) {
+        TileState.correct => NudgeKind.bounce,
+        TileState.wrong => NudgeKind.shake,
+        _ => null,
+      },
+      child: tile,
     );
   }
 }

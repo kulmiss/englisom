@@ -7,6 +7,7 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo.dart';
+import '../../core/widgets/motion.dart';
 import '../../data/app_prefs.dart';
 import '../../data/models.dart';
 import 'engine.dart';
@@ -410,42 +411,45 @@ class _TypingViewState extends State<TypingView> {
           ],
         ),
         const SizedBox(height: 20),
-        TextField(
-          key: const ValueKey('typing-field'),
-          controller: _text,
-          readOnly: _bank || widget.revealed,
-          autocorrect: false,
-          enableSuggestions: false,
-          textCapitalization: TextCapitalization.none,
-          style: AppText.heading.copyWith(color: c.ink),
-          onChanged: (_) => _changed(),
-          decoration: InputDecoration(
-            hintText: So.typeHint,
-            hintStyle: AppText.heading.copyWith(color: c.muted),
-            filled: true,
-            fillColor: c.surface,
-            contentPadding: const EdgeInsets.all(18),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: c.border),
+        Nudge(
+          kind: _nudgeFor(widget.mood),
+          child: TextField(
+            key: const ValueKey('typing-field'),
+            controller: _text,
+            readOnly: _bank || widget.revealed,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.none,
+            style: AppText.heading.copyWith(color: c.ink),
+            onChanged: (_) => _changed(),
+            decoration: InputDecoration(
+              hintText: So.typeHint,
+              hintStyle: AppText.heading.copyWith(color: c.muted),
+              filled: true,
+              fillColor: c.surface,
+              contentPadding: const EdgeInsets.all(18),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: BorderSide(color: c.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: BorderSide(color: c.primary, width: 2),
+              ),
+              suffixIcon: _bank && _used.isNotEmpty && !widget.revealed
+                  ? IconButton(
+                      icon: Icon(Icons.backspace_outlined, color: c.muted),
+                      onPressed: () {
+                        _used.removeLast();
+                        _text.text = _text.text.substring(
+                          0,
+                          _text.text.length - 1,
+                        );
+                        _changed();
+                      },
+                    )
+                  : null,
             ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: c.primary, width: 2),
-            ),
-            suffixIcon: _bank && _used.isNotEmpty && !widget.revealed
-                ? IconButton(
-                    icon: Icon(Icons.backspace_outlined, color: c.muted),
-                    onPressed: () {
-                      _used.removeLast();
-                      _text.text = _text.text.substring(
-                        0,
-                        _text.text.length - 1,
-                      );
-                      _changed();
-                    },
-                  )
-                : null,
           ),
         ),
         const SizedBox(height: 12),
@@ -741,19 +745,22 @@ class _SentenceViewState extends State<SentenceView> {
           ],
         ),
         const SizedBox(height: 20),
-        Container(
-          constraints: const BoxConstraints(minHeight: 120),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: c.border, width: 2),
-              top: BorderSide(color: c.border, width: 2),
+        Nudge(
+          kind: _nudgeFor(widget.mood),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 120),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: c.border, width: 2),
+                top: BorderSide(color: c.border, width: 2),
+              ),
             ),
-          ),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final i in _order) tile(i, placed: true)],
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [for (final i in _order) tile(i, placed: true)],
+            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -769,6 +776,13 @@ class _SentenceViewState extends State<SentenceView> {
     );
   }
 }
+
+/// The answer box moves with Geelo: right bounces, wrong shakes.
+NudgeKind? _nudgeFor(GeeloMood mood) => switch (mood) {
+  GeeloMood.happy => null,
+  GeeloMood.cheer => NudgeKind.bounce,
+  GeeloMood.sad => NudgeKind.shake,
+};
 
 /// Tap an English word, then its Somali meaning.
 class MatchingView extends ConsumerStatefulWidget {
@@ -786,6 +800,9 @@ class _MatchingViewState extends ConsumerState<MatchingView> {
   late final List<WordItem> _left = [...widget.ex.pairs]..shuffle();
   late final List<WordItem> _right = [...widget.ex.pairs]..shuffle();
   final _matched = <int>{};
+
+  /// Pairs that were just found: green for a moment, then grey.
+  final _fresh = <int>{};
   int _mistakes = 0;
   int? _pickLeft;
   int? _pickRight;
@@ -797,13 +814,16 @@ class _MatchingViewState extends ConsumerState<MatchingView> {
     final audio = ref.read(audioProvider);
     if (_pickLeft == _pickRight) {
       audio.correct();
-      _matched.add(_pickLeft!);
+      final id = _pickLeft!;
+      _matched.add(id);
+      _fresh.add(id);
       _pickLeft = _pickRight = null;
-      if (_matched.length == widget.ex.pairs.length) {
-        Future.delayed(const Duration(milliseconds: 250), () {
-          if (mounted) widget.onDone(_mistakes);
-        });
-      }
+      final last = _matched.length == widget.ex.pairs.length;
+      // The learner sees the last pair pop before the next question.
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (!mounted) return;
+        last ? widget.onDone(_mistakes) : setState(() => _fresh.remove(id));
+      });
     } else {
       audio.wrong();
       _mistakes++;
@@ -826,7 +846,9 @@ class _MatchingViewState extends ConsumerState<MatchingView> {
       child: AnswerTile(
         key: ValueKey('${left ? 'en' : 'so'}-${w.id}'),
         selected: picked,
-        state: done
+        state: _fresh.contains(w.id)
+            ? TileState.correct
+            : done
             ? TileState.disabled
             : wrong
             ? TileState.wrong
@@ -847,7 +869,11 @@ class _MatchingViewState extends ConsumerState<MatchingView> {
           maxLines: 2,
           style: AppText.body.copyWith(
             fontSize: 16,
-            color: done ? c.border : (picked ? c.primary : c.ink),
+            color: _fresh.contains(w.id)
+                ? c.success
+                : done
+                ? c.border
+                : (picked ? c.primary : c.ink),
           ),
         ),
       ),
