@@ -63,8 +63,8 @@ void main() {
   });
 
   test('dark and light colors follow the standards', () {
-    expect(AppColors.light.primary, const Color(0xFF5B4CF0));
-    expect(AppColors.dark.primary, const Color(0xFF8B7EFF));
+    expect(AppColors.light.primary, const Color(0xFF1B66D1));
+    expect(AppColors.dark.primary, const Color(0xFF62AEFF));
     expect(AppColors.light.gold, AppColors.dark.gold);
   });
 }

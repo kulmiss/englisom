@@ -12,11 +12,11 @@ class GeeloAvatar extends StatelessWidget {
   /// Avatar background colors (from the token set).
   static const colors = [
     Color(0xFFF2B544),
-    Color(0xFF5B4CF0),
+    Color(0xFF1B66D1),
     Color(0xFF0E8A5C),
     Color(0xFFD93A4A),
-    Color(0xFF17153A),
-    Color(0xFF8B7EFF),
+    Color(0xFF0F2A52),
+    Color(0xFF62AEFF),
   ];
 
   static const moods = [

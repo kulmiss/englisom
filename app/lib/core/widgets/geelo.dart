@@ -128,10 +128,10 @@ class _GeeloPainter extends CustomPainter {
   static const _body = Color(0xFFE8A35A);
   static const _dark = Color(0xFFCF7F3A);
   static const _snout = Color(0xFFF7CF98);
-  static const _eye = Color(0xFF14142B);
+  static const _eye = Color(0xFF14202E);
   static const _scarf = Color(0xFF3B82D6);
   static const _cheek = Color(0xFFF4A0A0);
-  static const _shadow = Color(0x2214142B);
+  static const _shadow = Color(0x2214202E);
 
   @override
   void paint(Canvas canvas, Size size) {
