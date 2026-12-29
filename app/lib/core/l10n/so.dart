@@ -268,7 +268,8 @@ class So {
   static String get dark => _t('dark', 'Mugdi');
   static String get reminder => _t('reminder', 'Xusuusin maalinle');
   static String get sounds => _t('sounds', 'Codadka');
-  static String get soundsBody => _t('soundsBody', 'Codka jawaabaha');
+  static String get soundsBody =>
+      _t('soundsBody', 'Taabashada, jawaabaha iyo guulaha');
   static String get haptics => _t('haptics', 'Gariirka');
   static String get hapticsBody =>
       _t('hapticsBody', 'Gariir marka aad jawaabto');

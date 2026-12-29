@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/celebration.dart';
 import '../../core/widgets/geelo.dart';
+import '../../core/widgets/sound_on_show.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/app_prefs.dart';
 import '../../data/content_repository.dart';
@@ -289,6 +290,11 @@ class _Result extends StatelessWidget {
         TactileButton(label: So.continueBtn, onPressed: onDone),
       ],
     );
-    return skipped > 0 ? Confetti(child: column) : column;
+    return skipped > 0
+        ? SoundOnShow(
+            sound: Sfx.complete,
+            child: Confetti(child: column),
+          )
+        : column;
   }
 }

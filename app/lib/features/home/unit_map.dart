@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/pictures.dart';
 import '../../core/theme/app_colors.dart';
@@ -198,7 +200,7 @@ String landmarkOf(Unit unit) {
 
 /// Geelo beside the current lesson. When the learner finishes it, he hops
 /// over the road to the next one.
-class _MapGeelo extends StatefulWidget {
+class _MapGeelo extends ConsumerStatefulWidget {
   const _MapGeelo({super.key, required this.layout, required this.stop});
 
   final MapLayout layout;
@@ -213,10 +215,10 @@ class _MapGeelo extends StatefulWidget {
       Offset(layout.width * (left ? 0.29 : 0.73), layout.centers[stop].dy);
 
   @override
-  State<_MapGeelo> createState() => _MapGeeloState();
+  ConsumerState<_MapGeelo> createState() => _MapGeeloState();
 }
 
-class _MapGeeloState extends State<_MapGeelo>
+class _MapGeeloState extends ConsumerState<_MapGeelo>
     with SingleTickerProviderStateMixin {
   static const _hops = 3;
 
@@ -224,7 +226,7 @@ class _MapGeeloState extends State<_MapGeelo>
     vsync: this,
     duration: const Duration(milliseconds: 1500),
     value: 1,
-  );
+  )..addListener(_playHops);
 
   // He waits a moment first, so the learner is back on the map to see it.
   late final _walk = CurvedAnimation(
@@ -239,7 +241,21 @@ class _MapGeeloState extends State<_MapGeelo>
     super.didUpdateWidget(old);
     if (old.stop == widget.stop) return;
     _from = old.place - widget.place;
-    reduceMotion(context) ? _ctrl.value = 1 : _ctrl.forward(from: 0);
+    if (reduceMotion(context)) {
+      _ctrl.value = 1;
+    } else {
+      _hopSound = true;
+      _ctrl.forward(from: 0);
+    }
+  }
+
+  bool _hopSound = false;
+
+  /// Starts with his first hop. The sound has all 3 hops in it.
+  void _playHops() {
+    if (!_hopSound || _walk.value == 0) return;
+    _hopSound = false;
+    ref.read(audioProvider).effect(Sfx.hop);
   }
 
   @override

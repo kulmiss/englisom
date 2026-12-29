@@ -87,7 +87,12 @@ class _PlayerState extends ConsumerState<_Player> {
     if (checked == null) return;
     final r = _ctrl.answer(checked.ok, typo: checked.typo);
     final audio = ref.read(audioProvider);
-    r == AnswerResult.correct ? audio.correct() : audio.wrong();
+    if (r == AnswerResult.correct) {
+      final run = ref.read(lessonControllerProvider(widget.lessonId));
+      audio.correct(combo: comboMessage(run.combo) != null);
+    } else {
+      audio.wrong();
+    }
   }
 
   void _onContinue() {
@@ -272,6 +277,7 @@ class _PlayerState extends ConsumerState<_Player> {
                         )
                       : TactileButton(
                           label: So.check,
+                          tapSound: false,
                           style: TactileStyle.success,
                           onPressed: _check == null || revealed
                               ? null

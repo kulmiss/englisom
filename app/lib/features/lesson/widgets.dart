@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio.dart';
 import '../../core/pictures.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -11,7 +12,7 @@ import '../../data/media_cache.dart';
 
 /// Answer tile with a tactile edge. Selected = primary soft + 2 px border.
 /// It bounces when it turns out right and shakes when it is wrong.
-class AnswerTile extends StatefulWidget {
+class AnswerTile extends ConsumerStatefulWidget {
   const AnswerTile({
     super.key,
     required this.child,
@@ -28,13 +29,18 @@ class AnswerTile extends StatefulWidget {
   final EdgeInsets padding;
 
   @override
-  State<AnswerTile> createState() => _AnswerTileState();
+  ConsumerState<AnswerTile> createState() => _AnswerTileState();
 }
 
 enum TileState { normal, correct, wrong, disabled }
 
-class _AnswerTileState extends State<AnswerTile> {
+class _AnswerTileState extends ConsumerState<AnswerTile> {
   bool _down = false;
+
+  void _tap() {
+    ref.read(audioProvider).effect(Sfx.tap);
+    widget.onTap!();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +71,7 @@ class _AnswerTileState extends State<AnswerTile> {
           : (_) => setState(() => _down = true),
       onTapCancel: () => setState(() => _down = false),
       onTapUp: (_) => setState(() => _down = false),
-      onTap: widget.onTap,
+      onTap: widget.onTap == null ? null : _tap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 60),
         margin: EdgeInsets.only(top: pressed ? edgeH : 0),

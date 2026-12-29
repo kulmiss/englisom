@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -28,6 +29,12 @@ class ShopScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(m)));
+    }
+
+    /// [error] is null when it was bought.
+    void bought(String? error) {
+      if (error == null) ref.read(audioProvider).effect(Sfx.coin);
+      toast(error ?? So.bought);
     }
 
     return TabPage(
@@ -74,7 +81,7 @@ class ShopScreen extends ConsumerWidget {
           body: So.streakFreezeBody,
           price: s.streakFreezePrice,
           canBuy: p.points >= s.streakFreezePrice,
-          onBuy: () async => toast(await n.buyStreakFreeze() ?? So.bought),
+          onBuy: () async => bought(await n.buyStreakFreeze()),
         ),
         const SizedBox(height: 12),
         _ShopItem(
@@ -87,7 +94,7 @@ class ShopScreen extends ConsumerWidget {
           // Plus learners have endless hearts, so a refill would waste points.
           canBuy:
               !plus && p.points >= s.heartRefillPrice && p.hearts < p.maxHearts,
-          onBuy: () async => toast(await n.buyHeartRefill() ?? So.bought),
+          onBuy: () async => bought(await n.buyHeartRefill()),
         ),
         if (!plus) ...[
           const SizedBox(height: 12),

@@ -43,14 +43,16 @@ void main() {
   ) async {
     var taps = 0;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(extensions: const [AppColors.light]),
-        home: Scaffold(
-          body: Column(
-            children: [
-              TactileButton(label: 'Hubi', onPressed: () => taps++),
-              const TactileButton(label: 'Off', onPressed: null),
-            ],
+      ProviderScope(
+        child: MaterialApp(
+          theme: ThemeData(extensions: const [AppColors.light]),
+          home: Scaffold(
+            body: Column(
+              children: [
+                TactileButton(label: 'Hubi', onPressed: () => taps++),
+                const TactileButton(label: 'Off', onPressed: null),
+              ],
+            ),
           ),
         ),
       ),
