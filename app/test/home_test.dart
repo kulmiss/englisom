@@ -1,11 +1,14 @@
 import 'package:englisom/app.dart';
 import 'package:englisom/core/l10n/so.dart';
 import 'package:englisom/core/pictures.dart';
+import 'package:englisom/core/theme/app_theme.dart';
+import 'package:englisom/core/widgets/geelo.dart';
 import 'package:englisom/data/mock/mock_content.dart';
 import 'package:englisom/data/models.dart';
 import 'package:englisom/data/progress.dart';
 import 'package:englisom/features/home/map_layout.dart';
 import 'package:englisom/features/home/next_lesson_card.dart';
+import 'package:englisom/features/home/path_node.dart';
 import 'package:englisom/features/home/unit_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -222,6 +225,60 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(So.start.toUpperCase()), findsNothing);
       expect(find.byType(NextLessonCard), findsNothing);
+    });
+
+    /// Geelo's middle on the map, with the road hidden behind him.
+    Offset geelo(WidgetTester t) => t.getCenter(
+      find.descendant(of: find.byType(UnitMap), matching: find.byType(Geelo)),
+    );
+
+    for (final reduce in [false, true]) {
+      testWidgets('Geelo hops to the next lesson (less motion: $reduce)', (
+        tester,
+      ) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: reduce);
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final container = homeContainer();
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const EngliSomApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final before = geelo(tester);
+
+        final progress = container.read(progressProvider.notifier);
+        progress.state = progress.state.copyWith(
+          completed: {...progress.state.completed, 201: 1.0},
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 1));
+        final start = geelo(tester);
+        await tester.pumpAndSettle();
+        final end = geelo(tester);
+        // The next lesson is on the other side of the road.
+        expect((end.dx - before.dx).abs(), greaterThan(100));
+        expect(start.dx, closeTo(reduce ? end.dx : before.dx, 1));
+      });
+    }
+
+    testWidgets('a chest that opens pops once', (tester) async {
+      Widget node(NodeKind kind) => MaterialApp(
+        theme: AppTheme.light(),
+        home: Center(
+          child: PathNode(kind: kind, onTap: () {}, semanticLabel: 'chest'),
+        ),
+      );
+      await tester.pumpWidget(node(NodeKind.chest));
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpWidget(node(NodeKind.chestOpen));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pumpAndSettle();
+      expect(tester.hasRunningAnimations, isFalse);
     });
   });
 }

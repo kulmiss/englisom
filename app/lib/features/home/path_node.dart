@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/motion.dart';
 
 enum NodeKind { done, current, locked, chest, chestOpen }
 
-/// A round lesson button on the map, with a 6 px tactile edge.
+/// A round lesson button on the map, with a 6 px tactile edge. The current
+/// lesson sends out a soft ring. A lesson that was just finished, or a chest
+/// that just opened, pops with a burst of dots.
 class PathNode extends StatefulWidget {
   const PathNode({
     super.key,
@@ -30,8 +33,50 @@ class PathNode extends StatefulWidget {
   State<PathNode> createState() => _PathNodeState();
 }
 
-class _PathNodeState extends State<PathNode> {
+class _PathNodeState extends State<PathNode>
+    with SingleTickerProviderStateMixin {
   bool _down = false;
+
+  late final _change = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+    value: 1,
+  );
+
+  // Starts a little late, so the learner is back on the map to see it.
+  late final _pop = CurvedAnimation(
+    parent: _change,
+    curve: const Interval(0.3, 1),
+  );
+
+  bool get _won =>
+      widget.kind == NodeKind.done || widget.kind == NodeKind.chestOpen;
+
+  static final _popScale = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 1, end: 1.25), weight: 30),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.25,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.elasticOut)),
+      weight: 70,
+    ),
+  ]);
+
+  @override
+  void didUpdateWidget(PathNode old) {
+    super.didUpdateWidget(old);
+    if (old.kind != widget.kind && !reduceMotion(context)) {
+      _change.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    _change.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +146,26 @@ class _PathNodeState extends State<PathNode> {
         decoration: BoxDecoration(shape: BoxShape.circle, color: c.surface),
         child: node,
       );
+      node = Stack(
+        children: [
+          Positioned.fill(
+            child: IdleLoop(
+              builder: (animation, _) => RepaintBoundary(
+                child: CustomPaint(painter: _RingPainter(animation, c.primary)),
+              ),
+            ),
+          ),
+          node,
+        ],
+      );
     }
+
+    node = CustomPaint(
+      painter: _won
+          ? BurstPainter(_pop, colors: [c.gold, c.primary, c.success])
+          : null,
+      child: ScaleTransition(scale: _pop.drive(_popScale), child: node),
+    );
 
     return Semantics(
       button: true,
@@ -117,4 +181,26 @@ class _PathNodeState extends State<PathNode> {
       ),
     );
   }
+}
+
+/// A ring that grows out of the current lesson and fades away.
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.animation, this.color) : super(repaint: animation);
+  final Animation<double> animation;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = animation.value;
+    if (t == 0 || t == 1) return;
+    canvas.drawCircle(
+      size.center(Offset.zero),
+      size.shortestSide / 2 + 14 * Curves.easeOut.transform(t),
+      Paint()..color = color.withValues(alpha: 0.35 * (1 - t)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.animation != animation || old.color != color;
 }
