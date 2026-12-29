@@ -385,6 +385,18 @@ class LessonController extends Notifier<LessonRun> {
     return questions * 2;
   }
 
+  /// The answers for the server, at most [_maxAnswers]. When there are more
+  /// (a Plus learner with many wrong answers), the right ones go first, so
+  /// the server gives the same points the phone showed.
+  List<Map<String, dynamic>> _toSend(LessonRun s) {
+    final max = _maxAnswers(s);
+    if (_answers.length <= max) return [..._answers];
+    return [
+      ..._answers.where((a) => a['correct'] == true),
+      ..._answers.where((a) => a['correct'] != true),
+    ].take(max).toList();
+  }
+
   /// The learner quit, or ran out of hearts. The answers so far go to the
   /// server, so the hearts lost here are lost there too.
   void abandon() {
@@ -394,7 +406,7 @@ class LessonController extends Notifier<LessonRun> {
         .read(progressProvider.notifier)
         .quitLesson(
           lessonId: s.lesson.id,
-          answers: _answers.take(_maxAnswers(s)).toList(),
+          answers: _toSend(s),
         );
     _answers.clear();
     ref.read(syncProvider.notifier).sync();
@@ -426,7 +438,7 @@ class LessonController extends Notifier<LessonRun> {
           accuracy: s.accuracy,
           points: total,
           wordIds: s.lesson.items.map((w) => w.id),
-          answers: _answers.take(_maxAnswers(s)).toList(),
+          answers: _toSend(s),
           seconds: DateTime.now().difference(s.startedAt).inSeconds,
         );
     ref

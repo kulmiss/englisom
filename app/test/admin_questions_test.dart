@@ -278,6 +278,30 @@ void main() {
       expect(c.read(progressProvider).passedUnits, isEmpty);
       expect((sent()['answers'] as List).length, 5);
     });
+
+    test('many wrong answers (Plus): the right ones are still sent', () async {
+      await start();
+      c.read(progressProvider.notifier).state = UserProgress(
+        plusUntil: DateTime(2099),
+      );
+      // Wrong 30 times, then right: more answers than the server takes.
+      final s = await play(70, (n) => n >= 30);
+      final answers = (sent()['answers'] as List).cast<Map>();
+      final lesson = c
+          .read(levelProvider)
+          .requireValue
+          .units
+          .first
+          .lessons
+          .first;
+      expect(answers.length, lesson.questionCount! * 2);
+      final right = {
+        for (final (i, a) in answers.indexed)
+          if (a['correct'] == true) a['item_id'] ?? 'q$i',
+      };
+      // Every right answer the phone counted points for is sent.
+      expect(s.points, right.length + 10);
+    });
   });
 
   testWidgets('the unit test opens from the chest and can be played', (
