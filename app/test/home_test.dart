@@ -6,9 +6,11 @@ import 'package:englisom/core/widgets/geelo.dart';
 import 'package:englisom/data/mock/mock_content.dart';
 import 'package:englisom/data/models.dart';
 import 'package:englisom/data/progress.dart';
+import 'package:englisom/features/home/home_header.dart';
 import 'package:englisom/features/home/map_layout.dart';
 import 'package:englisom/features/home/next_lesson_card.dart';
 import 'package:englisom/features/home/path_node.dart';
+import 'package:englisom/features/home/unit_banner.dart';
 import 'package:englisom/features/home/unit_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -265,11 +267,48 @@ void main() {
       });
     }
 
+    testWidgets(
+      'the landscape folds while scrolling, with free space at the top',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(overrides: [startOnHome], child: const EngliSomApp()),
+        );
+        await tester.pumpAndSettle();
+        double header() => tester
+            .getSize(
+              find.descendant(
+                of: find.byType(HomeHeader),
+                matching: find.byType(ClipPath),
+              ),
+            )
+            .height;
+        final open = header();
+        final map = find.byType(ListView).first;
+
+        await tester.drag(map, const Offset(0, 200));
+        await tester.pumpAndSettle();
+        expect(header(), lessThan(open - 50));
+        // The numbers stay in view.
+        expect(find.text('380').hitTestable(), findsOneWidget);
+
+        final scroll = tester.widget<ListView>(map).controller!;
+        scroll.jumpTo(0);
+        await tester.pumpAndSettle();
+        // Free space between the header and the top unit's name.
+        expect(
+          tester.getTopLeft(find.byType(UnitBanner).first).dy,
+          greaterThan(header() + 16),
+        );
+      },
+    );
+
     testWidgets('a chest that opens pops once', (tester) async {
-      Widget node(NodeKind kind) => MaterialApp(
-        theme: AppTheme.light(),
-        home: Center(
-          child: PathNode(kind: kind, onTap: () {}, semanticLabel: 'chest'),
+      Widget node(NodeKind kind) => ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Center(
+            child: PathNode(kind: kind, onTap: () {}, semanticLabel: 'chest'),
+          ),
         ),
       );
       await tester.pumpWidget(node(NodeKind.chest));

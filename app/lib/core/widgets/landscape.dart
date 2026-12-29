@@ -60,11 +60,19 @@ class SceneColors {
 /// The calm landscape at the top of every tab, with [child] (the title or
 /// the stats) in the sky. Each tab has its own building.
 class PageScene extends StatelessWidget {
-  const PageScene({super.key, required this.picture, required this.child});
+  const PageScene({
+    super.key,
+    required this.picture,
+    required this.child,
+    this.drawPage = true,
+  });
 
   /// The building's picture, e.g. "assets/pictures/school.webp".
   final String picture;
   final Widget child;
+
+  /// Draws the top of the page, with round corners, under the landscape.
+  final bool drawPage;
 
   static const height = 142.0;
   static const _pictureSize = 60.0;
@@ -83,7 +91,7 @@ class PageScene extends StatelessWidget {
                 child: CustomPaint(
                   painter: _LandscapePainter(
                     colors: SceneColors.of(context),
-                    page: context.colors.bg,
+                    page: drawPage ? context.colors.bg : null,
                   ),
                 ),
               ),
@@ -116,7 +124,7 @@ class _LandscapePainter extends CustomPainter {
   const _LandscapePainter({required this.colors, required this.page});
 
   final SceneColors colors;
-  final Color page;
+  final Color? page;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -131,6 +139,8 @@ class _LandscapePainter extends CustomPainter {
     canvas.drawPath(_ridge(size, 114, 3, 0.7, 4), p);
     paintAcacia(canvas, const Offset(46, 124), 0.62, colors);
     paintAcacia(canvas, Offset(w - 26, 122), 0.5, colors);
+    final page = this.page;
+    if (page == null) return;
     // The page starts here, with round corners.
     p.color = page;
     canvas.drawRRect(
