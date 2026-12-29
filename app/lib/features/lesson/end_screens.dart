@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
 import '../../core/widgets/celebration.dart';
+import '../../core/widgets/flame.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/auth.dart';
@@ -75,6 +76,7 @@ class LessonDoneScreen extends ConsumerWidget {
                 Row(
                   children: [
                     _StatCard(
+                      order: 1,
                       title: So.points,
                       value: '${s.points}',
                       count: s.points,
@@ -85,6 +87,7 @@ class LessonDoneScreen extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     _StatCard(
+                      order: 2,
                       title: So.accuracy,
                       value: '${(s.accuracy * 100).round()}%',
                       count: (s.accuracy * 100).round(),
@@ -100,6 +103,7 @@ class LessonDoneScreen extends ConsumerWidget {
                 Row(
                   children: [
                     _StatCard(
+                      order: 3,
                       title: So.time,
                       value: '$mins:$secs',
                       icon: Icons.schedule_rounded,
@@ -109,6 +113,7 @@ class LessonDoneScreen extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     _StatCard(
+                      order: 4,
                       title: So.wordsLearned,
                       value: '${s.wordsLearned}',
                       icon: Icons.menu_book_rounded,
@@ -143,6 +148,7 @@ class LessonDoneScreen extends ConsumerWidget {
 
 class _StatCard extends StatelessWidget {
   const _StatCard({
+    required this.order,
     required this.title,
     required this.value,
     required this.icon,
@@ -152,6 +158,9 @@ class _StatCard extends StatelessWidget {
     this.count,
     this.suffix = '',
   });
+
+  /// The cards pop in one after another.
+  final int order;
 
   /// When set, the number counts up from 0.
   final int? count;
@@ -171,48 +180,51 @@ class _StatCard extends StatelessWidget {
       child: Semantics(
         label: '$title: $value',
         excludeSemantics: true,
-        child: Container(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          padding: const EdgeInsets.all(2),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  title.toUpperCase(),
-                  style: AppText.caption.copyWith(color: onColor),
+        child: PopIn(
+          order: order,
+          child: Container(
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            padding: const EdgeInsets.all(2),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                    title.toUpperCase(),
+                    style: AppText.caption.copyWith(color: onColor),
+                  ),
                 ),
-              ),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, color: color, size: 22),
+                      const SizedBox(width: 6),
+                      if (count == null)
+                        Text(
+                          value,
+                          style: AppText.title.copyWith(color: valueColor),
+                        )
+                      else
+                        CountUp(
+                          value: count!,
+                          suffix: suffix,
+                          style: AppText.title.copyWith(color: valueColor),
+                        ),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, color: color, size: 22),
-                    const SizedBox(width: 6),
-                    if (count == null)
-                      Text(
-                        value,
-                        style: AppText.title.copyWith(color: valueColor),
-                      )
-                    else
-                      CountUp(
-                        value: count!,
-                        suffix: suffix,
-                        style: AppText.title.copyWith(color: valueColor),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -236,60 +248,76 @@ class DailyGoalScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             child: Column(
               children: [
-                const Spacer(),
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0.6, end: 1),
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 600),
-                  curve: Curves.elasticOut,
-                  builder: (_, v, child) =>
-                      Transform.scale(scale: v, child: child),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 220,
-                        height: 220,
-                        child: CircularProgressIndicator(
-                          value: 1,
-                          strokeWidth: 14,
-                          color: c.gold,
-                        ),
+                // Scrolls when the phone is small or its text is big.
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0.6, end: 1),
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 600),
+                            curve: Curves.elasticOut,
+                            builder: (_, v, child) =>
+                                Transform.scale(scale: v, child: child),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 220,
+                                  height: 220,
+                                  child: CircularProgressIndicator(
+                                    value: 1,
+                                    strokeWidth: 14,
+                                    color: c.gold,
+                                  ),
+                                ),
+                                const CelebratingGeelo(size: 130),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          Text(
+                            So.dailyGoalDone,
+                            textAlign: TextAlign.center,
+                            style: AppText.display.copyWith(color: c.gold),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            So.dailyGoalBody,
+                            textAlign: TextAlign.center,
+                            style: AppText.body.copyWith(
+                              color: const Color(0xFFF3F2FF),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Flame(size: 64),
+                              const SizedBox(width: 10),
+                              // Big phone text gets smaller here, never cut.
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '${p.streak} ${So.streakDays}',
+                                    style: AppText.heading.copyWith(
+                                      color: c.gold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      const CelebratingGeelo(size: 130),
-                    ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 28),
-                Text(
-                  So.dailyGoalDone,
-                  textAlign: TextAlign.center,
-                  style: AppText.display.copyWith(color: c.gold),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  So.dailyGoalBody,
-                  textAlign: TextAlign.center,
-                  style: AppText.body.copyWith(color: const Color(0xFFF3F2FF)),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.local_fire_department_rounded,
-                      color: c.gold,
-                      size: 28,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${p.streak} ${So.streakDays}',
-                      style: AppText.heading.copyWith(color: c.gold),
-                    ),
-                  ],
-                ),
-                const Spacer(),
+                const SizedBox(height: 16),
                 TactileButton(
                   label: So.continueBtn,
                   style: TactileStyle.gold,

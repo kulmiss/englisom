@@ -1,8 +1,10 @@
 import 'package:englisom/core/theme/app_theme.dart';
+import 'package:englisom/core/widgets/flame.dart';
 import 'package:englisom/core/widgets/heart_counter.dart';
 import 'package:englisom/core/widgets/motion.dart';
 import 'package:englisom/core/widgets/shiny_bar.dart';
 import 'package:englisom/data/models.dart';
+import 'package:englisom/features/lesson/end_screens.dart';
 import 'package:englisom/features/lesson/engine.dart';
 import 'package:englisom/features/lesson/exercises.dart';
 import 'package:englisom/features/lesson/widgets.dart';
@@ -131,4 +133,57 @@ void main() {
     await t.pump();
     expect(t.hasRunningAnimations, isFalse);
   });
+
+  testWidgets('the flame flickers and rests, or stands still', (t) async {
+    await t.pumpWidget(_app(const Flame()));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.hasRunningAnimations, isTrue);
+    await t.pumpAndSettle();
+    expect(t.hasRunningAnimations, isFalse);
+
+    await t.pumpWidget(_app(const Flame(), reduce: true));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('a bar grows to its value, at once with less motion', (t) async {
+    var shown = -1.0;
+    Widget bar(double v) => GrowTo(
+      value: v,
+      builder: (x) {
+        shown = x;
+        return const SizedBox();
+      },
+    );
+    await t.pumpWidget(_app(bar(80)));
+    expect(shown, 0);
+    await t.pumpAndSettle();
+    expect(shown, 80);
+    await t.pumpWidget(_app(bar(40), reduce: true));
+    await t.pump();
+    expect(shown, 40);
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('the streak fits a small phone, text size $scale', (t) async {
+      t.view.physicalSize = const Size(320, 568);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await t.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const DailyGoalScreen(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(Flame), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
 }

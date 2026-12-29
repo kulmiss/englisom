@@ -150,6 +150,7 @@ class _PathNodeState extends State<PathNode>
         children: [
           Positioned.fill(
             child: IdleLoop(
+              rest: const Duration(milliseconds: 3200),
               builder: (animation, _) => RepaintBoundary(
                 child: CustomPaint(painter: _RingPainter(animation, c.primary)),
               ),

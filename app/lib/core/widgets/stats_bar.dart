@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/so.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'motion.dart';
 
 /// Home top bar: streak, points, hearts.
 class StatsBar extends StatelessWidget {
@@ -82,7 +83,10 @@ class StatChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: iconColor, size: 24),
+          PopOnChange(
+            value: value,
+            child: Icon(icon, color: iconColor, size: 24),
+          ),
           const SizedBox(width: 6),
           Text(value, style: AppText.stat.copyWith(color: valueColor)),
         ],
