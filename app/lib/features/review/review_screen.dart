@@ -71,7 +71,7 @@ class ReviewScreen extends ConsumerWidget {
   }
 }
 
-/// Shown in the purple card when no word is due today.
+/// Shown in the colored card when no word is due today.
 class _NothingDue extends StatelessWidget {
   const _NothingDue();
 

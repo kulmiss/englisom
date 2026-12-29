@@ -51,7 +51,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    const light = Color(0xFFF3F2FF);
+    const light = Color(0xFFF1F5FB);
     final auth = ref.watch(authProvider);
     final triedLesson = ref.watch(
       progressProvider.select((p) => p.completed.isNotEmpty),

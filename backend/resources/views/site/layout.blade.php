@@ -6,10 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'EngliSom')</title>
     <meta name="description" content="@yield('description', 'Ku baro Ingiriisiga af Soomaali.')">
-    <meta name="theme-color" content="#5B4CF0">
+    <meta name="theme-color" content="#1B66D1">
     <style>
-        :root { --bg: #F6F5FB; --card: #fff; --ink: #14142B; --muted: #62627C; --primary: #5B4CF0; --line: #E6E4F0; }
-        @media (prefers-color-scheme: dark) { :root { --bg: #14142B; --card: #1E1E3A; --ink: #F3F2FF; --muted: #B4B3CC; --primary: #A79DFF; --line: #34345A; } }
+        :root { --bg: #F4F7FB; --card: #fff; --ink: #14202E; --muted: #586678; --primary: #1B66D1; --line: #E0E7F0; }
+        @media (prefers-color-scheme: dark) { :root { --bg: #0B111B; --card: #151E2C; --ink: #F1F5FB; --muted: #A0AEC2; --primary: #62AEFF; --line: #28364A; } }
         * { box-sizing: border-box; }
         body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
         .wrap { max-width: 720px; margin: 0 auto; padding: 24px 20px 48px; }
@@ -21,7 +21,7 @@
         ul, ol { padding-left: 22px; }
         a { color: var(--primary); }
         .muted { color: var(--muted); }
-        .button { display: inline-block; background: #5B4CF0; color: #fff; font-weight: 800; text-decoration: none; padding: 14px 22px; border-radius: 16px; margin: 8px 0 16px; }
+        .button { display: inline-block; background: #1B66D1; color: #fff; font-weight: 800; text-decoration: none; padding: 14px 22px; border-radius: 16px; margin: 8px 0 16px; }
         hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
         footer { margin-top: 20px; color: var(--muted); font-size: 15px; }
         footer a { margin-right: 16px; }

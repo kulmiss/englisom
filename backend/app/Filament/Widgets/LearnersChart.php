@@ -36,8 +36,8 @@ class LearnersChart extends ChartWidget
                 [
                     'label' => 'Active',
                     'data' => $days->map(fn ($d) => $active[$d] ?? 0)->all(),
-                    'borderColor' => '#5B4CF0',
-                    'backgroundColor' => '#EEEBFF',
+                    'borderColor' => '#1B66D1',
+                    'backgroundColor' => '#E4EFFD',
                     'fill' => true,
                 ],
                 [

@@ -296,7 +296,7 @@ class DailyGoalScreen extends ConsumerWidget {
                               So.dailyGoalBody,
                               textAlign: TextAlign.center,
                               style: AppText.body.copyWith(
-                                color: const Color(0xFFF3F2FF),
+                                color: const Color(0xFFF1F5FB),
                               ),
                             ),
                             const SizedBox(height: 20),
@@ -511,7 +511,7 @@ class _PlusCard extends StatelessWidget {
                     Text(
                       So.plusUnlimited,
                       style: AppText.label.copyWith(
-                        color: const Color(0xFFF3F2FF),
+                        color: const Color(0xFFF1F5FB),
                       ),
                     ),
                   ],

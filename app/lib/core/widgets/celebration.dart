@@ -41,7 +41,7 @@ class _ConfettiState extends State<Confetti>
   late final List<_Piece> _pieces;
 
   static const _colors = [
-    Color(0xFF6A4CF0), // primary
+    Color(0xFF1B66D1), // primary
     Color(0xFFFF9F3D), // gold
     Color(0xFF1C9A55), // green
     Color(0xFF3B82D6), // blue
@@ -226,7 +226,7 @@ class _CelebratingGeeloState extends State<CelebratingGeelo>
                 t,
                 const Offset(0.45, -0.38),
                 0.14,
-                const Color(0xFF8B6CF6),
+                const Color(0xFF62AEFF),
                 0.3,
               ),
               _star(

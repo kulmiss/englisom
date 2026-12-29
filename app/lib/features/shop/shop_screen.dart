@@ -120,7 +120,7 @@ class ShopScreen extends ConsumerWidget {
                       Text(
                         So.plusBody,
                         style: AppText.label.copyWith(
-                          color: const Color(0xFFF3F2FF),
+                          color: const Color(0xFFF1F5FB),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -179,7 +179,7 @@ class ShopScreen extends ConsumerWidget {
   }
 }
 
-/// Something the learner has now, in the purple card.
+/// Something the learner has now, in the colored card.
 class _Owned extends StatelessWidget {
   const _Owned({required this.icon, required this.value, required this.label});
   final IconData icon;

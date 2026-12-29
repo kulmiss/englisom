@@ -33,9 +33,9 @@ class AdminPanelProvider extends PanelProvider
             // EngliSom colors (see UI-UX-STANDARDS.md)
             ->colors([
                 'primary' => [
-                    50 => '#F4F2FF', 100 => '#EEEBFF', 200 => '#DCD7FF', 300 => '#BFB6FF',
-                    400 => '#8B7EFF', 500 => '#6F61F7', 600 => '#5B4CF0', 700 => '#4335C9',
-                    800 => '#362AA3', 900 => '#2B2380', 950 => '#1A1550',
+                    50 => '#F3F8FE', 100 => '#E4EFFD', 200 => '#CADFFB', 300 => '#9CC6F8',
+                    400 => '#62AEFF', 500 => '#3E86E4', 600 => '#1B66D1', 700 => '#124A9C',
+                    800 => '#113F82', 900 => '#0F2A52', 950 => '#0A1C38',
                 ],
                 'success' => Color::hex('#0E8A5C'),
                 'danger' => Color::hex('#D93A4A'),
