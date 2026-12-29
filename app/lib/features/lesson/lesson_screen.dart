@@ -9,6 +9,9 @@ import '../../core/theme/app_text.dart';
 import '../../core/widgets/celebration.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/geelo_message.dart';
+import '../../core/widgets/heart_counter.dart';
+import '../../core/widgets/motion.dart';
+import '../../core/widgets/shiny_bar.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
 import '../../data/progress.dart';
@@ -72,6 +75,9 @@ class _Player extends ConsumerStatefulWidget {
 
 class _PlayerState extends ConsumerState<_Player> {
   Checked Function()? _check;
+
+  /// The last answer, so its message stays the same while it slides away.
+  LessonRun? _answered;
 
   LessonController get _ctrl =>
       ref.read(lessonControllerProvider(widget.lessonId).notifier);
@@ -168,6 +174,7 @@ class _PlayerState extends ConsumerState<_Player> {
     }
     final ex = run.current;
     final revealed = run.result != AnswerResult.none;
+    if (revealed) _answered = run;
     final mood = switch (run.result) {
       AnswerResult.none => GeeloMood.happy,
       AnswerResult.correct => GeeloMood.cheer,
@@ -182,6 +189,7 @@ class _PlayerState extends ConsumerState<_Player> {
               .firstWhere((u) => u.id == run.lesson.unitId)
               .title;
 
+    final step = ValueKey('step-${run.index}');
     final Widget body = switch (ex) {
       IntroCard() => IntroView(
         key: ValueKey(ex.item.id),
@@ -234,10 +242,21 @@ class _PlayerState extends ConsumerState<_Player> {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
+                    duration: reduceMotion(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 320),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    // From the top, so a short card does not jump.
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previous, ?current],
+                    ),
+                    transitionBuilder: (child, animation) =>
+                        _slide(child, animation, isNew: child.key == step),
                     child: KeyedSubtree(
                       // A new key per step resets the answer widgets.
-                      key: ValueKey('step-${run.index}'),
+                      key: step,
                       child: body,
                     ),
                   ),
@@ -271,13 +290,33 @@ class _PlayerState extends ConsumerState<_Player> {
                   : const Offset(0, 1.2),
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOut,
-              child: _FeedbackSheet(run: run, bg: c, onContinue: _onContinue),
+              child: _FeedbackSheet(
+                run: _answered ?? run,
+                bg: c,
+                onContinue: _onContinue,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  /// The new question comes in from the right and the old one leaves to the
+  /// left. It only moves (no fading), which is cheap on any phone.
+  Widget _slide(
+    Widget child,
+    Animation<double> animation, {
+    required bool isNew,
+  }) => IgnorePointer(
+    ignoring: !isNew,
+    child: SlideTransition(
+      position: animation.drive(
+        Tween(begin: Offset(isNew ? 1.2 : -1.2, 0), end: Offset.zero),
+      ),
+      child: RepaintBoundary(child: child),
+    ),
+  );
 
   void _setCheck(Checked Function()? check) {
     if (!mounted) return;
@@ -313,28 +352,10 @@ class _TopBar extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: progress),
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOut,
-                builder: (_, v, _) => LinearProgressIndicator(
-                  value: v,
-                  minHeight: 14,
-                  color: c.success,
-                  backgroundColor: c.track,
-                ),
-              ),
-            ),
+            child: ShinyBar(value: progress, color: c.success, track: c.track),
           ),
           const SizedBox(width: 14),
-          Icon(Icons.favorite_rounded, color: c.red, size: 24),
-          const SizedBox(width: 4),
-          Text(
-            unlimited ? '∞' : '$hearts',
-            style: AppText.stat.copyWith(color: c.red),
-          ),
+          HeartCounter(hearts: hearts, unlimited: unlimited),
         ],
       ),
     );

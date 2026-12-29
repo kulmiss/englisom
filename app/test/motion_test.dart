@@ -1,5 +1,7 @@
 import 'package:englisom/core/theme/app_theme.dart';
+import 'package:englisom/core/widgets/heart_counter.dart';
 import 'package:englisom/core/widgets/motion.dart';
+import 'package:englisom/core/widgets/shiny_bar.dart';
 import 'package:englisom/data/models.dart';
 import 'package:englisom/features/lesson/engine.dart';
 import 'package:englisom/features/lesson/exercises.dart';
@@ -96,5 +98,37 @@ void main() {
     expect(mistakes, isNull);
     await t.pump(const Duration(milliseconds: 600));
     expect(mistakes, 0);
+  });
+
+  testWidgets('a lost heart breaks, a won heart does not', (t) async {
+    Widget hearts(int n) => _app(HeartCounter(hearts: n, unlimited: false));
+    final icon = find.byIcon(Icons.favorite_rounded);
+    await t.pumpWidget(hearts(4));
+    expect(icon, findsOneWidget);
+    await t.pumpWidget(hearts(5));
+    expect(t.hasRunningAnimations, isFalse);
+    await t.pumpWidget(hearts(4));
+    await t.pump(const Duration(milliseconds: 50));
+    // The two halves and the new heart.
+    expect(icon, findsNWidgets(3));
+    await t.pumpAndSettle();
+    expect(icon, findsOneWidget);
+    expect(find.text('4'), findsOneWidget);
+  });
+
+  testWidgets('the bar shines when it grows, then stops', (t) async {
+    Widget bar(double v, {bool reduce = false}) => _app(
+      ShinyBar(value: v, color: Colors.green, track: Colors.grey),
+      reduce: reduce,
+    );
+    await t.pumpWidget(bar(0.2));
+    expect(t.hasRunningAnimations, isFalse);
+    await t.pumpWidget(bar(0.4));
+    await t.pump();
+    expect(t.hasRunningAnimations, isTrue);
+    await t.pumpAndSettle();
+    await t.pumpWidget(bar(0.6, reduce: true));
+    await t.pump();
+    expect(t.hasRunningAnimations, isFalse);
   });
 }
