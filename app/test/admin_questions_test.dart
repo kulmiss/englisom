@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:englisom/app.dart';
 import 'package:englisom/core/l10n/so.dart';
+import 'package:englisom/core/widgets/geelo.dart';
 import 'package:englisom/data/content_repository.dart';
 import 'package:englisom/data/models.dart';
 import 'package:englisom/data/progress.dart';
@@ -347,4 +348,53 @@ void main() {
     await check();
     expect(find.text(So.unitTestPassed), findsOneWidget);
   });
+
+  for (final (pick, mood) in [
+    ('Tufaax', GeeloMood.cheer),
+    ('Muus', GeeloMood.sad),
+  ]) {
+    testWidgets('Geelo looks ${mood.name} after the answer $pick', (t) async {
+      t.view.physicalSize = const Size(1080, 2400);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      final level = Level(
+        id: 1,
+        code: 'A1',
+        title: 'x',
+        units: [
+          Unit(
+            id: 7,
+            number: 1,
+            title: 'x',
+            lessons: [_lesson()],
+            test: QuizQuestion.listFrom(_all.take(1).toList()),
+          ),
+        ],
+      );
+      final c = ProviderContainer(
+        overrides: [
+          startOnHome,
+          apiClientProvider.overrideWithValue(FakeApi()),
+          contentRepositoryProvider.overrideWithValue(_Repo(level)),
+        ],
+      );
+      addTearDown(c.dispose);
+      await t.pumpWidget(
+        UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel(So.chest));
+      await t.pumpAndSettle();
+      await t.tap(find.text(So.start.toUpperCase()).last);
+      await t.pumpAndSettle();
+
+      GeeloMood shown() => t.widget<Geelo>(find.byType(Geelo).last).mood;
+      expect(shown(), GeeloMood.happy);
+      await t.tap(find.text(pick));
+      await t.pumpAndSettle();
+      await t.tap(find.text(So.check.toUpperCase()));
+      await t.pumpAndSettle();
+      expect(shown(), mood);
+    });
+  }
 }
