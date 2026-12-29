@@ -233,8 +233,8 @@ class _JourneyMapState extends State<_JourneyMap> {
       } else {
         scroll.animateTo(
           target,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOut,
         );
       }
     });

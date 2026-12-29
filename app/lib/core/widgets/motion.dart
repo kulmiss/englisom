@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -72,4 +73,99 @@ class _NudgeState extends State<Nudge> with SingleTickerProviderStateMixin {
       child: widget.child,
     );
   }
+}
+
+/// Plays a short movement again and again, with a rest between, so the
+/// phone is not busy all the time. It stops when the screen is hidden.
+class IdleLoop extends StatefulWidget {
+  const IdleLoop({
+    super.key,
+    required this.builder,
+    this.duration = const Duration(milliseconds: 1200),
+    this.rest = const Duration(milliseconds: 1600),
+    this.child,
+  });
+
+  /// Called with an animation that goes from 0 to 1 (it stays at 0 when the
+  /// phone asks for less motion).
+  final Widget Function(Animation<double> animation, Widget? child) builder;
+  final Duration duration;
+  final Duration rest;
+  final Widget? child;
+
+  @override
+  State<IdleLoop> createState() => _IdleLoopState();
+}
+
+class _IdleLoopState extends State<IdleLoop>
+    with SingleTickerProviderStateMixin {
+  late final _ctrl = AnimationController(vsync: this, duration: widget.duration)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) _restThenPlay();
+    });
+  Timer? _timer;
+  bool _on = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final on = !reduceMotion(context);
+    if (on == _on) return;
+    _on = on;
+    if (on) {
+      _restThenPlay();
+    } else {
+      _timer?.cancel();
+      _ctrl.value = 0;
+    }
+  }
+
+  void _restThenPlay() {
+    _timer?.cancel();
+    _timer = Timer(widget.rest, () => _ctrl.forward(from: 0));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_ctrl, widget.child);
+}
+
+/// Dots that fly out from the middle once, while [animation] goes 0 to 1.
+/// Paint it behind the thing that was won.
+class BurstPainter extends CustomPainter {
+  BurstPainter(this.animation, {required this.colors})
+    : super(repaint: animation);
+
+  final Animation<double> animation;
+  final List<Color> colors;
+
+  static const _dots = 12;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = animation.value;
+    if (t == 0 || t == 1) return;
+    final out = Curves.easeOutCubic.transform(t);
+    final center = size.center(Offset.zero);
+    final paint = Paint();
+    for (var i = 0; i < _dots; i++) {
+      final angle = i * 2 * math.pi / _dots + 0.2;
+      final far = size.shortestSide * (0.4 + out * (i.isEven ? 0.6 : 0.42));
+      paint.color = colors[i % colors.length];
+      canvas.drawCircle(
+        center + Offset(math.cos(angle), math.sin(angle)) * far,
+        (i.isEven ? 5.0 : 3.5) * (1 - t),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(BurstPainter old) => old.animation != animation;
 }
