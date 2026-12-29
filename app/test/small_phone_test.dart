@@ -1,0 +1,99 @@
+import 'package:englisom/app.dart';
+import 'package:englisom/core/router.dart';
+import 'package:englisom/data/mock/mock_content.dart';
+import 'package:englisom/data/progress.dart';
+import 'package:englisom/features/lesson/engine.dart';
+import 'package:englisom/features/lesson/lesson_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+// A small, cheap phone (320 x 568) with normal, bigger and very big text.
+// An overflow or a layout error fails these tests.
+const _sizes = [1.0, 1.3, 2.0];
+
+void _smallPhone(WidgetTester t, double scale) {
+  t.view.physicalSize = const Size(320, 568);
+  t.view.devicePixelRatio = 1;
+  t.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(t.view.reset);
+  addTearDown(t.platformDispatcher.clearAllTestValues);
+}
+
+Future<ProviderContainer> _start(WidgetTester t, String route) async {
+  final c = ProviderContainer(
+    overrides: [
+      routerProvider.overrideWith((ref) => buildRouter(initialLocation: route)),
+    ],
+  );
+  addTearDown(c.dispose);
+  // Big numbers and no hearts, so every part of every screen shows.
+  c.read(progressProvider.notifier).state = const UserProgress(
+    hearts: 0,
+    streak: 1234,
+    points: 123456,
+  );
+  await t.pumpWidget(
+    UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+  );
+  await t.pump(const Duration(seconds: 1));
+  await t.pump(const Duration(seconds: 3));
+  return c;
+}
+
+void main() {
+  for (final scale in _sizes) {
+    for (final route in [
+      '/welcome',
+      '/sign-in',
+      '/home',
+      '/placement',
+      '/stories',
+      '/settings',
+      '/daily-goal',
+      '/out-of-hearts',
+    ]) {
+      testWidgets('$route fits a small phone, text size $scale', (t) async {
+        _smallPhone(t, scale);
+        await _start(t, route);
+        final scroll = find.byType(Scrollable);
+        if (scroll.evaluate().isNotEmpty) {
+          await t.drag(scroll.first, const Offset(0, -2000));
+          await t.pump(const Duration(seconds: 2));
+        }
+      });
+    }
+
+    for (final (name, lessonId) in [
+      ('a lesson', mockLevel.units.first.lessons.first.id),
+      ('a review', reviewLessonId),
+      ('a unit test', unitTestLessonId(mockLevel.units.first.id)),
+    ]) {
+      testWidgets('$name and its end screen fit a small phone, '
+          'text size $scale', (t) async {
+        _smallPhone(t, scale);
+        final c = await _start(t, '/home');
+        c.read(routerProvider).push('/lesson/$lessonId');
+        await t.pumpAndSettle();
+        final ctrl = c.read(lessonControllerProvider(lessonId).notifier);
+        // Every question once (some wrong), then the end screen.
+        for (var n = 0; n < 200; n++) {
+          final s = c.read(lessonControllerProvider(lessonId));
+          if (s.finished || s.queue.isEmpty) break;
+          switch (s.current) {
+            case IntroCard():
+              ctrl.markSeen();
+            case MatchingExercise():
+              ctrl.matchingDone(0);
+            default:
+              ctrl.answer(n.isEven);
+              await t.pump(const Duration(milliseconds: 600));
+              ctrl.next();
+          }
+          await t.pump(const Duration(milliseconds: 600));
+        }
+        await t.pump(const Duration(seconds: 3));
+      });
+    }
+  }
+}

@@ -182,8 +182,8 @@ class _RoundAction extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
           decoration: BoxDecoration(
             color: c.primary,
             borderRadius: BorderRadius.circular(16),
@@ -193,7 +193,13 @@ class _RoundAction extends StatelessWidget {
             children: [
               Icon(icon, color: c.onPrimary),
               const SizedBox(width: 8),
-              Text(label, style: AppText.label.copyWith(color: c.onPrimary)),
+              // Big text on a small phone: the label wraps, never overflows.
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppText.label.copyWith(color: c.onPrimary),
+                ),
+              ),
             ],
           ),
         ),

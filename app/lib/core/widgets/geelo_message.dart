@@ -23,7 +23,21 @@ class GeeloMessage extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final message = _message(context);
+      // A small phone or big text: scroll instead of overflowing.
+      if (!box.hasBoundedHeight) return message;
+      return SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Center(child: message),
+        ),
+      );
+    },
+  );
+
+  Widget _message(BuildContext context) {
     final c = context.colors;
     return Padding(
       padding: const EdgeInsets.all(24),

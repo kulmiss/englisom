@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
 import '../../core/widgets/celebration.dart';
+import '../../core/widgets/fill_or_scroll.dart';
 import '../../core/widgets/flame.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/sound_on_show.dart';
@@ -35,7 +36,7 @@ class LessonDoneScreen extends ConsumerWidget {
         on: !failed,
         child: Scaffold(
           body: SafeArea(
-            child: Padding(
+            child: FillOrScroll(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
               child: Column(
                 children: [
@@ -214,17 +215,26 @@ class _StatCard extends StatelessWidget {
                     children: [
                       Icon(icon, color: color, size: 22),
                       const SizedBox(width: 6),
-                      if (count == null)
-                        Text(
-                          value,
-                          style: AppText.title.copyWith(color: valueColor),
-                        )
-                      else
-                        CountUp(
-                          value: count!,
-                          suffix: suffix,
-                          style: AppText.title.copyWith(color: valueColor),
+                      // Big text on a small phone: the number gets smaller.
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: count == null
+                              ? Text(
+                                  value,
+                                  style: AppText.title.copyWith(
+                                    color: valueColor,
+                                  ),
+                                )
+                              : CountUp(
+                                  value: count!,
+                                  suffix: suffix,
+                                  style: AppText.title.copyWith(
+                                    color: valueColor,
+                                  ),
+                                ),
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -377,7 +387,7 @@ class _OutOfHeartsScreenState extends ConsumerState<OutOfHeartsScreen> {
       sound: Sfx.fail,
       child: Scaffold(
         body: SafeArea(
-          child: Padding(
+          child: FillOrScroll(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             child: Column(
               children: [

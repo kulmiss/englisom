@@ -7,6 +7,7 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/celebration.dart';
+import '../../core/widgets/fill_or_scroll.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/sound_on_show.dart';
 import '../../core/widgets/tactile_button.dart';
@@ -129,34 +130,36 @@ class _Intro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Spacer(),
-        const Center(child: Geelo(size: 160)),
-        const SizedBox(height: 20),
-        Text(
-          So.placementTitle,
-          textAlign: TextAlign.center,
-          style: AppText.display.copyWith(color: c.ink),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          So.placementIntro,
-          textAlign: TextAlign.center,
-          style: AppText.body.copyWith(color: c.muted),
-        ),
-        const Spacer(),
-        TactileButton(label: So.placementStart, onPressed: onStart),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: onNotNow,
-          child: Text(
-            So.placementNotNow.toUpperCase(),
-            style: AppText.label.copyWith(color: c.muted),
+    return FillOrScroll(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Spacer(),
+          const Center(child: Geelo(size: 160)),
+          const SizedBox(height: 20),
+          Text(
+            So.placementTitle,
+            textAlign: TextAlign.center,
+            style: AppText.display.copyWith(color: c.ink),
           ),
-        ),
-      ],
+          const SizedBox(height: 8),
+          Text(
+            So.placementIntro,
+            textAlign: TextAlign.center,
+            style: AppText.body.copyWith(color: c.muted),
+          ),
+          const Spacer(),
+          TactileButton(label: So.placementStart, onPressed: onStart),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: onNotNow,
+            child: Text(
+              So.placementNotNow.toUpperCase(),
+              style: AppText.label.copyWith(color: c.muted),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
