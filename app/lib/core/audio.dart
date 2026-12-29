@@ -7,6 +7,35 @@ import '../data/app_prefs.dart';
 import '../data/media_cache.dart';
 import '../data/models.dart';
 
+/// The short sounds in assets/sounds, made by tools/sounds/make_sounds.py.
+enum Sfx {
+  /// A button, an answer or a tab was pressed.
+  tap,
+  correct,
+  wrong,
+
+  /// 3, 5 or 10 right answers in a row.
+  combo,
+
+  /// A lesson, story or test is done.
+  complete,
+
+  /// The daily goal is reached.
+  goal,
+
+  /// A test was not passed, or no hearts are left.
+  fail,
+
+  /// A chest opens on the map.
+  chest,
+
+  /// Something was bought with points.
+  coin,
+
+  /// Geelo hops to the next lesson.
+  hop,
+}
+
 /// Plays word audio, sound effects and vibration.
 /// A word uses the recording from the admin panel when there is one. All
 /// other words are spoken by the phone's own text-to-speech (TTS) voice, so
@@ -20,8 +49,13 @@ abstract class AudioService {
     String? url,
     String? slowUrl,
   });
-  void correct();
+
+  /// [combo]: one of several right answers in a row.
+  void correct({bool combo = false});
   void wrong();
+
+  /// A short sound, unless the learner turned sounds off.
+  void effect(Sfx sound);
 }
 
 extension SpeakWord on AudioService {
@@ -36,26 +70,34 @@ abstract class SoundPlayer {
   Future<bool> play(String source, {double rate = 1});
 
   /// A short sound from assets/sounds.
-  Future<void> effect(String name);
+  Future<void> effect(Sfx sound);
   Future<void> stop();
 }
 
 class PhoneSoundPlayer implements SoundPlayer {
   late final _voice = AudioPlayer();
-  late final _effects = AudioPlayer();
-  Future<void>? _ready;
+
+  /// One small player for each short sound. The sound stays loaded, so it
+  /// starts at once, and one sound does not cut off another.
+  final _effects = <Sfx, Future<AudioPlayer>>{};
 
   /// Never wait longer than this for a recording on a slow network: the
   /// phone's own voice says the word instead.
   static const _patience = Duration(seconds: 2);
 
-  Future<void> _setUp() => _ready ??= () async {
+  Future<AudioPlayer> _load(Sfx sound) async {
+    final player = AudioPlayer();
     // The short sounds must not stop the learner's music or the word.
-    await _effects.setAudioContext(
+    await player.setAudioContext(
       AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build(),
     );
-    await _effects.setPlayerMode(PlayerMode.lowLatency);
-  }();
+    await player.setPlayerMode(PlayerMode.lowLatency);
+    // Keep the sound loaded after it has played.
+    await player.setReleaseMode(ReleaseMode.stop);
+    await player.setVolume(.5);
+    await player.setSource(AssetSource('sounds/${sound.name}.wav'));
+    return player;
+  }
 
   @override
   Future<bool> play(String source, {double rate = 1}) async {
@@ -77,11 +119,11 @@ class PhoneSoundPlayer implements SoundPlayer {
   }
 
   @override
-  Future<void> effect(String name) async {
+  Future<void> effect(Sfx sound) async {
     try {
-      await _setUp();
-      await _effects.stop();
-      await _effects.play(AssetSource('sounds/$name.wav'), volume: .5);
+      final player = await (_effects[sound] ??= _load(sound));
+      await player.stop();
+      await player.resume();
     } catch (_) {
       // Only a nice extra.
     }
@@ -171,15 +213,20 @@ class SimpleAudioService implements AudioService {
   }
 
   @override
-  void correct() {
+  void correct({bool combo = false}) {
     if (haptics) HapticFeedback.lightImpact();
-    if (sounds) player?.effect('correct');
+    effect(combo ? Sfx.combo : Sfx.correct);
   }
 
   @override
   void wrong() {
     if (haptics) HapticFeedback.mediumImpact();
-    if (sounds) player?.effect('wrong');
+    effect(Sfx.wrong);
+  }
+
+  @override
+  void effect(Sfx sound) {
+    if (sounds) player?.effect(sound);
   }
 }
 

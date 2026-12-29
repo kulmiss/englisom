@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../audio.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 
@@ -7,13 +9,14 @@ enum TactileStyle { primary, success, red, gold, secondary }
 
 /// The main button: full width, 56 high, radius 18, with a 4 px "deep" edge.
 /// When pressed it moves down 4 px and the edge disappears.
-class TactileButton extends StatefulWidget {
+class TactileButton extends ConsumerStatefulWidget {
   const TactileButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.style = TactileStyle.primary,
     this.icon,
+    this.tapSound = true,
   });
 
   final String label;
@@ -21,12 +24,20 @@ class TactileButton extends StatefulWidget {
   final TactileStyle style;
   final IconData? icon;
 
+  /// False when pressing it makes another sound, like right or wrong.
+  final bool tapSound;
+
   @override
-  State<TactileButton> createState() => _TactileButtonState();
+  ConsumerState<TactileButton> createState() => _TactileButtonState();
 }
 
-class _TactileButtonState extends State<TactileButton> {
+class _TactileButtonState extends ConsumerState<TactileButton> {
   bool _down = false;
+
+  void _tap() {
+    if (widget.tapSound) ref.read(audioProvider).effect(Sfx.tap);
+    widget.onPressed!();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +65,7 @@ class _TactileButtonState extends State<TactileButton> {
         onTapDown: enabled ? (_) => setState(() => _down = true) : null,
         onTapCancel: () => setState(() => _down = false),
         onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onPressed,
+        onTap: enabled ? _tap : null,
         child: SizedBox(
           height: 56 + edgeH,
           child: Stack(

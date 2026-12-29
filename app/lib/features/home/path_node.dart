@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/motion.dart';
 
@@ -8,7 +10,7 @@ enum NodeKind { done, current, locked, chest, chestOpen }
 /// A round lesson button on the map, with a 6 px tactile edge. The current
 /// lesson sends out a soft ring. A lesson that was just finished, or a chest
 /// that just opened, pops with a burst of dots.
-class PathNode extends StatefulWidget {
+class PathNode extends ConsumerStatefulWidget {
   const PathNode({
     super.key,
     required this.kind,
@@ -30,10 +32,10 @@ class PathNode extends StatefulWidget {
       size + _edge + (kind == NodeKind.current ? _ring * 2 : 0);
 
   @override
-  State<PathNode> createState() => _PathNodeState();
+  ConsumerState<PathNode> createState() => _PathNodeState();
 }
 
-class _PathNodeState extends State<PathNode>
+class _PathNodeState extends ConsumerState<PathNode>
     with SingleTickerProviderStateMixin {
   bool _down = false;
 
@@ -41,7 +43,7 @@ class _PathNodeState extends State<PathNode>
     vsync: this,
     duration: const Duration(milliseconds: 1000),
     value: 1,
-  );
+  )..addListener(_playChest);
 
   // Starts a little late, so the learner is back on the map to see it.
   late final _pop = CurvedAnimation(
@@ -66,9 +68,23 @@ class _PathNodeState extends State<PathNode>
   @override
   void didUpdateWidget(PathNode old) {
     super.didUpdateWidget(old);
-    if (old.kind != widget.kind && !reduceMotion(context)) {
-      _change.forward(from: 0);
-    }
+    if (old.kind == widget.kind) return;
+    _chestSound = widget.kind == NodeKind.chestOpen;
+    reduceMotion(context) ? _playChest() : _change.forward(from: 0);
+  }
+
+  bool _chestSound = false;
+
+  /// With the burst, not before it.
+  void _playChest() {
+    if (!_chestSound || _pop.value == 0) return;
+    _chestSound = false;
+    ref.read(audioProvider).effect(Sfx.chest);
+  }
+
+  void _tap() {
+    ref.read(audioProvider).effect(Sfx.tap);
+    widget.onTap();
   }
 
   @override
@@ -177,7 +193,7 @@ class _PathNodeState extends State<PathNode>
         onTapDown: (_) => setState(() => _down = true),
         onTapCancel: () => setState(() => _down = false),
         onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
+        onTap: _tap,
         child: node,
       ),
     );

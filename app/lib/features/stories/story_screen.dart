@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/geelo_message.dart';
+import '../../core/widgets/sound_on_show.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../lesson/exercises.dart' show QuestionHeader;
 import '../lesson/widgets.dart';
@@ -79,6 +81,12 @@ class _StoryPlayerState extends ConsumerState<StoryPlayer> {
   int get _steps => _story.lines.length + _story.questions.length;
   int get _step => _question < 0 ? _shown : _story.lines.length + _question;
 
+  void _pick(StoryQuestion q, int i) {
+    setState(() => _picked = i);
+    final audio = ref.read(audioProvider);
+    i == q.answer ? audio.correct() : audio.wrong();
+  }
+
   void _continue() {
     setState(() {
       if (_question < 0 && _shown < _story.lines.length) {
@@ -107,13 +115,16 @@ class _StoryPlayerState extends ConsumerState<StoryPlayer> {
   Widget build(BuildContext context) {
     final c = context.colors;
     if (_finished) {
-      return Center(
-        child: GeeloMessage(
-          mood: GeeloMood.cheer,
-          title: So.storyDone,
-          message: So.storyDoneBody,
-          actionLabel: So.backToStories,
-          onAction: () => context.pop(),
+      return SoundOnShow(
+        sound: Sfx.complete,
+        child: Center(
+          child: GeeloMessage(
+            mood: GeeloMood.cheer,
+            title: So.storyDone,
+            message: So.storyDoneBody,
+            actionLabel: So.backToStories,
+            onAction: () => context.pop(),
+          ),
         ),
       );
     }
@@ -151,9 +162,7 @@ class _StoryPlayerState extends ConsumerState<StoryPlayer> {
                 ? _QuestionView(
                     question: q!,
                     picked: _picked,
-                    onPick: _picked == null
-                        ? (i) => setState(() => _picked = i)
-                        : null,
+                    onPick: _picked == null ? (i) => _pick(q, i) : null,
                   )
                 : ListView(
                     controller: _scroll,
