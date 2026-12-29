@@ -169,3 +169,63 @@ class BurstPainter extends CustomPainter {
   @override
   bool shouldRepaint(BurstPainter old) => old.animation != animation;
 }
+
+/// Its child gets big for a moment each time [value] changes.
+class PopOnChange extends StatefulWidget {
+  const PopOnChange({super.key, required this.value, required this.child});
+  final Object value;
+  final Widget child;
+
+  @override
+  State<PopOnChange> createState() => _PopOnChangeState();
+}
+
+class _PopOnChangeState extends State<PopOnChange>
+    with SingleTickerProviderStateMixin {
+  late final _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 500),
+    value: 1,
+  );
+
+  static final _scale = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 1, end: 1.3), weight: 35),
+    TweenSequenceItem(tween: Tween(begin: 1.3, end: 1), weight: 65),
+  ]).chain(CurveTween(curve: Curves.easeOut));
+
+  @override
+  void didUpdateWidget(PopOnChange old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value && !reduceMotion(context)) {
+      _ctrl.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ScaleTransition(scale: _ctrl.drive(_scale), child: widget.child);
+}
+
+/// Builds with a number that grows from 0 to [value], and moves on when
+/// [value] changes. For bars and charts.
+class GrowTo extends StatelessWidget {
+  const GrowTo({super.key, required this.value, required this.builder});
+  final double value;
+  final Widget Function(double value) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: value),
+    duration: reduceMotion(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 700),
+    curve: Curves.easeOutCubic,
+    builder: (_, v, _) => builder(v),
+  );
+}

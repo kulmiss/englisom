@@ -76,7 +76,7 @@ class _GeeloState extends State<Geelo> with TickerProviderStateMixin {
   void _restThenBreathe() {
     _rest?.cancel();
     // Not always the same pause, so he does not look like a machine.
-    _rest = Timer(Duration(milliseconds: 700 + (_breaths % 3) * 500), () {
+    _rest = Timer(Duration(milliseconds: 2200 + (_breaths % 3) * 800), () {
       _breaths++;
       _idle.forward(from: 0);
     });

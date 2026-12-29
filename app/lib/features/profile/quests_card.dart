@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/tab_page.dart';
 import '../../data/quests.dart';
 
@@ -55,10 +56,13 @@ class _QuestRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Icon(
-              done ? Icons.check_circle_rounded : Icons.circle_outlined,
-              color: done ? c.success : c.track,
-              size: 22,
+            PopOnChange(
+              value: done,
+              child: Icon(
+                done ? Icons.check_circle_rounded : Icons.circle_outlined,
+                color: done ? c.success : c.track,
+                size: 22,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -72,11 +76,14 @@ class _QuestRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
+                    child: GrowTo(
                       value: value / quest.target,
-                      minHeight: 8,
-                      color: done ? c.success : c.gold,
-                      backgroundColor: c.track,
+                      builder: (v) => LinearProgressIndicator(
+                        value: v,
+                        minHeight: 8,
+                        color: done ? c.success : c.gold,
+                        backgroundColor: c.track,
+                      ),
                     ),
                   ),
                 ],

@@ -294,16 +294,20 @@ class CountUp extends StatelessWidget {
 /// Pops its child in with a little bounce (e.g. the tick after a right
 /// answer).
 class PopIn extends StatelessWidget {
-  const PopIn({super.key, required this.child});
+  const PopIn({super.key, required this.child, this.order = 0});
   final Widget child;
+
+  /// Things with a higher number come a little later: 0, 1, 2...
+  final int order;
 
   @override
   Widget build(BuildContext context) {
     if (_reduceMotion(context)) return child;
+    final wait = order * 120;
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.3, end: 1),
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.elasticOut,
+      tween: Tween(begin: order == 0 ? 0.3 : 0, end: 1),
+      duration: Duration(milliseconds: 500 + wait),
+      curve: Interval(wait / (500 + wait), 1, curve: Curves.elasticOut),
       builder: (_, v, child) => Transform.scale(scale: v, child: child),
       child: child,
     );

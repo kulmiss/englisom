@@ -6,6 +6,7 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo_avatar.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/tab_page.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
@@ -432,14 +433,26 @@ class _WeekChart extends StatelessWidget {
                     label: '${points[i]}',
                     child: Column(
                       children: [
-                        Container(
-                          height: 4 + 80 * points[i] / most,
-                          margin: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: BoxDecoration(
-                            color: i == points.length - 1
-                                ? c.primary
-                                : c.primarySoft,
-                            borderRadius: BorderRadius.circular(8),
+                        // The box keeps its size, so only the bar moves.
+                        SizedBox(
+                          height: total == 0 ? 4 : 84,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: GrowTo(
+                              value: 4 + 80 * points[i] / most,
+                              builder: (height) => Container(
+                                height: height,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: i == points.length - 1
+                                      ? c.primary
+                                      : c.primarySoft,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),
