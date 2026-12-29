@@ -8,10 +8,13 @@ use App\Filament\Resources\Items\Pages\ListItems;
 use App\Filament\Resources\Lessons\LessonResource;
 use App\Filament\Resources\Lessons\Pages\EditLesson;
 use App\Filament\Resources\Lessons\RelationManagers\ItemsRelationManager;
+use App\Filament\Resources\Lessons\RelationManagers\QuestionsRelationManager;
 use App\Filament\Resources\Levels\LevelResource;
 use App\Filament\Resources\Levels\Pages\CreateLevel;
 use App\Filament\Resources\Levels\Pages\EditLevel;
+use App\Filament\Resources\Units\Pages\EditUnit;
 use App\Filament\Resources\Units\Pages\ListUnits;
+use App\Filament\Resources\Units\RelationManagers\UnitTestQuestionsRelationManager;
 use App\Filament\Resources\Units\UnitResource;
 use App\Filament\Widgets\LearnersChart;
 use App\Filament\Widgets\StatsOverview;
@@ -58,6 +61,34 @@ class ContentAdminTest extends AdminTestCase
             ->assertHasNoActionErrors();
 
         $this->assertDatabaseHas('items', ['lesson_id' => $lesson->id, 'english' => 'Water']);
+    }
+
+    public function test_a_question_can_only_be_about_a_word_of_its_lesson_or_unit(): void
+    {
+        $lesson = Lesson::factory()->create();
+        $mine = Item::factory()->for($lesson)->create(['english' => 'Water']);
+        $sameUnit = Item::factory()->for(Lesson::factory()->for($lesson->unit))->create(['english' => 'Bread']);
+        $elsewhere = Item::factory()->create(['english' => 'Camel']);
+
+        // In a lesson: only its own words.
+        Livewire::test(QuestionsRelationManager::class, ['ownerRecord' => $lesson, 'pageClass' => EditLesson::class])
+            ->callAction(TestAction::make('create')->table(), data: ['type' => 'typing', 'direction' => 'so_en', 'prompt' => 'Biyo', 'answer' => ['Water'], 'item_id' => $elsewhere->id, 'status' => 'draft'])
+            ->assertHasActionErrors(['item_id']);
+        Livewire::test(QuestionsRelationManager::class, ['ownerRecord' => $lesson, 'pageClass' => EditLesson::class])
+            ->callAction(TestAction::make('create')->table(), data: ['type' => 'typing', 'direction' => 'so_en', 'prompt' => 'Biyo', 'answer' => ['Water'], 'item_id' => $mine->id, 'status' => 'draft'])
+            ->assertHasNoActionErrors();
+
+        // In a unit test: any word of the unit.
+        Livewire::test(UnitTestQuestionsRelationManager::class, ['ownerRecord' => $lesson->unit, 'pageClass' => EditUnit::class])
+            ->callAction(TestAction::make('create')->table(), data: ['type' => 'typing', 'direction' => 'so_en', 'prompt' => 'Rooti', 'answer' => ['Bread'], 'item_id' => $sameUnit->id, 'status' => 'draft'])
+            ->assertHasNoActionErrors();
+        Livewire::test(UnitTestQuestionsRelationManager::class, ['ownerRecord' => $lesson->unit, 'pageClass' => EditUnit::class])
+            ->callAction(TestAction::make('create')->table(), data: ['type' => 'typing', 'direction' => 'so_en', 'prompt' => 'Geel', 'answer' => ['Camel'], 'item_id' => $elsewhere->id, 'status' => 'draft'])
+            ->assertHasActionErrors(['item_id']);
+
+        $this->assertDatabaseHas('questions', ['item_id' => $mine->id]);
+        $this->assertDatabaseHas('questions', ['item_id' => $sameUnit->id]);
+        $this->assertDatabaseMissing('questions', ['item_id' => $elsewhere->id]);
     }
 
     public function test_admin_can_publish_many_words_at_once(): void
