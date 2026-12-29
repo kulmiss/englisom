@@ -1,4 +1,8 @@
+import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 
 import 'package:englisom/core/app_info.dart';
 import 'package:englisom/core/l10n/so.dart';
@@ -375,6 +379,38 @@ void main() {
     });
     expect(MediaCache.nameFor('$url/audio/a.mp3'), endsWith('audio_a.mp3'));
   });
+
+  test(
+    'a saved file that is already gone does not stop new downloads',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('media');
+      addTearDown(() => dir.delete(recursive: true));
+      final dio = Dio()..httpClientAdapter = _Bytes();
+      const old = 'https://x.test/storage/audio/old.mp3';
+      const fresh = 'https://x.test/storage/audio/new.mp3';
+      final first = MediaCache(dir, dio: dio, onMobileData: () async => false);
+      await first.open();
+      await first.fill({old}, wifiOnly: false);
+      expect(first.pathFor(old), isNotNull);
+      // Removed by the phone (for example to free space) while the app ran.
+      await File(first.pathFor(old)!).delete();
+      await first.fill({fresh}, wifiOnly: false);
+      expect(first.pathFor(fresh), isNotNull);
+    },
+  );
+}
+
+/// Answers every download with a few bytes.
+class _Bytes implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromBytes([1, 2, 3], 200);
+
+  @override
+  void close({bool force = false}) {}
 }
 
 class _GoogleApi extends FakeApi {

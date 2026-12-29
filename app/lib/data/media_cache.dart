@@ -94,7 +94,11 @@ class MediaCache {
       final wanted = {for (final u in urls) nameFor(u)};
       for (final old in _files.difference(wanted).toList()) {
         _files.remove(old);
-        await File('${folder.path}/$old').delete();
+        try {
+          await File('${folder.path}/$old').delete();
+        } catch (_) {
+          // Already gone: the downloads below must still run.
+        }
       }
       for (final url in urls) {
         final name = nameFor(url);
