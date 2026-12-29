@@ -188,6 +188,9 @@ class AuthService {
   Future<void> _clearLocalData() async {
     await ref.read(databaseProvider)?.clearUserData();
     ref.read(questsProvider.notifier).clear();
+    await ref
+        .read(sharedPrefsProvider)
+        ?.remove(ProgressNotifier.reviewHeartsKey);
     ref.invalidate(syncProvider);
     ref.invalidate(progressProvider);
     ref.invalidate(mistakesProvider);

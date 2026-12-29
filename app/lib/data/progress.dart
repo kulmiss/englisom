@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/l10n/so.dart';
+import 'app_prefs.dart';
 import 'content_repository.dart';
 import 'local/database_provider.dart';
 import 'models.dart';
@@ -569,9 +570,38 @@ class ProgressNotifier extends Notifier<UserProgress> {
           : {...state.completed, lessonId: accuracy > best ? accuracy : best},
       learnedWords: {...state.learnedWords, ...wordIds},
     );
-    // A review of 3 or more due words gives back 1 heart (server rule).
-    if (lessonId < 0 && wordIds.length >= 3) _addHeart();
+    // A review of 3 or more due words gives back 1 heart, at most 5 times a
+    // day (server rule). Without the limit the phone would show hearts the
+    // server does not give, and offline lessons played with them would earn
+    // nothing on the server.
+    if (lessonId < 0 && wordIds.length >= 3 && _takeReviewHeart()) {
+      _addHeart();
+    }
     return goal;
+  }
+
+  /// Practice gives back at most this many hearts a day.
+  static const reviewHeartsPerDay = 5;
+  static const reviewHeartsKey = 'review_hearts';
+  String? _reviewHeartsMemory;
+
+  /// True (and counted) when practice may still give a heart today.
+  bool _takeReviewHeart([DateTime? at]) {
+    final now = at ?? DateTime.now();
+    final day =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+    final sp = ref.read(sharedPrefsProvider);
+    final saved = (sp?.getString(reviewHeartsKey) ?? _reviewHeartsMemory)
+        ?.split(':');
+    final given = saved != null && saved.length == 2 && saved[0] == day
+        ? int.tryParse(saved[1]) ?? 0
+        : 0;
+    if (given >= reviewHeartsPerDay) return false;
+    final value = '$day:${given + 1}';
+    _reviewHeartsMemory = value;
+    sp?.setString(reviewHeartsKey, value);
+    return true;
   }
 
   /// Adds points to the total, today and this week, and counts the day for

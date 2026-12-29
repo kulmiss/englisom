@@ -259,6 +259,29 @@ void main() {
     expect(api.calls.where((x) => x == 'POST /devices').length, 2);
   });
 
+  test('practice gives back at most 5 hearts a day, like the server', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final n = c.read(progressProvider.notifier);
+    void review() => n.finishLesson(
+      lessonId: -1,
+      accuracy: 1,
+      points: 0,
+      wordIds: const [1, 2, 3],
+    );
+    n.state = const UserProgress(hearts: 0);
+    for (var i = 0; i < 3; i++) {
+      review();
+    }
+    expect(c.read(progressProvider).hearts, 3);
+    n.state = n.state.copyWith(hearts: 0);
+    for (var i = 0; i < 3; i++) {
+      review();
+    }
+    // Only 2 more: 5 hearts from practice today.
+    expect(c.read(progressProvider).hearts, 2);
+  });
+
   test('versions are compared as numbers', () {
     expect(isOlderVersion('1.2.0', '1.10.0'), isTrue);
     expect(isOlderVersion('1.10.0', '1.2.0'), isFalse);
