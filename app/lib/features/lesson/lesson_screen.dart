@@ -168,6 +168,11 @@ class _PlayerState extends ConsumerState<_Player> {
     }
     final ex = run.current;
     final revealed = run.result != AnswerResult.none;
+    final mood = switch (run.result) {
+      AnswerResult.none => GeeloMood.happy,
+      AnswerResult.correct => GeeloMood.cheer,
+      AnswerResult.wrong => GeeloMood.sad,
+    };
     final unitTitle = isMadeLesson(widget.lessonId)
         ? run.lesson.title
         : ref
@@ -186,11 +191,13 @@ class _PlayerState extends ConsumerState<_Player> {
       ChoiceExercise() => ChoiceView(
         ex: ex,
         revealed: revealed,
+        mood: mood,
         onPending: _setCheck,
       ),
       TypingExercise() => TypingView(
         ex: ex,
         revealed: revealed,
+        mood: mood,
         onPending: _setCheck,
       ),
       ListeningExercise() => ListeningView(
@@ -202,6 +209,7 @@ class _PlayerState extends ConsumerState<_Player> {
       SentenceExercise() => SentenceView(
         ex: ex,
         revealed: revealed,
+        mood: mood,
         onPending: _setCheck,
       ),
       MatchingExercise() => MatchingView(ex: ex, onDone: _ctrl.matchingDone),

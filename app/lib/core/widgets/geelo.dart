@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -6,12 +7,92 @@ enum GeeloMood { happy, cheer, sad }
 
 /// Geelo, the EngliSom camel. Drawn in code so it is tiny and sharp
 /// at any size (no image files, fast on low-end phones).
-/// A Lottie version can replace this later.
-class Geelo extends StatelessWidget {
-  const Geelo({super.key, this.size = 120, this.mood = GeeloMood.happy});
+///
+/// He is alive: every few seconds he breathes and blinks, and he hops or
+/// droops when his [mood] changes. Between those moves nothing is drawn, to
+/// save battery. He stands still when the phone asks for less motion, or
+/// when [animate] is false (small avatars).
+class Geelo extends StatefulWidget {
+  const Geelo({
+    super.key,
+    this.size = 120,
+    this.mood = GeeloMood.happy,
+    this.animate = true,
+  });
 
   final double size;
   final GeeloMood mood;
+  final bool animate;
+
+  @override
+  State<Geelo> createState() => _GeeloState();
+}
+
+class _GeeloState extends State<Geelo> with TickerProviderStateMixin {
+  /// One breath with a blink.
+  late final _idle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..addStatusListener(_onIdleStatus);
+
+  /// The hop or droop after a mood change. 1 = finished.
+  late final _react = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: 1,
+  );
+
+  Timer? _rest;
+  int _breaths = 0;
+  bool _moving = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _updateMoving();
+  }
+
+  @override
+  void didUpdateWidget(Geelo old) {
+    super.didUpdateWidget(old);
+    _updateMoving();
+    if (_moving && old.mood != widget.mood) _react.forward(from: 0);
+  }
+
+  void _updateMoving() {
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final moving = widget.animate && !reduce;
+    if (moving == _moving) return;
+    _moving = moving;
+    if (moving) {
+      _restThenBreathe();
+    } else {
+      _rest?.cancel();
+      _idle.value = 0;
+      _react.value = 1;
+    }
+  }
+
+  void _restThenBreathe() {
+    _rest?.cancel();
+    // Not always the same pause, so he does not look like a machine.
+    _rest = Timer(Duration(milliseconds: 700 + (_breaths % 3) * 500), () {
+      _breaths++;
+      _idle.forward(from: 0);
+    });
+  }
+
+  void _onIdleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && _moving) _restThenBreathe();
+  }
+
+  @override
+  void dispose() {
+    _rest?.cancel();
+    _idle.dispose();
+    _react.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,17 +100,30 @@ class Geelo extends StatelessWidget {
       label: 'Geelo',
       image: true,
       child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(painter: _GeeloPainter(mood)),
+        width: widget.size,
+        height: widget.size,
+        // Only Geelo is drawn again when he moves, not the screen behind.
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _GeeloPainter(widget.mood, _idle, _react),
+          ),
+        ),
       ),
     );
   }
 }
 
 class _GeeloPainter extends CustomPainter {
-  _GeeloPainter(this.mood);
+  _GeeloPainter(this.mood, this.idle, this.react)
+    : super(repaint: Listenable.merge([idle, react]));
+
   final GeeloMood mood;
+  final Animation<double> idle;
+  final Animation<double> react;
+
+  /// 0 to 1 to 0 while [t] goes from [from] to [to], and 0 outside.
+  static double _bump(double t, double from, double to) =>
+      t <= from || t >= to ? 0 : math.sin((t - from) / (to - from) * math.pi);
 
   static const _body = Color(0xFFE8A35A);
   static const _dark = Color(0xFFCF7F3A);
@@ -45,9 +139,31 @@ class _GeeloPainter extends CustomPainter {
     canvas.scale(size.width / 100, size.height / 100);
     final p = Paint()..isAntiAlias = true;
 
-    // Shadow
+    // The pose. All of these are 0 when he stands still.
+    final breath = _bump(idle.value, 0, 1);
+    final blink = _bump(idle.value, 0.4, 0.52);
+    final earFlick = _bump(idle.value, 0.62, 0.8);
+    final r = react.value;
+    final cheer = mood == GeeloMood.cheer;
+    // Right answer: two hops, the second one smaller.
+    final hop = cheer
+        ? _bump(r, 0.08, 0.55) * 11 + _bump(r, 0.6, 0.95) * 5
+        : 0.0;
+    // Wrong answer: the head sinks and stays low.
+    final droop = mood == GeeloMood.sad ? Curves.easeOutBack.transform(r) : 0.0;
+
+    // Shadow: smaller while he is in the air.
     p.color = _shadow;
-    canvas.drawOval(const Rect.fromLTWH(14, 88, 56, 7), p);
+    final air = 1 - hop * 0.035;
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: const Offset(42, 91.5),
+        width: 56 * air,
+        height: 7 * air,
+      ),
+      p,
+    );
+    canvas.translate(0, -hop);
 
     // Legs
     p.color = _dark;
@@ -60,8 +176,16 @@ class _GeeloPainter extends CustomPainter {
 
     // Body + hump
     p.color = _body;
-    canvas.drawOval(const Rect.fromLTWH(10, 44, 62, 36), p);
-    canvas.drawCircle(const Offset(36, 46), 15, p);
+    canvas.drawOval(
+      Rect.fromLTRB(10, 44 - breath * 1.4, 72, 80 + breath * 0.6),
+      p,
+    );
+    canvas.drawCircle(Offset(36, 46 - breath * 1.6), 15 + breath * 0.5, p);
+
+    // Neck and head move together, around the bottom of the neck.
+    canvas.translate(64, 58 - breath * 1.6);
+    canvas.rotate(droop * 0.16 - hop * 0.008);
+    canvas.translate(-64, -58);
 
     // Neck
     final neck = Path()
@@ -76,7 +200,7 @@ class _GeeloPainter extends CustomPainter {
     p.color = _dark;
     canvas.save();
     canvas.translate(67, 15);
-    canvas.rotate(-0.25);
+    canvas.rotate(-0.25 - earFlick * 0.45 - droop * 0.5);
     canvas.drawOval(const Rect.fromLTWH(-3, -6, 7, 12), p);
     canvas.restore();
 
@@ -91,7 +215,7 @@ class _GeeloPainter extends CustomPainter {
     canvas.drawCircle(const Offset(91, 29), 1.1, p);
 
     // Eye
-    if (mood == GeeloMood.cheer) {
+    if (cheer) {
       final eyeLine = Paint()
         ..color = _eye
         ..style = PaintingStyle.stroke
@@ -106,9 +230,18 @@ class _GeeloPainter extends CustomPainter {
       );
     } else {
       p.color = _eye;
-      canvas.drawCircle(const Offset(74, 22), 3.2, p);
-      p.color = Colors.white;
-      canvas.drawCircle(const Offset(75, 21), 1.1, p);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: const Offset(74, 22),
+          width: 6.4,
+          height: 6.4 * (1 - blink * 0.85),
+        ),
+        p,
+      );
+      if (blink < 0.5) {
+        p.color = Colors.white;
+        canvas.drawCircle(const Offset(75, 21), 1.1, p);
+      }
     }
     if (mood == GeeloMood.sad) {
       final brow = Paint()
@@ -183,5 +316,6 @@ class _GeeloPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GeeloPainter old) => old.mood != mood;
+  bool shouldRepaint(_GeeloPainter old) =>
+      old.mood != mood || old.idle != idle || old.react != react;
 }

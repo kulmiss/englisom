@@ -208,10 +208,14 @@ class ChoiceView extends ConsumerStatefulWidget {
     required this.ex,
     required this.revealed,
     required this.onPending,
+    this.mood = GeeloMood.happy,
   });
   final ChoiceExercise ex;
   final bool revealed;
   final OnPending onPending;
+
+  /// Geelo's face: he reacts to the answer.
+  final GeeloMood mood;
 
   @override
   ConsumerState<ChoiceView> createState() => _ChoiceViewState();
@@ -260,7 +264,7 @@ class _ChoiceViewState extends ConsumerState<ChoiceView> {
         ),
         Row(
           children: [
-            const Geelo(size: 96),
+            Geelo(size: 96, mood: widget.mood),
             const SizedBox(width: 8),
             Flexible(
               // An admin's question may be written in Somali: the phone's
@@ -348,10 +352,14 @@ class TypingView extends StatefulWidget {
     required this.ex,
     required this.revealed,
     required this.onPending,
+    this.mood = GeeloMood.happy,
   });
   final TypingExercise ex;
   final bool revealed;
   final OnPending onPending;
+
+  /// Geelo's face: he reacts to the answer.
+  final GeeloMood mood;
 
   @override
   State<TypingView> createState() => _TypingViewState();
@@ -391,7 +399,7 @@ class _TypingViewState extends State<TypingView> {
         ),
         Row(
           children: [
-            const Geelo(size: 80),
+            Geelo(size: 80, mood: widget.mood),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -658,10 +666,14 @@ class SentenceView extends StatefulWidget {
     required this.ex,
     required this.revealed,
     required this.onPending,
+    this.mood = GeeloMood.happy,
   });
   final SentenceExercise ex;
   final bool revealed;
   final OnPending onPending;
+
+  /// Geelo's face: he reacts to the answer.
+  final GeeloMood mood;
 
   @override
   State<SentenceView> createState() => _SentenceViewState();
@@ -718,7 +730,7 @@ class _SentenceViewState extends State<SentenceView> {
         QuestionHeader(caption: So.practice, title: So.buildSentence),
         Row(
           children: [
-            const Geelo(size: 80),
+            Geelo(size: 80, mood: widget.mood),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

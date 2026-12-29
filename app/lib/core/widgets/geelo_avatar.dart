@@ -39,7 +39,7 @@ class GeeloAvatar extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
       alignment: Alignment.center,
-      child: Geelo(size: size * 0.85, mood: moods[i]),
+      child: Geelo(size: size * 0.85, mood: moods[i], animate: false),
     );
   }
 }
