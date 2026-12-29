@@ -91,6 +91,17 @@ void main() {
     }
   }
 
+  testWidgets('tab names changed in the admin panel show up', (tester) async {
+    addTearDown(() => So.custom = const {});
+    final c = await _open(tester, So.tabReview);
+    So.custom = const {'tabShop': 'Suuq'};
+    // Any rebuild of the tab bar (here: a new tab) shows the new name.
+    await tester.tap(find.bySemanticsLabel(So.tabWords).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Suuq'), findsOneWidget);
+    expect(c, isNotNull);
+  });
+
   testWidgets('words tab builds only the rows in view', (tester) async {
     final c = await _open(tester, So.tabWords);
     final ids = {
