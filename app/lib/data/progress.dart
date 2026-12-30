@@ -658,7 +658,12 @@ class ProgressNotifier extends Notifier<UserProgress> {
       points: state.points + points,
       todayPoints: state.todayPoints + points,
       weekPoints: week,
-      streak: firstToday ? state.streak + 1 : state.streak,
+      // With a server, only the server adds a streak day: a lesson done
+      // offline and sent on a later day does not count for the streak.
+      // So the phone never shows a day the server may not give.
+      streak: firstToday && ref.read(apiClientProvider) == null
+          ? state.streak + 1
+          : state.streak,
     );
     return !wasReached && state.dailyGoalReached;
   }

@@ -312,6 +312,16 @@ void main() {
     expect(p.pointsDay, key(now));
   });
 
+  test('offline, a lesson does not add a streak day on the phone', () async {
+    final api = FakeApi()..online = false;
+    final c = make(api);
+    final n = c.read(progressProvider.notifier);
+    n.state = const UserProgress(streak: 4);
+    n.finishLesson(lessonId: 1, accuracy: 1, points: 12, wordIds: const []);
+    await pumpEventQueue();
+    expect(c.read(progressProvider).streak, 4);
+  });
+
   test('practice gives back at most 5 hearts a day, like the server', () {
     final c = ProviderContainer();
     addTearDown(c.dispose);
