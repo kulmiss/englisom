@@ -150,7 +150,7 @@ Lesson buildReviewLesson(Level level, UserProgress p, DateTime now) {
   final ids = p.dueWords(now).where(byId.containsKey).take(reviewSize);
   return Lesson(
     id: reviewLessonId,
-    unitId: level.units.first.id,
+    unitId: level.units.firstOrNull?.id ?? 0,
     title: 'Dib u eeg',
     items: [for (final id in ids) byId[id]!],
   );
@@ -171,7 +171,7 @@ Lesson buildMistakesLesson(Level level, Map<int, int> mistakes) {
       .take(reviewSize);
   return Lesson(
     id: mistakesLessonId,
-    unitId: level.units.first.id,
+    unitId: level.units.firstOrNull?.id ?? 0,
     title: 'Khaladaadkaaga',
     items: [for (final id in ids) byId[id]!],
   );
