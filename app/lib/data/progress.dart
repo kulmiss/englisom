@@ -64,6 +64,7 @@ class UserProgress {
     this.plusUntil,
     this.nextHeartAt,
     this.pointsDay,
+    this.lastStreakDay,
   });
 
   final String name;
@@ -102,6 +103,9 @@ class UserProgress {
   /// belong to. Null when not known yet.
   final String? pointsDay;
 
+  /// The last day (yyyy-mm-dd) the server counted for the streak.
+  final String? lastStreakDay;
+
   /// The same progress on the day of [now]: after midnight, today's points
   /// start again from 0 and the week moves on. The app may stay offline
   /// for days, so this cannot wait for the server.
@@ -114,7 +118,15 @@ class UserProgress {
     final days = (today.difference(last).inHours + 12) ~/ 24;
     if (days <= 0) return this; // The clock went back: keep what we have.
     final moved = days.clamp(0, weekPoints.length);
+    // Like the server: more missed days than streak freezes ends the streak.
+    final lastStreak = lastStreakDay == null
+        ? null
+        : DateTime.tryParse(lastStreakDay!);
+    final missed = lastStreak == null
+        ? 0
+        : (today.difference(lastStreak).inHours + 12) ~/ 24 - 1;
     return copyWith(
+      streak: missed > streakFreezes ? 0 : streak,
       todayPoints: 0,
       weekPoints: [
         ...weekPoints.skip(moved),
@@ -177,6 +189,7 @@ class UserProgress {
     'plus_until': plusUntil?.toIso8601String(),
     'next_heart_at': nextHeartAt?.toIso8601String(),
     'points_day': pointsDay,
+    'last_streak_day': lastStreakDay,
   };
 
   factory UserProgress.fromJson(Map<String, dynamic> j) {
@@ -217,6 +230,7 @@ class UserProgress {
       plusUntil: date(j['plus_until']),
       nextHeartAt: date(j['next_heart_at']),
       pointsDay: j['points_day'] as String?,
+      lastStreakDay: j['last_streak_day'] as String?,
     );
   }
 
@@ -258,6 +272,7 @@ class UserProgress {
     plusUntil: plusUntil ?? this.plusUntil,
     nextHeartAt: nextHeartAt != null ? nextHeartAt() : this.nextHeartAt,
     pointsDay: pointsDay ?? this.pointsDay,
+    lastStreakDay: lastStreakDay,
   );
 }
 
@@ -386,6 +401,9 @@ class ProgressNotifier extends Notifier<UserProgress> {
       todayPoints: state.todayPoints,
       weekPoints: state.weekPoints,
       pointsDay: state.pointsDay,
+      lastStreakDay: u.containsKey('last_streak_date')
+          ? u['last_streak_date'] as String?
+          : state.lastStreakDay,
       completed: state.completed,
       passedUnits: state.passedUnits,
       learnedWords: state.learnedWords,

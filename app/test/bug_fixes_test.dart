@@ -322,6 +322,34 @@ void main() {
     expect(c.read(progressProvider).streak, 4);
   });
 
+  test('offline after missed days, the lost streak shows 0', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final n = c.read(progressProvider.notifier);
+    String key(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    final now = DateTime.now();
+    final day = const Duration(days: 1);
+    // Last counted 3 days ago, 1 freeze: 2 missed days end the streak.
+    n.state = UserProgress(
+      streak: 8,
+      streakFreezes: 1,
+      pointsDay: key(now.subtract(day)),
+      lastStreakDay: key(now.subtract(day * 3)),
+    );
+    n.newDay(now);
+    expect(c.read(progressProvider).streak, 0);
+    // Last counted yesterday: the streak is still alive today.
+    n.state = UserProgress(
+      streak: 8,
+      pointsDay: key(now.subtract(day)),
+      lastStreakDay: key(now.subtract(day)),
+    );
+    n.newDay(now);
+    expect(c.read(progressProvider).streak, 8);
+  });
+
   test('practice gives back at most 5 hearts a day, like the server', () {
     final c = ProviderContainer();
     addTearDown(c.dispose);
