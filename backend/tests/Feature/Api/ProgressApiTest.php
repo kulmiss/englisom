@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\Lesson;
 use App\Models\PointBoost;
 use App\Models\Question;
+use App\Models\ShopItem;
 use App\Models\User;
 use Database\Seeders\AppDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -214,6 +215,17 @@ class ProgressApiTest extends TestCase
         $this->sync($this->attempt([true]))->assertJsonPath('new_badges.0.key', 'first_lesson');
         $this->sync($this->attempt([true]))->assertJsonCount(0, 'new_badges');
         $this->getJson('/api/v1/badges')->assertJsonPath('badges.0.key', 'first_lesson');
+    }
+
+    public function test_points_spent_in_the_shop_still_count_for_the_points_badge(): void
+    {
+        Badge::create(['key' => 'points_50', 'title_so' => '50 dhibcood', 'rule' => 'points', 'threshold' => 50, 'sort_order' => 9]);
+        $this->user->forceFill(['points' => 15])->save();
+        $item = ShopItem::create(['key' => 'streak_freeze', 'title_so' => 'Barafaha', 'price_points' => 30]);
+        $this->user->purchases()->create(['shop_item_id' => $item->id, 'points_spent' => 30]);
+
+        // 15 points left + 30 spent + this lesson: more than 50 earned.
+        $this->sync($this->attempt([true]))->assertJsonPath('new_badges.0.key', 'points_50');
     }
 
     public function test_weekly_summary(): void

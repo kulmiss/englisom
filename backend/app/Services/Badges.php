@@ -31,7 +31,8 @@ class Badges
     {
         return match ($rule) {
             'streak_days' => $user->streak_days,
-            'points' => $user->points,
+            // Points earned, so spending points in the shop does not take the badge further away.
+            'points' => $user->points + (int) $user->purchases()->sum('points_spent'),
             'lessons_completed' => $user->lessonProgress()->where('status', 'completed')->count(),
             'words_learned' => $user->itemProgress()->where('box', '>=', 2)->count(),
             default => 0,
