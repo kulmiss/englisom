@@ -1,6 +1,9 @@
 import 'package:englisom/app.dart';
 import 'package:englisom/core/router.dart';
+import 'package:englisom/data/content_repository.dart';
 import 'package:englisom/data/mock/mock_content.dart';
+import 'package:englisom/data/models.dart';
+import 'package:englisom/core/l10n/so.dart';
 import 'package:englisom/data/progress.dart';
 import 'package:englisom/features/lesson/engine.dart';
 import 'package:englisom/features/lesson/lesson_controller.dart';
@@ -96,4 +99,49 @@ void main() {
       });
     }
   }
+
+  testWidgets('a long grammar tip fits a small phone', (t) async {
+    _smallPhone(t, 2.0);
+    // Every unit gets a long tip, whichever button is pressed.
+    final units = [
+      for (final u in mockLevel.units)
+        Unit(
+          id: u.id,
+          number: u.number,
+          title: u.title,
+          lessons: u.lessons,
+          grammarTip: List.filled(30, 'Talo dheer oo naxwe ah.').join(' '),
+        ),
+    ];
+    final c = ProviderContainer(
+      overrides: [
+        routerProvider.overrideWith(
+          (ref) => buildRouter(initialLocation: '/home'),
+        ),
+        levelProvider.overrideWith((ref) async => mockLevel.withUnits(units)),
+      ],
+    );
+    addTearDown(c.dispose);
+    await t.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+    );
+    await t.pump(const Duration(seconds: 2));
+    // The header covers the button in this small view: press it directly.
+    t
+        .widget<GestureDetector>(
+          find
+              .descendant(
+                of: find.bySemanticsLabel(So.grammarTip).first,
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        )
+        .onTap!();
+    await t.pump(const Duration(seconds: 1));
+    expect(
+      find.textContaining('Talo dheer', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(t.takeException(), isNull);
+  });
 }
