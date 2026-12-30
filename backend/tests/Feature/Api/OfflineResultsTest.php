@@ -7,7 +7,9 @@ use App\Http\Controllers\Api\ItemController;
 use App\Models\ErrorReport;
 use App\Models\Item;
 use App\Models\Lesson;
+use App\Models\PointBoost;
 use App\Models\Purchase;
+use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\AppDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,6 +64,16 @@ class OfflineResultsTest extends TestCase
     {
         $this->assertDatabaseHas('lesson_progress', ['user_id' => $this->user->id, 'lesson_id' => $this->lesson->id, 'status' => 'completed']);
         $this->assertGreaterThan(0, $this->user->fresh()->points);
+    }
+
+    public function test_double_points_count_when_the_lesson_was_done(): void
+    {
+        PointBoost::create(['title' => 'Eid', 'multiplier' => 2, 'starts_at' => now()->subHours(5), 'ends_at' => now()->subHours(2)]);
+
+        $normal = 2 * (int) Setting::get('points_per_correct_answer') + (int) Setting::get('points_per_lesson');
+
+        // Done offline during the event, sent after it ended: still double.
+        $this->sync($this->lesson([true, true], now()->subHours(3)))->assertJsonPath('results.0.points', 2 * $normal);
     }
 
     public function test_a_result_counts_after_the_lesson_was_unpublished(): void

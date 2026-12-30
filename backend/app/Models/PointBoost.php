@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\LogsAdminActivity;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -22,9 +23,11 @@ class PointBoost extends Model
         ];
     }
 
-    /** The multiplier right now (1 when there is no event). */
-    public static function currentMultiplier(): int
+    /** The multiplier at a time, or right now (1 when there is no event). */
+    public static function currentMultiplier(?CarbonInterface $at = null): int
     {
-        return (int) (static::where('starts_at', '<=', now())->where('ends_at', '>', now())->max('multiplier') ?? 1);
+        $at ??= now();
+
+        return (int) (static::where('starts_at', '<=', $at)->where('ends_at', '>', $at)->max('multiplier') ?? 1);
     }
 }
