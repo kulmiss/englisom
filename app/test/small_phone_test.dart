@@ -144,4 +144,36 @@ void main() {
     );
     expect(t.takeException(), isNull);
   });
+
+  Future<void> openAt(WidgetTester t, String route) async {
+    _smallPhone(t, 2.0);
+    final c = ProviderContainer(
+      overrides: [
+        routerProvider.overrideWith(
+          (ref) => buildRouter(initialLocation: route),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    await t.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+    );
+    await t.pump(const Duration(seconds: 2));
+  }
+
+  testWidgets('the delete-account sheet fits a small phone', (t) async {
+    await openAt(t, '/settings');
+    await t.scrollUntilVisible(find.text(So.deleteAccount), 200);
+    await t.tap(find.text(So.deleteAccount));
+    await t.pump(const Duration(seconds: 1));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the quit-lesson sheet fits a small phone', (t) async {
+    await openAt(t, '/lesson/${mockLevel.units.first.lessons.first.id}');
+    await t.binding.handlePopRoute();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text(So.quitTitle), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }
