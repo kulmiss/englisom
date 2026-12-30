@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ShopItems;
 
 use App\Filament\Resources\ShopItems\Pages\ManageShopItems;
 use App\Filament\Support\ImageUpload;
+use App\Models\Purchase;
 use App\Models\ShopItem;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -54,7 +55,11 @@ class ShopItemResource extends Resource
                 TextColumn::make('price_points')->label('Price')->suffix(' pts'),
                 IconColumn::make('is_active')->label('For sale')->boolean(),
             ])
-            ->recordActions([EditAction::make(), DeleteAction::make()]);
+            ->recordActions([
+                EditAction::make(),
+                // Deleting would also delete who bought it. Turn off "For sale" instead.
+                DeleteAction::make()->hidden(fn (ShopItem $record) => Purchase::where('shop_item_id', $record->id)->exists()),
+            ]);
     }
 
     public static function getPages(): array
