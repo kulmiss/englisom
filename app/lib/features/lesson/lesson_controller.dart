@@ -242,6 +242,10 @@ class LessonController extends Notifier<LessonRun> {
   /// Set when this is a unit test.
   Unit? _testOf;
 
+  /// A lesson already retried for points today: this retry earns nothing
+  /// (server rule: only the first retry of the day pays).
+  bool _retryPaidToday = false;
+
   @override
   LessonRun build() {
     final p = ref.read(progressProvider);
@@ -275,6 +279,10 @@ class LessonController extends Notifier<LessonRun> {
         lessonId == reviewLessonId ||
         practice ||
         p.completed.containsKey(lessonId);
+    _retryPaidToday =
+        lessonId >= 0 &&
+        p.completed.containsKey(lessonId) &&
+        ref.read(progressProvider.notifier).retriedToday(lessonId);
     return LessonRun(
       lesson: lesson,
       queue: buildExercises(lesson, review: retry, extraWords: extra),
@@ -287,7 +295,7 @@ class LessonController extends Notifier<LessonRun> {
   /// The points for [right] different right answers, counted like the
   /// server does. A unit test and a review give no points for finishing.
   int _pointsFor(int right, LessonRun s) {
-    if (s.practice) return 0;
+    if (s.practice || _retryPaidToday) return 0;
     final settings = ref.read(settingsProvider);
     final max = s.lesson.questionCount ?? right;
     final counted = right > max ? max : right;
@@ -449,6 +457,9 @@ class LessonController extends Notifier<LessonRun> {
     if (test != null) return _finishTest(s, test);
     final total = _pointsFor(_right.length, s);
     _saveWordMemory();
+    if (s.lesson.id >= 0 && s.retry && total > 0) {
+      ref.read(progressProvider.notifier).markRetried(s.lesson.id);
+    }
     final known = ref.read(progressProvider).learnedWords;
     final newWords = s.lesson.items.where((w) => !known.contains(w.id)).length;
     final goal = ref

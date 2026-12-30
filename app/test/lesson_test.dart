@@ -152,6 +152,34 @@ void main() {
       expect(p.completed[lesson.id], 1.0);
     });
 
+    test('only the first retry of a lesson each day earns points', () {
+      container.read(progressProvider.notifier).state = UserProgress(
+        completed: {lesson.id: 1.0},
+      );
+      int play() {
+        final sub = container.listen(
+          lessonControllerProvider(lesson.id),
+          (_, _) {},
+        );
+        while (!run().finished) {
+          final ex = run().current;
+          if (ex is IntroCard || ex is MatchingExercise) {
+            ctrl().markSeen();
+          } else {
+            ctrl().answer(true);
+            ctrl().next();
+          }
+        }
+        final points = ctrl().finish().points;
+        sub.close();
+        container.invalidate(lessonControllerProvider(lesson.id));
+        return points;
+      }
+
+      expect(play(), greaterThan(0));
+      expect(play(), 0);
+    });
+
     test('a word moves up once per lesson, like on the server', () {
       container.read(progressProvider.notifier).state = const UserProgress();
       container.listen(lessonControllerProvider(lesson.id), (_, _) {});

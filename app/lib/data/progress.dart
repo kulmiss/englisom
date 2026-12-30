@@ -664,6 +664,40 @@ class ProgressNotifier extends Notifier<UserProgress> {
     return true;
   }
 
+  /// Lessons retried today that earned points. The server pays only the
+  /// first retry of a lesson each day; later ones earn nothing.
+  static const retriedKey = 'retried_today';
+  String? _retriedMemory;
+
+  static String _day(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  Set<int> _retried(DateTime now) {
+    final raw =
+        ref.read(sharedPrefsProvider)?.getString(retriedKey) ?? _retriedMemory;
+    final parts = raw?.split(':');
+    if (parts == null || parts.length != 2 || parts[0] != _day(now)) {
+      return {};
+    }
+    return {
+      for (final x in parts[1].split(','))
+        if (int.tryParse(x) != null) int.parse(x),
+    };
+  }
+
+  /// True when [lessonId] was already retried for points today.
+  bool retriedToday(int lessonId, [DateTime? at]) =>
+      _retried(at ?? DateTime.now()).contains(lessonId);
+
+  /// Remembers that [lessonId] was retried for points today.
+  void markRetried(int lessonId, [DateTime? at]) {
+    final now = at ?? DateTime.now();
+    final value = '${_day(now)}:${({..._retried(now), lessonId}).join(',')}';
+    _retriedMemory = value;
+    ref.read(sharedPrefsProvider)?.setString(retriedKey, value);
+  }
+
   /// Adds points to the total, today and this week, and counts the day for
   /// the streak. True when the daily goal is reached by these points.
   bool _earn(int points) {

@@ -197,6 +197,7 @@ class AuthService {
     await ref
         .read(sharedPrefsProvider)
         ?.remove(ProgressNotifier.reviewHeartsKey);
+    await ref.read(sharedPrefsProvider)?.remove(ProgressNotifier.retriedKey);
     ref.invalidate(syncProvider);
     ref.invalidate(progressProvider);
     ref.invalidate(mistakesProvider);
