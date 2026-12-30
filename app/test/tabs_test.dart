@@ -117,6 +117,19 @@ void main() {
     expect(find.text('${So.starred} · 1'), findsOneWidget);
   });
 
+  testWidgets('the name sheet saves and closes without an error', (
+    tester,
+  ) async {
+    final c = await _open(tester, So.tabProfile);
+    await tester.tap(find.text(c.read(progressProvider).name).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Hodan Ali');
+    await tester.tap(find.text(So.save.toUpperCase()).last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(c.read(progressProvider).name, 'Hodan Ali');
+  });
+
   testWidgets('tab names changed in the admin panel show up', (tester) async {
     addTearDown(() => So.custom = const {});
     final c = await _open(tester, So.tabReview);
