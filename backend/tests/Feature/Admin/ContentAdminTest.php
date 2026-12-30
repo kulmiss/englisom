@@ -146,6 +146,21 @@ class ContentAdminTest extends AdminTestCase
         $this->assertStringContainsString('Biyo', $html);
     }
 
+    public function test_lesson_length_and_pass_mark_must_be_whole_numbers(): void
+    {
+        $lesson = Lesson::factory()->create();
+
+        Livewire::test(EditLesson::class, ['record' => $lesson->getRouteKey()])
+            ->fillForm(['question_count' => '7.5'])
+            ->call('save')
+            ->assertHasFormErrors(['question_count']);
+
+        Livewire::test(EditUnit::class, ['record' => $lesson->unit->getRouteKey()])
+            ->fillForm(['pass_mark' => '62.5'])
+            ->call('save')
+            ->assertHasFormErrors(['pass_mark']);
+    }
+
     public function test_changes_are_saved_in_the_activity_log(): void
     {
         $level = Level::factory()->create(['title' => 'Old']);

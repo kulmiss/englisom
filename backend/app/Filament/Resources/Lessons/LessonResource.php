@@ -48,7 +48,7 @@ class LessonResource extends Resource
             TextInput::make('title_so')->label('Title (Somali)'),
             TextInput::make('question_count')
                 ->label('Lesson length (questions)')
-                ->numeric()->minValue(3)->maxValue(50)
+                ->integer()->minValue(3)->maxValue(50)
                 ->helperText('Empty = use the default from Settings.'),
             ContentActions::statusField(),
             ContentActions::premiumField(),
