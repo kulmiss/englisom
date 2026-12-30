@@ -223,6 +223,9 @@ class ProgressApiTest extends TestCase
         $this->user->forceFill(['points' => 15])->save();
         $item = ShopItem::create(['key' => 'streak_freeze', 'title_so' => 'Barafaha', 'price_points' => 30]);
         $this->user->purchases()->create(['shop_item_id' => $item->id, 'points_spent' => 30]);
+        $this->user->pointEvents()->create(['amount' => -30, 'reason' => 'purchase']);
+        // Deleting the shop item also deletes its purchases.
+        $item->delete();
 
         // 15 points left + 30 spent + this lesson: more than 50 earned.
         $this->sync($this->attempt([true]))->assertJsonPath('new_badges.0.key', 'points_50');
