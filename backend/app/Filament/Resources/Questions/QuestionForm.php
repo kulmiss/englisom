@@ -64,7 +64,7 @@ class QuestionForm
                 ->relationship('item', 'english', fn (Builder $query, $livewire) => self::wordsOf($query, $livewire))
                 ->searchable()->preload(),
             FileUpload::make('audio_path')->label('Audio (listening)')
-                ->disk('public')->directory('audio')->acceptedFileTypes(ItemResource::AUDIO_TYPES),
+                ->disk('public')->directory('audio')->acceptedFileTypes(ItemResource::AUDIO_TYPES)->maxSize(ItemResource::AUDIO_MAX_KB),
             ContentActions::statusField(),
         ]);
     }
