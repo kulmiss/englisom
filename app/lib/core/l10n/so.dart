@@ -285,6 +285,7 @@ class So {
   );
   static String get logoutAnyway => _t('logoutAnyway', 'Haa, ka bax');
   static String get cancel => _t('cancel', 'Jooji');
+  static String get eraseLetter => _t('eraseLetter', 'Tirtir xarafka');
   static String get deleteAccount => _t('deleteAccount', 'Tirtir akoonka');
   static String get deleteTitle => _t('deleteTitle', 'Ma hubtaa?');
   static String get deleteBody => _t(

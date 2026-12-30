@@ -467,6 +467,7 @@ class _TypingViewState extends State<TypingView> {
               ),
               suffixIcon: _bank && _used.isNotEmpty && !widget.revealed
                   ? IconButton(
+                      tooltip: So.eraseLetter,
                       icon: Icon(Icons.backspace_outlined, color: c.muted),
                       onPressed: () {
                         _used.removeLast();
