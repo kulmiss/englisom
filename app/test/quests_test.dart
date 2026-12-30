@@ -55,4 +55,25 @@ void main() {
       expect(find.text(q.title), findsOneWidget);
     }
   });
+
+  testWidgets('a new day of quests starts at midnight with the app open', (
+    tester,
+  ) async {
+    final container = ProviderContainer(overrides: [startOnHome]);
+    addTearDown(container.dispose);
+    final n = container.read(questsProvider.notifier);
+    var now = DateTime(2026, 12, 21, 23, 59);
+    n.now = () => now;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const EngliSomApp(),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(questsProvider).day, '2026-12-21');
+    now = DateTime(2026, 12, 22, 0, 1);
+    await tester.pump(const Duration(minutes: 1));
+    expect(container.read(questsProvider).day, '2026-12-22');
+  });
 }
