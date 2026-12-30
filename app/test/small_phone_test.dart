@@ -247,4 +247,62 @@ void main() {
     }
     await t.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('the name sheet fits a small phone with the keyboard open', (
+    t,
+  ) async {
+    _smallPhone(t, 2.0);
+    final c = await _start(t, '/profile');
+    c.read(progressProvider.notifier).state = c
+        .read(progressProvider)
+        .copyWith(name: 'Hodan');
+    await t.pump();
+    await t.tap(find.text('Hodan'));
+    await t.pump(const Duration(seconds: 1));
+    // The phone keyboard takes the lower part of the screen.
+    t.view.viewInsets = const FakeViewPadding(bottom: 260);
+    addTearDown(t.view.resetViewInsets);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text(So.editName), findsOneWidget);
+  });
+
+  testWidgets('typing answers fit a small phone with the keyboard open', (
+    t,
+  ) async {
+    _smallPhone(t, 2.0);
+    addTearDown(t.view.resetViewInsets);
+    final c = await _start(t, '/home');
+    var typed = 0;
+    for (final lesson in mockLevel.units.first.lessons) {
+      final id = lesson.id;
+      c.read(routerProvider).push('/lesson/$id');
+      await t.pumpAndSettle();
+      final ctrl = c.read(lessonControllerProvider(id).notifier);
+      for (var n = 0; n < 200; n++) {
+        final s = c.read(lessonControllerProvider(id));
+        if (s.finished || s.queue.isEmpty) break;
+        if (s.current is TypingExercise) {
+          typed++;
+          t.view.viewInsets = const FakeViewPadding(bottom: 260);
+          await t.pump(const Duration(milliseconds: 600));
+          t.view.resetViewInsets();
+        }
+        switch (s.current) {
+          case IntroCard():
+            ctrl.markSeen();
+          case MatchingExercise():
+            ctrl.matchingDone(0);
+          default:
+            ctrl.answer(true);
+            await t.pump(const Duration(milliseconds: 600));
+            ctrl.next();
+        }
+        await t.pump(const Duration(milliseconds: 600));
+      }
+      c.read(routerProvider).go('/home');
+      await t.pump(const Duration(seconds: 3));
+      if (typed > 0) break;
+    }
+    expect(typed, greaterThan(0));
+  });
 }

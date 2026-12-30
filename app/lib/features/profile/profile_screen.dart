@@ -289,7 +289,8 @@ class _NameSheetState extends ConsumerState<_NameSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Padding(
+    // Scrolls when the keyboard and big text leave too little room.
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
         24,
