@@ -25,7 +25,7 @@ class ContentPack
     {
         $levels = Level::published()->orderBy('sort_order')->with([
             'units' => fn ($q) => $q->published()->orderBy('sort_order'),
-            'units.lessons' => fn ($q) => $q->published()->orderBy('sort_order')->withCount(['items' => fn ($q) => $q->published()]),
+            'units.lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order')->withCount(['items' => fn ($q) => $q->published()]),
         ])->get();
 
         return $levels->map(fn (Level $level) => [
@@ -63,7 +63,7 @@ class ContentPack
     {
         $unit->load([
             'level',
-            'lessons' => fn ($q) => $q->published()->orderBy('sort_order'),
+            'lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order'),
             'lessons.items' => fn ($q) => $q->published()->orderBy('sort_order'),
             'lessons.questions' => fn ($q) => $q->published()->orderBy('sort_order'),
             'questions' => fn ($q) => $q->published()->whereNull('lesson_id')->orderBy('sort_order'),

@@ -7,6 +7,7 @@ use App\Models\Concerns\HasPublishStatus;
 use App\Models\Concerns\HidesWhenDeleted;
 use App\Models\Concerns\LogsAdminActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,5 +46,17 @@ class Lesson extends Model
     public function questions(): HasMany
     {
         return $this->hasMany(Question::class)->orderBy('sort_order');
+    }
+
+    /**
+     * Lessons with something to learn: a published word or question. An empty
+     * lesson on the path could never be played, and every lesson after it
+     * would stay locked.
+     */
+    public function scopeWithContent(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->whereHas('items', fn (Builder $i) => $i->published())
+            ->orWhereHas('questions', fn (Builder $i) => $i->published()));
     }
 }

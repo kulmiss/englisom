@@ -100,6 +100,21 @@ class CourseApiTest extends TestCase
         $this->assertNotSame($after['pack_version'], $pack()['pack_version']);
     }
 
+    public function test_an_empty_lesson_is_not_sent_to_the_app(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $empty = Lesson::factory()->for($this->unit)->create(['title' => 'Coming soon', 'sort_order' => 0]);
+        Item::factory()->for($empty)->create(['status' => ContentStatus::Draft]);
+
+        $course = collect($this->getJson('/api/v1/course')->json('levels.0.units.0.lessons'))->pluck('title');
+        $pack = collect($this->getJson("/api/v1/units/{$this->unit->id}/pack")->json('lessons'))->pluck('title');
+
+        $this->assertNotContains('Coming soon', $course);
+        $this->assertNotContains('Coming soon', $pack);
+        $this->assertContains('Say hello', $pack);
+        $this->getJson('/api/v1/trial-lesson')->assertJsonPath('lesson.title', 'Say hello');
+    }
+
     public function test_trial_lesson_works_without_sign_in(): void
     {
         $this->getJson('/api/v1/trial-lesson')
