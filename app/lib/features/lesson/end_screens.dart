@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -360,6 +362,25 @@ class OutOfHeartsScreen extends ConsumerStatefulWidget {
 
 class _OutOfHeartsScreenState extends ConsumerState<OutOfHeartsScreen> {
   bool _buying = false;
+
+  /// Keeps the wait time right and gives back hearts while the screen is
+  /// open, so it never shows "0 hours 0 minutes" with no heart.
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 20), (_) {
+      ref.read(progressProvider.notifier).refillHearts();
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
 
   Future<void> _buy() async {
     setState(() => _buying = true);

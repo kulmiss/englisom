@@ -15,6 +15,7 @@ import 'package:englisom/data/remote/api_client.dart';
 import 'package:englisom/data/settings.dart';
 import 'package:englisom/data/sync.dart';
 import 'package:englisom/features/gate/app_gate.dart';
+import 'package:englisom/features/lesson/end_screens.dart';
 import 'package:englisom/features/lesson/engine.dart';
 import 'package:englisom/features/placement/placement.dart';
 import 'package:englisom/features/shop/shop_screen.dart';
@@ -379,6 +380,29 @@ void main() {
     expect(isOlderVersion('1.0', '1.0.0'), isFalse);
     expect(isOlderVersion('', '9.0.0'), isFalse);
     expect(isOlderVersion('1.0.0', 'abc'), isFalse);
+  });
+
+  testWidgets('a heart comes back while the out-of-hearts screen is open', (
+    t,
+  ) async {
+    final c = make(FakeApi());
+    c.read(progressProvider.notifier).state = UserProgress(
+      hearts: 0,
+      nextHeartAt: DateTime.now(),
+    );
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const OutOfHeartsScreen(),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(c.read(progressProvider).hearts, 0);
+    await t.pump(const Duration(seconds: 21));
+    expect(c.read(progressProvider).hearts, 1);
   });
 
   testWidgets('the shop hides an item the admin took off sale', (t) async {
