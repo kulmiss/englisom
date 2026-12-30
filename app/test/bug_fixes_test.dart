@@ -264,6 +264,25 @@ void main() {
     expect(api.calls.where((x) => x == 'POST /devices').length, 2);
   });
 
+  test('a new learner keeps the daily goal picked before sign-in', () async {
+    final api = _GoogleApi(isNew: true);
+    final c = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        pushProvider.overrideWithValue(_FakePush()),
+        phoneTimezoneProvider.overrideWithValue(() async => null),
+        appVersionProvider.overrideWithValue('1.0.0'),
+        googleIdTokenProvider.overrideWithValue(() async => 'google-id'),
+      ],
+    );
+    addTearDown(c.dispose);
+    // Onboarding: "20 minutes a day".
+    c.read(progressProvider.notifier).setDailyGoal(40, send: false);
+    expect(await c.read(authProvider).signInWithGoogle(), isNull);
+    expect(api.bodies['/me']?['daily_goal'], 40);
+    expect(c.read(progressProvider).dailyGoal, 40);
+  });
+
   test('practice gives back at most 5 hearts a day, like the server', () {
     final c = ProviderContainer();
     addTearDown(c.dispose);
@@ -437,6 +456,9 @@ class _Bytes implements HttpClientAdapter {
 }
 
 class _GoogleApi extends FakeApi {
+  _GoogleApi({this.isNew = false});
+  final bool isNew;
+
   @override
   Future<Map<String, dynamic>> post(
     String path, [
@@ -446,8 +468,9 @@ class _GoogleApi extends FakeApi {
       calls.add('POST $path');
       return {
         'token': 'new-token',
-        'is_new': false,
-        'user': {'id': 8, 'name': 'Hodan'},
+        'is_new': isNew,
+        // A new account has the server's default goal.
+        'user': {'id': 8, 'name': 'Hodan', 'daily_goal': 20},
       };
     }
     return super.post(path, body);
