@@ -393,6 +393,8 @@ List<String> _letterBank(String word, Random rnd) {
 /// Makes text easy to compare: lower case, no punctuation, single spaces.
 String normalize(String s) => s
     .toLowerCase()
+    // Many phone keyboards type a curly apostrophe: "I’m" is "I'm".
+    .replaceAll(RegExp('[\u2018\u2019\u02BC\u0060\u00B4]'), "'")
     .replaceAll(RegExp(r"[^\p{L}\p{N}\s']", unicode: true), '')
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();

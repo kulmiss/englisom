@@ -53,6 +53,12 @@ void main() {
   });
 
   group('typing', () {
+    test('a curly apostrophe from the phone keyboard is right', () {
+      expect(typingMatches('I\u2019m', "I'm"), isTrue);
+      expect(typingMatches('it\u2019s', "it's"), isTrue);
+      expect(typingMatches('don\u2019t', "don't"), isTrue);
+    });
+
     test('forgives small typos in longer words', () {
       expect(typingMatches('mothr', 'Mother'), isTrue);
       expect(typingMatches('  MOTHER ', 'Mother'), isTrue);
