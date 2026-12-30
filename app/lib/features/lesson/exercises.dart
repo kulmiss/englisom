@@ -141,10 +141,33 @@ class _IntroViewState extends ConsumerState<IntroView> {
                 ),
                 if (item.example != null) ...[
                   const SizedBox(height: 16),
-                  Text(
-                    '"${item.example}"',
-                    textAlign: TextAlign.center,
-                    style: AppText.body.copyWith(color: c.ink),
+                  // Tap the sentence to hear it (the admin's recording,
+                  // or the phone's voice).
+                  Semantics(
+                    button: true,
+                    label: '${So.listen}: ${item.example}',
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      onTap: () =>
+                          audio.speak(item.example!, url: item.exampleAudioUrl),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Icon(
+                                Icons.volume_up_rounded,
+                                size: 20,
+                                color: c.primary,
+                              ),
+                            ),
+                            TextSpan(text: ' "${item.example}"'),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                        style: AppText.body.copyWith(color: c.ink),
+                      ),
+                    ),
                   ),
                   if (item.exampleSomali != null)
                     Text(

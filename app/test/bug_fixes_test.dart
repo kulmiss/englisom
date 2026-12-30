@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 
 import 'package:englisom/app.dart';
 import 'package:englisom/core/app_info.dart';
+import 'package:englisom/core/audio.dart';
 import 'package:englisom/core/l10n/so.dart';
 import 'package:englisom/core/push.dart';
 import 'package:englisom/core/router.dart';
@@ -19,6 +20,7 @@ import 'package:englisom/data/sync.dart';
 import 'package:englisom/features/gate/app_gate.dart';
 import 'package:englisom/features/lesson/end_screens.dart';
 import 'package:englisom/features/lesson/engine.dart';
+import 'package:englisom/features/lesson/exercises.dart';
 import 'package:englisom/features/placement/placement.dart';
 import 'package:englisom/features/shop/shop_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -443,6 +445,56 @@ void main() {
     expect(AppSettings.fromJson({'points_multiplier': 2}).pointsMultiplier, 2);
   });
 
+  testWidgets("the example sentence plays the admin's recording", (t) async {
+    final audio = _SpokenAudio();
+    final word = WordItem.fromJson({
+      'id': 1,
+      'english': 'Water',
+      'somali': 'Biyo',
+      'example_en': 'I drink water.',
+      'example_audio_url': 'https://example.test/water-example.mp3',
+    });
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [audioProvider.overrideWithValue(audio)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: IntroView(item: word, unitTitle: 'Food'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    audio.said.clear();
+    await t.tap(find.textContaining('I drink water.'));
+    expect(audio.said, [
+      ('I drink water.', 'https://example.test/water-example.mp3'),
+    ]);
+    expect(
+      MediaCache.urlsOf(
+        Level(
+          id: 1,
+          code: 'A1',
+          title: 'A1',
+          units: [
+            Unit(
+              id: 1,
+              number: 1,
+              title: 'Food',
+              lessons: [
+                Lesson(id: 1, unitId: 1, title: 'L', items: [word]),
+              ],
+            ),
+          ],
+        ),
+      ),
+      contains('https://example.test/water-example.mp3'),
+    );
+  });
+
   testWidgets('the shop hides an item the admin took off sale', (t) async {
     final api = FakeApi()
       ..config = {
@@ -604,4 +656,25 @@ class _GoogleApi extends FakeApi {
     }
     return super.post(path, body);
   }
+}
+
+class _SpokenAudio implements AudioService {
+  final said = <(String, String?)>[];
+
+  @override
+  Future<void> speak(
+    String text, {
+    bool slow = false,
+    String? url,
+    String? slowUrl,
+  }) async => said.add((text, url));
+
+  @override
+  void correct({bool combo = false}) {}
+
+  @override
+  void wrong() {}
+
+  @override
+  void effect(Sfx sound) {}
 }

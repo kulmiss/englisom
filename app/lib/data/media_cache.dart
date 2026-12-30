@@ -77,6 +77,7 @@ class MediaCache {
           if (pictureFor(w.english) == null) add(w.imageUrl);
           add(w.audioUrl);
           add(w.audioSlowUrl);
+          add(w.exampleAudioUrl);
         }
       }
     }
