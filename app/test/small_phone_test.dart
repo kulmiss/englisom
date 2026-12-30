@@ -55,6 +55,12 @@ void main() {
       '/settings',
       '/daily-goal',
       '/out-of-hearts',
+      '/onboarding',
+      '/review',
+      '/words',
+      '/shop',
+      '/profile',
+      '/story/1',
     ]) {
       testWidgets('$route fits a small phone, text size $scale', (t) async {
         _smallPhone(t, scale);
