@@ -20,6 +20,7 @@ class AppSettings {
     this.points = const PointsRules(),
     this.texts = const {},
     this.fresh = false,
+    this.forSale,
   });
 
   final int maxHearts;
@@ -30,6 +31,13 @@ class AppSettings {
   /// Points (Dhibco) to fill all hearts.
   final int heartRefillPrice;
   final int streakFreezePrice;
+
+  /// Keys of the shop items that are for sale. Null when the server did not
+  /// say (sample data): then everything is.
+  final Set<String>? forSale;
+
+  /// False when the admin turned the item off ("For sale" in the panel).
+  bool sells(String key) => forSale?.contains(key) ?? true;
 
   /// WhatsApp support number in international form, e.g. 2526xxxxxxx.
   final String whatsappNumber;
@@ -74,6 +82,12 @@ class AppSettings {
         for (final e in ((j['texts'] as Map?) ?? const {}).entries)
           '${e.key}': '${e.value}',
       },
+      forSale: j['shop'] is List
+          ? {
+              for (final item in j['shop'] as List)
+                if (item is Map) '${item['key']}',
+            }
+          : null,
     );
   }
 }

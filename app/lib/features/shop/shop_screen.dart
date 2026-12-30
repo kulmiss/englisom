@@ -72,30 +72,36 @@ class ShopScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        _ShopItem(
-          icon: Icons.shield_outlined,
-          iconColor: c.primary,
-          iconBg: c.primarySoft,
-          title: So.streakFreeze,
-          body: So.streakFreezeBody,
-          price: s.streakFreezePrice,
-          canBuy: p.points >= s.streakFreezePrice,
-          onBuy: () async => bought(await n.buyStreakFreeze()),
-        ),
-        const SizedBox(height: 12),
-        _ShopItem(
-          icon: Icons.favorite_border_rounded,
-          iconColor: c.red,
-          iconBg: c.redSoft,
-          title: So.heartRefill,
-          body: So.heartRefillBody,
-          price: s.heartRefillPrice,
-          // Plus learners have endless hearts, so a refill would waste points.
-          canBuy:
-              !plus && p.points >= s.heartRefillPrice && p.hearts < p.maxHearts,
-          onBuy: () async => bought(await n.buyHeartRefill()),
-        ),
+        if (s.sells('streak_freeze')) ...[
+          const SizedBox(height: 12),
+          _ShopItem(
+            icon: Icons.shield_outlined,
+            iconColor: c.primary,
+            iconBg: c.primarySoft,
+            title: So.streakFreeze,
+            body: So.streakFreezeBody,
+            price: s.streakFreezePrice,
+            canBuy: p.points >= s.streakFreezePrice,
+            onBuy: () async => bought(await n.buyStreakFreeze()),
+          ),
+        ],
+        if (s.sells('hearts_refill')) ...[
+          const SizedBox(height: 12),
+          _ShopItem(
+            icon: Icons.favorite_border_rounded,
+            iconColor: c.red,
+            iconBg: c.redSoft,
+            title: So.heartRefill,
+            body: So.heartRefillBody,
+            price: s.heartRefillPrice,
+            // Plus learners have endless hearts, so a refill would waste points.
+            canBuy:
+                !plus &&
+                p.points >= s.heartRefillPrice &&
+                p.hearts < p.maxHearts,
+            onBuy: () async => bought(await n.buyHeartRefill()),
+          ),
+        ],
         if (!plus) ...[
           const SizedBox(height: 12),
           Container(

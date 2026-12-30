@@ -17,6 +17,7 @@ import 'package:englisom/data/sync.dart';
 import 'package:englisom/features/gate/app_gate.dart';
 import 'package:englisom/features/lesson/engine.dart';
 import 'package:englisom/features/placement/placement.dart';
+import 'package:englisom/features/shop/shop_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -292,6 +293,28 @@ void main() {
     expect(isOlderVersion('1.0', '1.0.0'), isFalse);
     expect(isOlderVersion('', '9.0.0'), isFalse);
     expect(isOlderVersion('1.0.0', 'abc'), isFalse);
+  });
+
+  testWidgets('the shop hides an item the admin took off sale', (t) async {
+    final api = FakeApi()
+      ..config = {
+        'shop': [
+          {'key': 'streak_freeze', 'price_points': 150},
+        ],
+      };
+    final c = make(api);
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: ShopScreen()),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text(So.streakFreeze), findsWidgets);
+    expect(find.text(So.heartRefill), findsNothing);
   });
 
   group('closed app', () {
