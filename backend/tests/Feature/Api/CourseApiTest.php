@@ -115,6 +115,16 @@ class CourseApiTest extends TestCase
         $this->getJson('/api/v1/trial-lesson')->assertJsonPath('lesson.title', 'Say hello');
     }
 
+    public function test_a_unit_with_no_lesson_to_play_is_not_sent(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $soon = Unit::factory()->for($this->unit->level)->create(['title' => 'Soon']);
+        Lesson::factory()->for($soon)->create();
+
+        $units = collect($this->getJson('/api/v1/course')->json('levels.0.units'))->pluck('title');
+        $this->assertSame(['Greetings'], $units->all());
+    }
+
     public function test_trial_lesson_works_without_sign_in(): void
     {
         $this->getJson('/api/v1/trial-lesson')

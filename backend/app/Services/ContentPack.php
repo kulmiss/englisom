@@ -24,7 +24,8 @@ class ContentPack
     public function course(bool $plus = false): array
     {
         $levels = Level::published()->orderBy('sort_order')->with([
-            'units' => fn ($q) => $q->published()->orderBy('sort_order'),
+            // A unit with nothing to learn yet would be an empty stop on the map.
+            'units' => fn ($q) => $q->published()->whereHas('lessons', fn ($l) => $l->published()->withContent())->orderBy('sort_order'),
             'units.lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order')->withCount(['items' => fn ($q) => $q->published()]),
         ])->get();
 
