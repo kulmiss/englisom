@@ -33,8 +33,12 @@ class Hearts
             return static::max();
         }
 
-        if ($user->hearts >= static::max() || ! $user->hearts_updated_at) {
-            return min($user->hearts, static::max());
+        // Never lost a heart: full, also when the admin raised the number of hearts.
+        if (! $user->hearts_updated_at) {
+            return static::max();
+        }
+        if ($user->hearts >= static::max()) {
+            return static::max();
         }
 
         $refilled = intdiv(static::minutesSince($user, $at), static::refillMinutes());

@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\Lesson;
 use App\Models\PointBoost;
 use App\Models\Question;
+use App\Models\Setting;
 use App\Models\ShopItem;
 use App\Models\User;
 use Database\Seeders\AppDataSeeder;
@@ -141,6 +142,16 @@ class ProgressApiTest extends TestCase
         $this->seed(AppDataSeeder::class);
 
         $this->postJson('/api/v1/shop/streak_freeze/buy')->assertStatus(422);
+    }
+
+    public function test_more_hearts_in_settings_fill_a_learner_who_never_lost_one(): void
+    {
+        Setting::set('hearts_max', 7);
+        $this->user->refresh(); // as saved: 5 hearts, never changed
+
+        $this->getJson('/api/v1/me')
+            ->assertJsonPath('user.hearts', 7)
+            ->assertJsonPath('user.hearts_max', 7);
     }
 
     public function test_hearts_come_back_with_time(): void
