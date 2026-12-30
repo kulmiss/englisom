@@ -33,7 +33,8 @@ class ProgressController extends Controller
             'attempts.*.lesson_id' => ['nullable', 'integer'],
             'attempts.*.unit_id' => ['nullable', 'integer'],
             'attempts.*.finished_at' => ['required', 'date'],
-            'attempts.*.answers' => ['required', 'array', 'min:1', 'max:60'],
+            // A lesson can have 50 questions (2 answers each); a unit test can be long too.
+            'attempts.*.answers' => ['required', 'array', 'min:1', 'max:200'],
             'attempts.*.abandoned' => ['sometimes', 'boolean'],
             'attempts.*.answers.*.item_id' => ['nullable', 'integer'],
             'attempts.*.answers.*.correct' => ['required', 'boolean'],
