@@ -283,6 +283,35 @@ void main() {
     expect(c.read(progressProvider).dailyGoal, 40);
   });
 
+  test('after midnight, today\'s points start from 0 (also offline)', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final n = c.read(progressProvider.notifier);
+    final now = DateTime.now();
+    final yesterday = now.subtract(const Duration(days: 1));
+    String key(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    n.state = UserProgress(
+      dailyGoal: 30,
+      todayPoints: 30,
+      weekPoints: const [1, 2, 3, 4, 5, 6, 30],
+      pointsDay: key(yesterday),
+    );
+    // Yesterday's goal was reached; today a lesson reaches it again.
+    final reached = n.finishLesson(
+      lessonId: 1,
+      accuracy: 1,
+      points: 30,
+      wordIds: const [],
+    );
+    expect(reached, isTrue);
+    final p = c.read(progressProvider);
+    expect(p.todayPoints, 30);
+    expect(p.weekPoints, [2, 3, 4, 5, 6, 30, 30]);
+    expect(p.pointsDay, key(now));
+  });
+
   test('practice gives back at most 5 hearts a day, like the server', () {
     final c = ProviderContainer();
     addTearDown(c.dispose);

@@ -63,6 +63,7 @@ class UserProgress {
     this.memory = const {},
     this.plusUntil,
     this.nextHeartAt,
+    this.pointsDay,
   });
 
   final String name;
@@ -96,6 +97,36 @@ class UserProgress {
 
   /// When EngliSom Plus ends. Null = free user.
   final DateTime? plusUntil;
+
+  /// The day (yyyy-mm-dd) that [todayPoints] and the last of [weekPoints]
+  /// belong to. Null when not known yet.
+  final String? pointsDay;
+
+  /// The same progress on the day of [now]: after midnight, today's points
+  /// start again from 0 and the week moves on. The app may stay offline
+  /// for days, so this cannot wait for the server.
+  UserProgress onDay(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final key = _dayKey(today);
+    if (pointsDay == key) return this;
+    final last = pointsDay == null ? null : DateTime.tryParse(pointsDay!);
+    if (last == null) return copyWith(pointsDay: key);
+    final days = (today.difference(last).inHours + 12) ~/ 24;
+    if (days <= 0) return this; // The clock went back: keep what we have.
+    final moved = days.clamp(0, weekPoints.length);
+    return copyWith(
+      todayPoints: 0,
+      weekPoints: [
+        ...weekPoints.skip(moved),
+        for (var i = 0; i < moved; i++) 0,
+      ],
+      pointsDay: key,
+    );
+  }
+
+  static String _dayKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
 
   /// When the next heart comes back (null = hearts are full).
   final DateTime? nextHeartAt;
@@ -145,6 +176,7 @@ class UserProgress {
     },
     'plus_until': plusUntil?.toIso8601String(),
     'next_heart_at': nextHeartAt?.toIso8601String(),
+    'points_day': pointsDay,
   };
 
   factory UserProgress.fromJson(Map<String, dynamic> j) {
@@ -184,6 +216,7 @@ class UserProgress {
       },
       plusUntil: date(j['plus_until']),
       nextHeartAt: date(j['next_heart_at']),
+      pointsDay: j['points_day'] as String?,
     );
   }
 
@@ -204,6 +237,7 @@ class UserProgress {
     Map<int, WordMemory>? memory,
     DateTime? plusUntil,
     DateTime? Function()? nextHeartAt,
+    String? pointsDay,
   }) => UserProgress(
     name: name ?? this.name,
     avatar: avatar ?? this.avatar,
@@ -223,6 +257,7 @@ class UserProgress {
     memory: memory ?? this.memory,
     plusUntil: plusUntil ?? this.plusUntil,
     nextHeartAt: nextHeartAt != null ? nextHeartAt() : this.nextHeartAt,
+    pointsDay: pointsDay ?? this.pointsDay,
   );
 }
 
@@ -306,7 +341,8 @@ class ProgressNotifier extends Notifier<UserProgress> {
   Future<void> _load() async {
     final raw = await ref.read(databaseProvider)?.readValue(_key);
     if (raw != null) {
-      state = UserProgress.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      state = UserProgress.fromJson(jsonDecode(raw) as Map<String, dynamic>)
+          .onDay(DateTime.now());
     }
   }
 
@@ -349,6 +385,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
       plusUntil: u['has_plus'] == false ? null : date(u['plus_expires_at']),
       todayPoints: state.todayPoints,
       weekPoints: state.weekPoints,
+      pointsDay: state.pointsDay,
       completed: state.completed,
       passedUnits: state.passedUnits,
       learnedWords: state.learnedWords,
@@ -404,7 +441,12 @@ class ProgressNotifier extends Notifier<UserProgress> {
         ((d as Map)['points'] as num? ?? 0).toInt(),
     ];
     if (days.isEmpty) return;
-    state = state.copyWith(weekPoints: days, todayPoints: days.last);
+    // The server's last day is today (in the learner's time zone).
+    state = state.copyWith(
+      weekPoints: days,
+      todayPoints: days.last,
+      pointsDay: UserProgress._dayKey(DateTime.now()),
+    );
   }
 
   /// Gets the learner's stats, progress and week from the server.
@@ -607,6 +649,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
   /// Adds points to the total, today and this week, and counts the day for
   /// the streak. True when the daily goal is reached by these points.
   bool _earn(int points) {
+    newDay();
     final wasReached = state.dailyGoalReached;
     final firstToday = state.todayPoints == 0;
     final week = [...state.weekPoints];
@@ -618,6 +661,12 @@ class ProgressNotifier extends Notifier<UserProgress> {
       streak: firstToday ? state.streak + 1 : state.streak,
     );
     return !wasReached && state.dailyGoalReached;
+  }
+
+  /// After midnight: today's points start again from 0 (also offline).
+  void newDay([DateTime? now]) {
+    final next = state.onDay(now ?? DateTime.now());
+    if (!identical(next, state)) state = next;
   }
 
   /// The learner quit a lesson (or ran out of hearts). The server still

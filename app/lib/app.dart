@@ -49,7 +49,9 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
   /// On start and when the app comes back: refill hearts and sync.
   void _wake() {
     if (!mounted) return;
-    ref.read(progressProvider.notifier).refillHearts();
+    ref.read(progressProvider.notifier)
+      ..refillHearts()
+      ..newDay();
     ref.read(questsProvider.notifier).refresh();
     ref.read(syncProvider.notifier).sync();
     ref.read(settingsProvider.notifier).refresh();
