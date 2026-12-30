@@ -513,6 +513,8 @@ class ProgressNotifier extends Notifier<UserProgress> {
       next = hearts < state.maxHearts ? next.add(_heartWait) : null;
     }
     if (hearts >= state.maxHearts) next = null;
+    // Nothing came back: keep the same state (no rebuild every minute).
+    if (hearts == state.hearts && next == state.nextHeartAt) return;
     state = state.copyWith(hearts: hearts, nextHeartAt: () => next);
   }
 

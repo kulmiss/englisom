@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,10 +35,21 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _wake());
+    // While the app stays open: hearts come back and a new day starts
+    // (today's points go to 0 at midnight) without closing the app.
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted) return;
+      ref.read(progressProvider.notifier)
+        ..refillHearts()
+        ..newDay();
+    });
   }
+
+  Timer? _tick;
 
   @override
   void dispose() {
+    _tick?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

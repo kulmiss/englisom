@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import 'package:englisom/app.dart';
 import 'package:englisom/core/app_info.dart';
 import 'package:englisom/core/l10n/so.dart';
 import 'package:englisom/core/push.dart';
+import 'package:englisom/core/router.dart';
 import 'package:englisom/data/auth.dart';
 import 'package:englisom/data/media_cache.dart';
 import 'package:englisom/data/models.dart';
@@ -380,6 +382,30 @@ void main() {
     expect(isOlderVersion('1.0', '1.0.0'), isFalse);
     expect(isOlderVersion('', '9.0.0'), isFalse);
     expect(isOlderVersion('1.0.0', 'abc'), isFalse);
+  });
+
+  testWidgets('hearts come back while the app stays open', (t) async {
+    final c = ProviderContainer(
+      overrides: [
+        routerProvider.overrideWith(
+          (ref) => buildRouter(initialLocation: '/settings'),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.read(progressProvider.notifier).state = UserProgress(
+      hearts: 0,
+      nextHeartAt: DateTime.now().add(const Duration(seconds: 1)),
+    );
+    await t.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+    );
+    await t.pump(const Duration(seconds: 1));
+    expect(c.read(progressProvider).hearts, 0);
+    // The test clock does not move the phone's clock: wait for real.
+    await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+    await t.pump(const Duration(minutes: 1));
+    expect(c.read(progressProvider).hearts, 1);
   });
 
   testWidgets('a heart comes back while the out-of-hearts screen is open', (
