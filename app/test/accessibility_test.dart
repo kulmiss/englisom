@@ -1,10 +1,12 @@
 import 'package:englisom/app.dart';
 import 'package:englisom/core/router.dart';
 import 'package:englisom/data/mock/mock_content.dart';
+import 'package:englisom/data/progress.dart';
 import 'package:englisom/features/lesson/engine.dart';
 import 'package:englisom/features/lesson/lesson_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Every button needs a name for screen readers and must be big enough
 // to tap easily (48 x 48).
@@ -78,6 +80,41 @@ void main() {
     }
     await t.pump(const Duration(seconds: 3));
     // The end screen too.
+    await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+    h.dispose();
+  });
+
+  testWidgets('the word sheet passes the button checks on a small phone', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(320, 568);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    final h = t.ensureSemantics();
+    final word = mockLevel.units.first.lessons.first.items.first;
+    final c = ProviderContainer(
+      overrides: [
+        routerProvider.overrideWith(
+          (ref) => buildRouter(initialLocation: '/words'),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.read(progressProvider.notifier).state = c
+        .read(progressProvider)
+        .copyWith(learnedWords: {word.id});
+    await t.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+    );
+    await t.pump(const Duration(seconds: 2));
+    await t.scrollUntilVisible(find.text(word.english), 200);
+    await t.tap(find.text(word.english).first);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(t.takeException(), isNull);
     await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(t, meetsGuideline(androidTapTargetGuideline));
     h.dispose();
