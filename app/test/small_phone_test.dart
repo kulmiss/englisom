@@ -182,4 +182,69 @@ void main() {
     expect(find.text(So.quitTitle), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('a lesson of long phrases fits a small phone', (t) async {
+    _smallPhone(t, 2.0);
+    final first = mockLevel.units.first;
+    final words = [
+      for (var n = 0; n < 4; n++)
+        WordItem(
+          id: 9000 + n,
+          english: 'Could you please tell me where the nearest hospital is $n?',
+          somali:
+              'Fadlan ma ii sheegi kartaa halka uu ku yaal isbitaalka '
+              'ugu dhow $n?',
+          example: 'Excuse me, could you please tell me where it is $n?',
+          exampleSomali: 'Iga raali ahow, fadlan ma ii sheegi kartaa $n?',
+          isPhrase: true,
+        ),
+    ];
+    final lesson = Lesson(
+      id: 9000,
+      unitId: first.id,
+      title: 'Weedho aad u dheer oo lagu tijaabinayo shaashad yar',
+      items: words,
+    );
+    final unit = Unit(
+      id: first.id,
+      number: first.number,
+      title: first.title,
+      lessons: [lesson, ...first.lessons],
+    );
+    final c = ProviderContainer(
+      overrides: [
+        routerProvider.overrideWith(
+          (ref) => buildRouter(initialLocation: '/home'),
+        ),
+        levelProvider.overrideWith(
+          (ref) async =>
+              mockLevel.withUnits([unit, ...mockLevel.units.skip(1)]),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    await t.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+    );
+    await t.pump(const Duration(seconds: 2));
+    c.read(routerProvider).push('/lesson/9000');
+    await t.pumpAndSettle();
+    final ctrl = c.read(lessonControllerProvider(9000).notifier);
+    for (var n = 0; n < 200; n++) {
+      final s = c.read(lessonControllerProvider(9000));
+      if (s.finished || s.queue.isEmpty) break;
+      switch (s.current) {
+        case IntroCard():
+          ctrl.markSeen();
+        case MatchingExercise():
+          ctrl.matchingDone(0);
+        default:
+          ctrl.answer(n.isEven);
+          await t.pump(const Duration(milliseconds: 600));
+          ctrl.next();
+      }
+      await t.pump(const Duration(milliseconds: 600));
+    }
+    await t.pump(const Duration(seconds: 3));
+  });
 }
