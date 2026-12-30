@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/so.dart';
+import '../../core/widgets/geelo_message.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo.dart';
@@ -22,10 +23,22 @@ class ReviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final level = ref.watch(levelProvider).value;
+    final course = ref.watch(levelProvider);
+    final level = course.value;
     final p = ref.watch(progressProvider);
     if (level == null) {
-      return const Center(child: CircularProgressIndicator());
+      // No course (first start without internet): offer a retry, not an
+      // endless spinner.
+      return Center(
+        child: course.hasError
+            ? GeeloMessage(
+                title: So.errorTitle,
+                message: So.errorBody,
+                actionLabel: So.tryAgain,
+                onAction: () => ref.invalidate(levelProvider),
+              )
+            : const CircularProgressIndicator(),
+      );
     }
     final words = buildReviewLesson(level, p, DateTime.now()).items;
     final count = dueWordCount(level, p, DateTime.now());
