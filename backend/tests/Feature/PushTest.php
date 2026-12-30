@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Announcement;
 use App\Models\PlusGrant;
+use App\Models\UiText;
 use App\Models\User;
 use App\Services\PushService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -149,6 +150,21 @@ class PushTest extends TestCase
         $this->assertFalse(PlusGrant::where('user_id', $broken->id)->first()->expiry_reminder_sent);
         // A blocked learner gets no reminder.
         $this->assertFalse(PlusGrant::where('user_id', $blocked->id)->first()->expiry_reminder_sent);
+    }
+
+    public function test_weekly_push_counts_the_same_7_days_as_the_app(): void
+    {
+        $user = $this->learner();
+        $today = now($user->timezone ?: config('app.timezone'));
+        $user->dailyActivity()->create(['date' => $today->toDateString(), 'points' => 10, 'lessons_completed' => 1]);
+        $user->dailyActivity()->create(['date' => $today->copy()->subDays(6)->toDateString(), 'points' => 5, 'lessons_completed' => 1]);
+        $user->dailyActivity()->create(['date' => $today->copy()->subDays(7)->toDateString(), 'points' => 100, 'lessons_completed' => 1]);
+        UiText::create(['key' => 'push.weekly.body', 'value_so' => ':points']);
+
+        $this->artisan('englisom:weekly-summary')->assertSuccessful();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'messages:send') && $request['message']['notification']['body'] === '15');
+        $this->getJson('/api/v1/stats/weekly', ['Authorization' => 'Bearer '.$user->createToken('t')->plainTextToken])->assertJsonPath('total_points', 15);
     }
 
     public function test_without_firebase_credentials_nothing_is_sent(): void
