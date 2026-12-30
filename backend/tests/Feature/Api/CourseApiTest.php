@@ -6,6 +6,7 @@ use App\Enums\ContentStatus;
 use App\Models\Item;
 use App\Models\Lesson;
 use App\Models\Question;
+use App\Models\Setting;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -82,6 +83,21 @@ class CourseApiTest extends TestCase
 
         $after = $this->getJson("/api/v1/units/{$this->unit->id}/pack")->json('pack_version');
         $this->assertNotSame($before, $after);
+    }
+
+    public function test_pack_version_changes_when_a_default_in_settings_changes(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $pack = fn () => $this->getJson("/api/v1/units/{$this->unit->id}/pack")->json();
+        $before = $pack();
+
+        Setting::set('unit_test_pass_mark', $before['pass_mark'] - 10);
+        $after = $pack();
+        $this->assertSame($before['pass_mark'] - 10, $after['pass_mark']);
+        $this->assertNotSame($before['pack_version'], $after['pack_version']);
+
+        Setting::set('lesson_question_count', 7);
+        $this->assertNotSame($after['pack_version'], $pack()['pack_version']);
     }
 
     public function test_trial_lesson_works_without_sign_in(): void

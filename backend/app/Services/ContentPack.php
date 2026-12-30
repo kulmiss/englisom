@@ -150,6 +150,10 @@ class ContentPack
             Question::where('unit_id', $unit->id)->orWhereIn('lesson_id', $lessonIds)->count(),
             $unit->lessons()->count(),
             $plus ? 'plus' : 'free',
+            // The pack holds these defaults from Settings, so a change must
+            // reach phones that already have the unit.
+            (int) Setting::get('unit_test_pass_mark'),
+            (int) Setting::get('lesson_question_count'),
         ];
 
         return substr(sha1(implode('|', $times)), 0, 12);
