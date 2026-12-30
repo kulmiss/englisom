@@ -28,6 +28,7 @@ import 'package:englisom/features/shop/shop_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:englisom/core/theme/app_colors.dart';
 import 'package:englisom/core/theme/app_theme.dart';
 
 import 'fake_api.dart';
@@ -521,6 +522,24 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(t.takeException(), isNull);
     expect(find.text(lesson.items.first.english), findsWidgets);
+  });
+
+  test('the small titles on the lesson-done cards are readable', () {
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance();
+      final y = b.computeLuminance();
+      return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+    }
+
+    for (final c in [AppColors.light, AppColors.dark]) {
+      expect(contrast(c.successDeep, c.surface), greaterThanOrEqualTo(4.5));
+      expect(
+        contrast(c.primaryDeep, lessonDoneWhite),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(contrast(c.gold, c.onGold), greaterThanOrEqualTo(4.5));
+      expect(contrast(c.primary, c.onPrimary), greaterThanOrEqualTo(4.5));
+    }
   });
 
   testWidgets('the shop hides an item the admin took off sale', (t) async {

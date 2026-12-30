@@ -20,6 +20,9 @@ import '../../data/progress.dart';
 import '../../data/settings.dart';
 import 'lesson_controller.dart';
 
+/// Text on the blue "words learned" card.
+const lessonDoneWhite = Color(0xFFFFFFFF);
+
 /// Lesson end: points, accuracy, time and words learned.
 class LessonDoneScreen extends ConsumerWidget {
   const LessonDoneScreen({super.key, required this.summary});
@@ -100,7 +103,9 @@ class LessonDoneScreen extends ConsumerWidget {
                         count: (s.accuracy * 100).round(),
                         suffix: '%',
                         icon: Icons.check_circle_rounded,
-                        color: c.success,
+                        // Deep green: the small title stays readable
+                        // (4.5:1) in light and dark mode.
+                        color: c.successDeep,
                         onColor: c.surface,
                         valueColor: c.success,
                       ),
@@ -125,7 +130,9 @@ class LessonDoneScreen extends ConsumerWidget {
                         value: '${s.wordsLearned}',
                         icon: Icons.menu_book_rounded,
                         color: c.primaryDeep,
-                        onColor: c.surface,
+                        // White in both modes (dark mode's surface is too dark
+                        // on this blue).
+                        onColor: lessonDoneWhite,
                         valueColor: c.ink,
                       ),
                     ],
