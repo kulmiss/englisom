@@ -227,6 +227,18 @@ class LessonController extends Notifier<LessonRun> {
   /// Words and questions answered right. Each one gives points once.
   final _right = <Object>{};
 
+  /// Word id -> right every time in this run. Like the server, a word moves
+  /// once per lesson (up if it was always right), not once per answer.
+  final _wordsRight = <int, bool>{};
+
+  void _saveWordMemory() {
+    final progress = ref.read(progressProvider.notifier);
+    for (final e in _wordsRight.entries) {
+      progress.recordAnswer(e.key, e.value);
+    }
+    _wordsRight.clear();
+  }
+
   /// Set when this is a unit test.
   Unit? _testOf;
 
@@ -309,7 +321,7 @@ class LessonController extends Notifier<LessonRun> {
     }
     if (!s.practice) {
       if (word != null) {
-        ref.read(progressProvider.notifier).recordAnswer(word, isCorrect);
+        _wordsRight[word] = (_wordsRight[word] ?? true) && isCorrect;
       }
       _answers.add({'item_id': ?word, 'correct': isCorrect});
     }
@@ -409,6 +421,9 @@ class LessonController extends Notifier<LessonRun> {
   void abandon() {
     final s = state;
     if (s.finished || _answers.isEmpty) return;
+    // Only a quit lesson is sent (not a review or a test), so only then
+    // do its words move, like on the server.
+    s.lesson.id >= 0 ? _saveWordMemory() : _wordsRight.clear();
     ref
         .read(progressProvider.notifier)
         .quitLesson(lessonId: s.lesson.id, answers: _toSend(s));
@@ -433,6 +448,7 @@ class LessonController extends Notifier<LessonRun> {
     final test = _testOf;
     if (test != null) return _finishTest(s, test);
     final total = _pointsFor(_right.length, s);
+    _saveWordMemory();
     final known = ref.read(progressProvider).learnedWords;
     final newWords = s.lesson.items.where((w) => !known.contains(w.id)).length;
     final goal = ref
@@ -471,6 +487,7 @@ class LessonController extends Notifier<LessonRun> {
     // Nothing answered (every question was a skipped listening one).
     final answered = _answers.isNotEmpty;
     final passed = answered && (s.accuracy * 100).round() >= unit.passMark;
+    if (answered) _saveWordMemory();
     // Points only for the first time it is passed (server rule).
     final points = passed && first ? _pointsFor(_right.length, s) : 0;
     var goal = false;

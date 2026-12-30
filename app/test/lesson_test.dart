@@ -151,6 +151,31 @@ void main() {
       expect(p.points, pointsBefore + s.points);
       expect(p.completed[lesson.id], 1.0);
     });
+
+    test('a word moves up once per lesson, like on the server', () {
+      container.read(progressProvider.notifier).state = const UserProgress();
+      container.listen(lessonControllerProvider(lesson.id), (_, _) {});
+      final asked = <int, int>{};
+      while (!run().finished) {
+        final ex = run().current;
+        if (ex is IntroCard || ex is MatchingExercise) {
+          ctrl().markSeen();
+        } else {
+          if (ex.wordId != null) {
+            asked[ex.wordId!] = (asked[ex.wordId!] ?? 0) + 1;
+          }
+          ctrl().answer(true);
+          ctrl().next();
+        }
+      }
+      ctrl().finish();
+      // Some words were asked more than once, but each moves up 1 box only.
+      expect(asked.values.any((n) => n > 1), isTrue);
+      final memory = container.read(progressProvider).memory;
+      for (final id in asked.keys) {
+        expect(memory[id]!.strength, 1, reason: 'word $id');
+      }
+    });
   });
 
   group('hearts', () {
