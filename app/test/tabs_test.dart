@@ -91,6 +91,20 @@ void main() {
     }
   }
 
+  testWidgets('review counts only words that are still in the course', (
+    tester,
+  ) async {
+    final c = await _open(tester, So.tabReview);
+    final id = mockLevel.units.first.lessons.first.items.first.id;
+    // 999999 was learned, then removed from the course in the admin panel.
+    c.read(progressProvider.notifier).state = UserProgress(
+      learnedWords: {id, 999999},
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('2'), findsNothing);
+  });
+
   testWidgets('tab names changed in the admin panel show up', (tester) async {
     addTearDown(() => So.custom = const {});
     final c = await _open(tester, So.tabReview);

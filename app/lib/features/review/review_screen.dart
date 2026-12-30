@@ -28,7 +28,7 @@ class ReviewScreen extends ConsumerWidget {
       return const Center(child: CircularProgressIndicator());
     }
     final words = buildReviewLesson(level, p, DateTime.now()).items;
-    final count = p.dueWords(DateTime.now()).length;
+    final count = dueWordCount(level, p, DateTime.now());
     final mistakes = buildMistakesLesson(
       level,
       ref.watch(mistakesProvider),

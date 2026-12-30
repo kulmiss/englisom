@@ -156,6 +156,13 @@ Lesson buildReviewLesson(Level level, UserProgress p, DateTime now) {
   );
 }
 
+/// How many learned words are due now. Words that were removed from the
+/// course are not counted, because they cannot be practised.
+int dueWordCount(Level level, UserProgress p, DateTime now) {
+  final byId = _wordsById(level);
+  return p.dueWords(now).where(byId.containsKey).length;
+}
+
 /// A lesson made of the words the learner got wrong, most mistakes first.
 Lesson buildMistakesLesson(Level level, Map<int, int> mistakes) {
   final byId = _wordsById(level);
@@ -404,10 +411,7 @@ class LessonController extends Notifier<LessonRun> {
     if (s.finished || _answers.isEmpty) return;
     ref
         .read(progressProvider.notifier)
-        .quitLesson(
-          lessonId: s.lesson.id,
-          answers: _toSend(s),
-        );
+        .quitLesson(lessonId: s.lesson.id, answers: _toSend(s));
     _answers.clear();
     ref.read(syncProvider.notifier).sync();
   }
