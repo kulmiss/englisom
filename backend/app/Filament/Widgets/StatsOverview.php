@@ -7,6 +7,7 @@ use App\Models\DeletionRequest;
 use App\Models\ErrorReport;
 use App\Models\Item;
 use App\Models\User;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -19,7 +20,8 @@ class StatsOverview extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $today = now()->toDateString();
+        // Learners' days are in their own time zone, mostly Somalia: the panel's time zone.
+        $today = now(FilamentTimezone::get())->toDateString();
         $inbox = ErrorReport::where('status', 'open')->count() + DeletionRequest::where('status', 'pending')->count();
 
         return [
