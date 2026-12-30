@@ -12,8 +12,10 @@ use App\Filament\Resources\Lessons\RelationManagers\QuestionsRelationManager;
 use App\Filament\Resources\Levels\LevelResource;
 use App\Filament\Resources\Levels\Pages\CreateLevel;
 use App\Filament\Resources\Levels\Pages\EditLevel;
+use App\Filament\Resources\Levels\RelationManagers\UnitsRelationManager;
 use App\Filament\Resources\Units\Pages\EditUnit;
 use App\Filament\Resources\Units\Pages\ListUnits;
+use App\Filament\Resources\Units\RelationManagers\LessonsRelationManager;
 use App\Filament\Resources\Units\RelationManagers\UnitTestQuestionsRelationManager;
 use App\Filament\Resources\Units\UnitResource;
 use App\Filament\Widgets\LearnersChart;
@@ -159,6 +161,30 @@ class ContentAdminTest extends AdminTestCase
             ->fillForm(['pass_mark' => '62.5'])
             ->call('save')
             ->assertHasFormErrors(['pass_mark']);
+    }
+
+    public function test_new_content_goes_after_the_old_content(): void
+    {
+        $unit = Unit::factory()->create(['sort_order' => 1]);
+        Lesson::factory()->for($unit)->create(['title' => 'One', 'sort_order' => 1]);
+        Lesson::factory()->for($unit)->create(['title' => 'Two', 'sort_order' => 2]);
+
+        Livewire::test(LessonsRelationManager::class, ['ownerRecord' => $unit, 'pageClass' => EditUnit::class])
+            ->callAction(TestAction::make('create')->table(), ['title' => 'Three', 'status' => 'published'])
+            ->assertHasNoFormErrors();
+        $this->assertSame(['One', 'Two', 'Three'], $unit->lessons()->orderBy('sort_order')->pluck('title')->all());
+
+        Livewire::test(UnitsRelationManager::class, ['ownerRecord' => $unit->level, 'pageClass' => EditLevel::class])
+            ->callAction(TestAction::make('create')->table(), ['title' => 'Later unit', 'status' => 'draft'])
+            ->assertHasNoFormErrors();
+        $this->assertSame('Later unit', $unit->level->units()->orderBy('sort_order')->get()->last()->title);
+
+        $three = Lesson::where('title', 'Three')->first();
+        Livewire::test(ItemsRelationManager::class, ['ownerRecord' => $three, 'pageClass' => EditLesson::class])
+            ->callAction(TestAction::make('create')->table(), ['english' => 'First', 'somali' => 'Koowaad', 'type' => 'word', 'status' => 'draft'])
+            ->callAction(TestAction::make('create')->table(), ['english' => 'Second', 'somali' => 'Labaad', 'type' => 'word', 'status' => 'draft']);
+        $this->assertSame(['First', 'Second'], $three->items()->orderBy('sort_order')->pluck('english')->all());
+        $this->assertSame([1, 2], $three->items()->orderBy('sort_order')->pluck('sort_order')->all());
     }
 
     public function test_changes_are_saved_in_the_activity_log(): void

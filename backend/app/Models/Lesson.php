@@ -6,6 +6,7 @@ use App\Enums\ContentStatus;
 use App\Models\Concerns\HasPublishStatus;
 use App\Models\Concerns\HidesWhenDeleted;
 use App\Models\Concerns\LogsAdminActivity;
+use App\Models\Concerns\SortsLast;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['unit_id', 'title', 'title_so', 'question_count', 'sort_order', 'status', 'is_premium'])]
 class Lesson extends Model
 {
-    use HasFactory, HasPublishStatus, HidesWhenDeleted, LogsAdminActivity;
+    use HasFactory, HasPublishStatus, HidesWhenDeleted, LogsAdminActivity, SortsLast;
 
     protected function contentInside(): array
     {
@@ -67,5 +68,11 @@ class Lesson extends Model
             ->whereHas('items', fn (Builder $i) => $i->published()->where('is_premium', false))
             ->orWhereHas('questions', fn (Builder $i) => $i->published()
                 ->where(fn (Builder $w) => $w->whereNull('item_id')->orWhereHas('item', fn (Builder $x) => $x->where('is_premium', false)))));
+    }
+
+    /** @return array<string, mixed> */
+    protected function sortGroup(): array
+    {
+        return ['unit_id' => $this->unit_id];
     }
 }
