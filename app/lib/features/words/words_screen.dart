@@ -172,7 +172,32 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
                   style: AppText.caption.copyWith(color: c.muted),
                 ),
                 const SizedBox(height: 4),
-                Text(w.example!, style: AppText.body.copyWith(color: c.ink)),
+                // Tap to hear the sentence.
+                Semantics(
+                  button: true,
+                  label: '${So.listen}: ${w.example}',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    onTap: () =>
+                        audio.speak(w.example!, url: w.exampleAudioUrl),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(
+                              Icons.volume_up_rounded,
+                              size: 20,
+                              color: c.primary,
+                            ),
+                          ),
+                          TextSpan(text: ' ${w.example}'),
+                        ],
+                      ),
+                      style: AppText.body.copyWith(color: c.ink),
+                    ),
+                  ),
+                ),
                 if (w.exampleSomali != null)
                   Text(
                     w.exampleSomali!,
