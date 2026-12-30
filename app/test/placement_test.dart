@@ -15,6 +15,35 @@ import 'helpers.dart';
 void main() {
   final units = PlacementTest.testable(mockLevel, plus: true);
 
+  test('a unit with no words (only admin questions) ends the list', () {
+    const quiz = QuizQuestion(
+      id: 1,
+      type: 'multiple_choice',
+      toSomali: true,
+      prompt: 'Hello',
+      answers: ['Salaan'],
+      options: ['Salaan', 'Biyo'],
+    );
+    final first = mockLevel.units.first;
+    final noWords = Unit(
+      id: 999,
+      number: 2,
+      title: 'Questions only',
+      lessons: const [
+        Lesson(id: 999, unitId: 999, title: 'Q', items: [], questions: [quiz]),
+      ],
+    );
+    final level = mockLevel.withUnits([first, noWords]);
+    final list = PlacementTest.testable(level, plus: true);
+    expect(list.map((u) => u.id), [first.id]);
+    // Passing unit 1 ends the test, it does not get stuck on unit 2.
+    final t = PlacementTest(list, random: Random(1));
+    while (!t.isOver) {
+      t.answer(t.current!.answer);
+    }
+    expect(t.passed.keys, [first.id]);
+  });
+
   test('all right: passes every unit, in order', () {
     final t = PlacementTest(units, random: Random(1));
     while (!t.isOver) {
