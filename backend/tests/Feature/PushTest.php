@@ -7,6 +7,7 @@ use App\Models\PlusGrant;
 use App\Models\User;
 use App\Services\PushService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -120,6 +121,34 @@ class PushTest extends TestCase
 
         $this->assertTrue(PlusGrant::where('user_id', $soon->id)->first()->expiry_reminder_sent);
         $this->assertFalse(PlusGrant::where('user_id', $later->id)->first()->expiry_reminder_sent);
+    }
+
+    public function test_one_failed_plus_reminder_does_not_stop_the_others(): void
+    {
+        $broken = $this->learner();
+        $blocked = $this->learner();
+        $blocked->forceFill(['is_blocked' => true])->save();
+        $fine = $this->learner();
+        foreach ([$broken, $blocked, $fine] as $user) {
+            PlusGrant::create(['user_id' => $user->id, 'plan' => 'monthly', 'starts_at' => now()->subMonth(), 'expires_at' => now()->addDays(2)]);
+        }
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'token']),
+            'fcm.googleapis.com/*' => function ($request) use ($broken) {
+                if ($request['message']['token'] === 'phone-'.$broken->id) {
+                    throw new ConnectionException('Firebase is down');
+                }
+
+                return Http::response(['name' => 'ok']);
+            },
+        ]);
+
+        $this->artisan('englisom:plus-reminders')->assertSuccessful();
+
+        $this->assertTrue(PlusGrant::where('user_id', $fine->id)->first()->expiry_reminder_sent);
+        $this->assertFalse(PlusGrant::where('user_id', $broken->id)->first()->expiry_reminder_sent);
+        // A blocked learner gets no reminder.
+        $this->assertFalse(PlusGrant::where('user_id', $blocked->id)->first()->expiry_reminder_sent);
     }
 
     public function test_without_firebase_credentials_nothing_is_sent(): void
