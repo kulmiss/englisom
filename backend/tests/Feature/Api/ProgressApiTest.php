@@ -120,6 +120,22 @@ class ProgressApiTest extends TestCase
         $this->sync($this->attempt([true]))->assertJsonPath('user.streak_days', 2)->assertJsonPath('user.streak_freezes', 0);
     }
 
+    public function test_a_freeze_bought_after_a_missed_day_does_not_bring_the_streak_back(): void
+    {
+        $this->user->forceFill(['points' => 1000])->save();
+        $this->seed(AppDataSeeder::class);
+        $this->sync($this->attempt([true]));
+        $this->travel(1)->day();
+        $this->sync($this->attempt([true]));
+        $this->travel(2)->days(); // missed one day, no freeze
+
+        $this->postJson('/api/v1/shop/streak_freeze/buy')->assertOk()
+            ->assertJsonPath('user.streak_freezes', 1)
+            ->assertJsonPath('user.streak_days', 0);
+
+        $this->sync($this->attempt([true]))->assertJsonPath('user.streak_days', 1);
+    }
+
     public function test_buying_needs_enough_points(): void
     {
         $this->seed(AppDataSeeder::class);

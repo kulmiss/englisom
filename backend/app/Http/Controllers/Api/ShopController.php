@@ -57,6 +57,11 @@ class ShopController extends Controller
     private function freeze(User $user): void
     {
         abort_if($user->streak_freezes >= self::MAX_FREEZES, 422, 'max_freezes');
+        // A freeze covers days still to come. Bought after the streak was
+        // already lost, it must not bring that streak back (repair does that).
+        if ($user->streak_days > 0 && Streak::current($user) === 0) {
+            $user->streak_days = 0;
+        }
         $user->streak_freezes++;
     }
 
