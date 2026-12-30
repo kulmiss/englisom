@@ -41,7 +41,7 @@ class CourseController extends Controller
             ->where('units.status', ContentStatus::Published)->where('units.is_premium', false)
             ->whereNull('units.deleted_at')
             ->where('levels.status', ContentStatus::Published)
-            ->orderBy('levels.sort_order')->orderBy('units.sort_order')->orderBy('lessons.sort_order')
+            ->orderBy('levels.sort_order')->orderBy('units.sort_order')->orderBy('lessons.sort_order')->orderBy('lessons.id')
             ->select('lessons.*')
             ->first();
 

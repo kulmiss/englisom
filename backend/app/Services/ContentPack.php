@@ -23,10 +23,10 @@ class ContentPack
      */
     public function course(bool $plus = false): array
     {
-        $levels = Level::published()->orderBy('sort_order')->with([
+        $levels = Level::published()->orderBy('sort_order')->orderBy('id')->with([
             // A unit with nothing to learn yet would be an empty stop on the map.
-            'units' => fn ($q) => $q->published()->whereHas('lessons', fn ($l) => $l->published()->withContent())->orderBy('sort_order'),
-            'units.lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order')->withCount(['items' => fn ($q) => $q->published()])
+            'units' => fn ($q) => $q->published()->whereHas('lessons', fn ($l) => $l->published()->withContent())->orderBy('sort_order')->orderBy('id'),
+            'units.lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order')->orderBy('id')->withCount(['items' => fn ($q) => $q->published()])
                 ->when(! $plus, fn ($q) => $q->withExists([
                     'items as has_free_items' => fn ($q) => $q->published()->where('is_premium', false),
                     'questions as has_free_questions' => fn ($q) => $q->published()
@@ -72,10 +72,10 @@ class ContentPack
     {
         $unit->load([
             'level',
-            'lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order'),
-            'lessons.items' => fn ($q) => $q->published()->orderBy('sort_order'),
-            'lessons.questions' => fn ($q) => $q->published()->orderBy('sort_order'),
-            'questions' => fn ($q) => $q->published()->whereNull('lesson_id')->orderBy('sort_order'),
+            'lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order')->orderBy('id'),
+            'lessons.items' => fn ($q) => $q->published()->orderBy('sort_order')->orderBy('id'),
+            'lessons.questions' => fn ($q) => $q->published()->orderBy('sort_order')->orderBy('id'),
+            'questions' => fn ($q) => $q->published()->whereNull('lesson_id')->orderBy('sort_order')->orderBy('id'),
         ]);
 
         $premiumItemIds = $plus ? [] : Item::whereIn('lesson_id', $unit->lessons->pluck('id'))
