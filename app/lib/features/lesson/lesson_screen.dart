@@ -38,7 +38,11 @@ class LessonScreen extends ConsumerWidget {
                   (unitOfTest(lessonId) != null
                       ? findUnit(l, unitOfTest(lessonId)) == null
                       : !isMadeLesson(lessonId) &&
-                            findLesson(l, lessonId) == null)
+                            findLesson(l, lessonId) == null) &&
+                  // Already playing: the lesson goes on, also when the map
+                  // was loaded again meanwhile without it.
+                  // ignore: deprecated_member_use
+                  !ref.exists(lessonControllerProvider(lessonId))
               ? Center(
                   child: GeeloMessage(
                     title: So.errorTitle,
@@ -188,11 +192,13 @@ class _PlayerState extends ConsumerState<_Player> {
     final unitTitle = isMadeLesson(widget.lessonId)
         ? run.lesson.title
         : ref
-              .read(levelProvider)
-              .requireValue
-              .units
-              .firstWhere((u) => u.id == run.lesson.unitId)
-              .title;
+                  .read(levelProvider)
+                  .value
+                  ?.units
+                  .where((u) => u.id == run.lesson.unitId)
+                  .firstOrNull
+                  ?.title ??
+              run.lesson.title;
 
     final step = ValueKey('step-${run.index}');
     final Widget body = switch (ex) {

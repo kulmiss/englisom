@@ -11,7 +11,9 @@ import 'package:englisom/core/l10n/so.dart';
 import 'package:englisom/core/push.dart';
 import 'package:englisom/core/router.dart';
 import 'package:englisom/data/auth.dart';
+import 'package:englisom/data/content_repository.dart';
 import 'package:englisom/data/media_cache.dart';
+import 'package:englisom/data/mock/mock_content.dart';
 import 'package:englisom/data/models.dart';
 import 'package:englisom/data/progress.dart';
 import 'package:englisom/data/remote/api_client.dart';
@@ -493,6 +495,32 @@ void main() {
       ),
       contains('https://example.test/water-example.mp3'),
     );
+  });
+
+  testWidgets('a lesson goes on when its unit leaves the map meanwhile', (
+    t,
+  ) async {
+    var level = mockLevel;
+    final lesson = mockLevel.units.first.lessons.first;
+    final c = ProviderContainer(
+      overrides: [
+        routerProvider.overrideWith(
+          (ref) => buildRouter(initialLocation: '/lesson/${lesson.id}'),
+        ),
+        levelProvider.overrideWith((ref) async => level),
+      ],
+    );
+    addTearDown(c.dispose);
+    await t.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+    );
+    await t.pump(const Duration(seconds: 1));
+    // The admin hides the unit; the map is loaded again during the lesson.
+    level = mockLevel.withUnits(mockLevel.units.skip(1).toList());
+    c.invalidate(levelProvider);
+    await t.pump(const Duration(seconds: 1));
+    expect(t.takeException(), isNull);
+    expect(find.text(lesson.items.first.english), findsWidgets);
   });
 
   testWidgets('the shop hides an item the admin took off sale', (t) async {
