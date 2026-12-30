@@ -231,6 +231,17 @@ class ProgressApiTest extends TestCase
         $this->sync($this->attempt([true]))->assertJsonPath('new_badges.0.key', 'points_50');
     }
 
+    public function test_a_lost_streak_does_not_earn_a_streak_badge(): void
+    {
+        Badge::create(['key' => 'streak_7', 'title_so' => '7 maalmood', 'rule' => 'streak_days', 'threshold' => 7, 'sort_order' => 9]);
+        // A streak of 10 that ended a week ago.
+        $this->user->forceFill(['streak_days' => 10, 'last_streak_date' => now()->subWeek()->toDateString()])->save();
+
+        $this->postJson('/api/v1/sync', ['resume' => [['lesson_id' => $this->lesson->id, 'state' => ['index' => 1]]]])
+            ->assertOk()
+            ->assertJsonCount(0, 'new_badges');
+    }
+
     public function test_weekly_summary(): void
     {
         $this->sync($this->attempt([true, true]));
