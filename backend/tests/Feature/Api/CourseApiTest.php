@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Enums\ContentStatus;
 use App\Models\Item;
 use App\Models\Lesson;
+use App\Models\PointBoost;
 use App\Models\Question;
 use App\Models\Setting;
 use App\Models\Unit;
@@ -139,6 +140,17 @@ class CourseApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('hearts_max', 5)
             ->assertJsonPath('points_multiplier', 1)
-            ->assertJsonPath('features.shop', true);
+            ->assertJsonPath('features.shop', true)
+            ->assertJsonPath('points_multiplier_ends_at', null);
+    }
+
+    public function test_config_says_when_double_points_end(): void
+    {
+        $this->freezeSecond();
+        PointBoost::create(['title' => 'Ramadan', 'multiplier' => 2, 'starts_at' => now()->subHour(), 'ends_at' => now()->addHours(3)]);
+
+        $this->getJson('/api/v1/config')
+            ->assertJsonPath('points_multiplier', 2)
+            ->assertJsonPath('points_multiplier_ends_at', now()->addHours(3)->toIso8601String());
     }
 }

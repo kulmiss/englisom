@@ -431,6 +431,18 @@ void main() {
     expect(c.read(progressProvider).hearts, 1);
   });
 
+  test('double points stop when the event ends, also offline', () {
+    final now = DateTime.now();
+    AppSettings at(DateTime end) => AppSettings.fromJson({
+      'points_multiplier': 2,
+      'points_multiplier_ends_at': end.toUtc().toIso8601String(),
+    });
+    expect(at(now.add(const Duration(hours: 1))).pointsMultiplier, 2);
+    expect(at(now.subtract(const Duration(minutes: 1))).pointsMultiplier, 1);
+    // An older server sends no end: the multiplier stays as sent.
+    expect(AppSettings.fromJson({'points_multiplier': 2}).pointsMultiplier, 2);
+  });
+
   testWidgets('the shop hides an item the admin took off sale', (t) async {
     final api = FakeApi()
       ..config = {

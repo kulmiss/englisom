@@ -23,6 +23,13 @@ class PointBoost extends Model
         ];
     }
 
+    /** The event that counts now (the biggest multiplier), or null. */
+    public static function current(): ?self
+    {
+        return static::where('starts_at', '<=', now())->where('ends_at', '>', now())
+            ->orderByDesc('multiplier')->orderByDesc('ends_at')->first();
+    }
+
     /** The multiplier at a time, or right now (1 when there is no event). */
     public static function currentMultiplier(?CarbonInterface $at = null): int
     {

@@ -16,12 +16,13 @@ class AppSettings {
     this.whatsappNumber = '',
     this.minAppVersion = '1.0.0',
     this.maintenance = false,
-    this.pointsMultiplier = 1,
+    num pointsMultiplier = 1,
+    this.multiplierEndsAt,
     this.points = const PointsRules(),
     this.texts = const {},
     this.fresh = false,
     this.forSale,
-  });
+  }) : _multiplier = pointsMultiplier;
 
   final int maxHearts;
 
@@ -45,7 +46,18 @@ class AppSettings {
   final bool maintenance;
 
   /// 2 during a double-points event.
-  final num pointsMultiplier;
+  final num _multiplier;
+
+  /// When the double-points event ends (null: no end sent).
+  final DateTime? multiplierEndsAt;
+
+  /// 2 during a double-points event. It stops at the event's end, also when
+  /// the phone is offline and still has the settings saved during it (the
+  /// server counts points by the time the lesson was done).
+  num get pointsMultiplier {
+    final end = multiplierEndsAt;
+    return end == null || DateTime.now().isBefore(end) ? _multiplier : 1;
+  }
 
   /// How points are counted.
   final PointsRules points;
@@ -76,6 +88,9 @@ class AppSettings {
       minAppVersion: (j['min_app_version'] as String?) ?? '1.0.0',
       maintenance: (j['maintenance_mode'] as bool?) ?? false,
       pointsMultiplier: (j['points_multiplier'] as num?) ?? 1,
+      multiplierEndsAt: j['points_multiplier_ends_at'] is String
+          ? DateTime.tryParse(j['points_multiplier_ends_at'] as String)
+          : null,
       points: PointsRules.fromJson(j['points']),
       fresh: fresh,
       texts: {
