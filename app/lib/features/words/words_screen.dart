@@ -315,8 +315,9 @@ class _FilterChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          // At least 48 high (the smallest easy tap), taller for big text.
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           decoration: BoxDecoration(
             color: selected ? c.primarySoft : c.surface,
             borderRadius: BorderRadius.circular(12),
