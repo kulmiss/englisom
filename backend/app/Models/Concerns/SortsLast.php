@@ -19,6 +19,14 @@ trait SortsLast
             }
             $model->sort_order = (int) static::query()->where($model->sortGroup())->max('sort_order') + 1;
         });
+
+        // Moved to another unit (or lesson): it goes last there too.
+        static::updating(function (Model $model) {
+            $moved = $model->sortGroup() !== [] && $model->isDirty(array_keys($model->sortGroup()));
+            if ($moved && ! $model->isDirty('sort_order')) {
+                $model->sort_order = (int) static::query()->where($model->sortGroup())->whereKeyNot($model->getKey())->max('sort_order') + 1;
+            }
+        });
     }
 
     /**

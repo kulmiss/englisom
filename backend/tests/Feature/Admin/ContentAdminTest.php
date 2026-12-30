@@ -185,6 +185,15 @@ class ContentAdminTest extends AdminTestCase
             ->callAction(TestAction::make('create')->table(), ['english' => 'Second', 'somali' => 'Labaad', 'type' => 'word', 'status' => 'draft']);
         $this->assertSame(['First', 'Second'], $three->items()->orderBy('sort_order')->pluck('english')->all());
         $this->assertSame([1, 2], $three->items()->orderBy('sort_order')->pluck('sort_order')->all());
+
+        // A lesson moved to another unit goes last there.
+        $other = Unit::factory()->for($unit->level)->create();
+        Lesson::factory()->for($other)->create(['title' => 'Old', 'sort_order' => 7]);
+        Livewire::test(EditLesson::class, ['record' => Lesson::where('title', 'One')->first()->getRouteKey()])
+            ->fillForm(['unit_id' => $other->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame(['Old', 'One'], $other->lessons()->orderBy('sort_order')->pluck('title')->all());
     }
 
     public function test_changes_are_saved_in_the_activity_log(): void
