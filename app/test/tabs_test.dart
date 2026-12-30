@@ -105,6 +105,18 @@ void main() {
     expect(find.text('2'), findsNothing);
   });
 
+  testWidgets('starred count shows only words still in the course', (
+    tester,
+  ) async {
+    final c = await _open(tester, So.tabWords);
+    final id = mockLevel.units.first.lessons.first.items.first.id;
+    c.read(progressProvider.notifier).state = UserProgress(
+      starredWords: {id, 999999},
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('${So.starred} · 1'), findsOneWidget);
+  });
+
   testWidgets('tab names changed in the admin panel show up', (tester) async {
     addTearDown(() => So.custom = const {});
     final c = await _open(tester, So.tabReview);

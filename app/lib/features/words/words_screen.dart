@@ -40,9 +40,10 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
                   p.starredWords.contains(w.id))
                 w,
     ];
-    final words = _starredOnly
-        ? all.where((w) => p.starredWords.contains(w.id)).toList()
-        : all;
+    // Only starred words that are still in the course (the list shows no
+    // others, so the number must not count them either).
+    final starred = all.where((w) => p.starredWords.contains(w.id)).toList();
+    final words = _starredOnly ? starred : all;
 
     // Only words in this level count, so the bar never goes past the
     // total (for example when Plus ends and Plus words leave the level).
@@ -110,7 +111,7 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
               onTap: () => setState(() => _starredOnly = false),
             ),
             _FilterChip(
-              label: '${So.starred} · ${p.starredWords.length}',
+              label: '${So.starred} · ${starred.length}',
               icon: Icons.star_rounded,
               selected: _starredOnly,
               onTap: () => setState(() => _starredOnly = true),
