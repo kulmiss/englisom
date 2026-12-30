@@ -668,6 +668,45 @@ void main() {
       expect(first.pathFor(fresh), isNotNull);
     },
   );
+
+  test('a refused file does not block the files after it', () async {
+    final dir = await Directory.systemTemp.createTemp('media');
+    addTearDown(() => dir.delete(recursive: true));
+    const bad = 'https://x.test/storage/audio/bad.mp3';
+    const good = 'https://x.test/storage/audio/good.mp3';
+    final cache = MediaCache(
+      dir,
+      dio: Dio()..httpClientAdapter = _RefuseOne(bad),
+      onMobileData: () async => false,
+    );
+    await cache.open();
+    await cache.fill({bad, good}, wifiOnly: false);
+    expect(cache.pathFor(bad), isNull);
+    expect(cache.pathFor(good), isNotNull);
+  });
+
+  test('half downloads from a closed app are removed', () async {
+    final dir = await Directory.systemTemp.createTemp('media');
+    addTearDown(() => dir.delete(recursive: true));
+    final half = File('${dir.path}/x.mp3.part')..writeAsBytesSync([1]);
+    await MediaCache(dir, onMobileData: () async => false).open();
+    expect(half.existsSync(), isFalse);
+  });
+}
+
+/// Refuses one address (as file storage does for a removed file).
+class _RefuseOne extends _Bytes {
+  _RefuseOne(this.refused);
+  final String refused;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => options.uri.toString() == refused
+      ? ResponseBody.fromString('no', 403)
+      : super.fetch(options, requestStream, cancelFuture);
 }
 
 /// Answers every download with a few bytes.

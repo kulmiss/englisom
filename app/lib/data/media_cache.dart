@@ -35,7 +35,13 @@ class MediaCache {
       await folder.create(recursive: true);
       await for (final f in folder.list()) {
         final name = f.uri.pathSegments.last;
-        if (f is File && !name.endsWith(_partEnd)) _files.add(name);
+        if (f is! File) continue;
+        if (name.endsWith(_partEnd)) {
+          // Half a download from when the app was closed: it starts again.
+          await f.delete();
+        } else {
+          _files.add(name);
+        }
       }
     } catch (_) {
       // No space or no access: the app works without the saved files.
@@ -109,8 +115,10 @@ class MediaCache {
         try {
           await _dio.download(url, part.path);
         } on DioException catch (e) {
-          // This file is gone from the server: go on with the others.
-          if (e.response?.statusCode == 404) continue;
+          // This file is gone or refused (404, 403...): go on with the
+          // others, or one bad file would block every file after it.
+          final code = e.response?.statusCode ?? 0;
+          if (code >= 400 && code < 500) continue;
           rethrow;
         }
         await part.rename('${folder.path}/$name');
