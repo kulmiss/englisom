@@ -116,6 +116,37 @@ class CourseApiTest extends TestCase
         $this->getJson('/api/v1/trial-lesson')->assertJsonPath('lesson.title', 'Say hello');
     }
 
+    public function test_a_lesson_with_only_plus_words_shows_as_plus_for_free_learners(): void
+    {
+        $lesson = Lesson::factory()->for($this->unit)->create(['title' => 'Plus words', 'sort_order' => 5]);
+        $word = Item::factory()->for($lesson)->create(['is_premium' => true]);
+        Question::factory()->for($lesson)->create(['item_id' => $word->id]);
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $course = collect($this->getJson('/api/v1/course')->json('levels.0.units.0.lessons'))->keyBy('title');
+        $pack = collect($this->getJson("/api/v1/units/{$this->unit->id}/pack")->json('lessons'))->keyBy('title');
+        $this->assertTrue($course['Plus words']['is_premium']);
+        $this->assertTrue($pack['Plus words']['is_premium']);
+        $this->assertFalse($course['Say hello']['is_premium']);
+        $this->assertFalse($pack['Say hello']['is_premium']);
+
+        $user->forceFill(['plus_expires_at' => now()->addMonth()])->save();
+        $course = collect($this->getJson('/api/v1/course')->json('levels.0.units.0.lessons'))->keyBy('title');
+        $pack = collect($this->getJson("/api/v1/units/{$this->unit->id}/pack")->json('lessons'))->keyBy('title');
+        $this->assertFalse($course['Plus words']['is_premium']);
+        $this->assertFalse($pack['Plus words']['is_premium']);
+
+        // The free trial lesson is never one with only Plus words.
+        $this->lesson()->update(['sort_order' => 9]);
+        $this->getJson('/api/v1/trial-lesson')->assertJsonPath('lesson.title', 'Say hello');
+    }
+
+    private function lesson(): Lesson
+    {
+        return Lesson::where('title', 'Say hello')->first();
+    }
+
     public function test_a_unit_with_no_lesson_to_play_is_not_sent(): void
     {
         Sanctum::actingAs(User::factory()->create());

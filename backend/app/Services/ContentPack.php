@@ -26,7 +26,12 @@ class ContentPack
         $levels = Level::published()->orderBy('sort_order')->with([
             // A unit with nothing to learn yet would be an empty stop on the map.
             'units' => fn ($q) => $q->published()->whereHas('lessons', fn ($l) => $l->published()->withContent())->orderBy('sort_order'),
-            'units.lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order')->withCount(['items' => fn ($q) => $q->published()]),
+            'units.lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order')->withCount(['items' => fn ($q) => $q->published()])
+                ->when(! $plus, fn ($q) => $q->withExists([
+                    'items as has_free_items' => fn ($q) => $q->published()->where('is_premium', false),
+                    'questions as has_free_questions' => fn ($q) => $q->published()
+                        ->where(fn ($q) => $q->whereNull('item_id')->orWhereHas('item', fn ($i) => $i->where('is_premium', false))),
+                ])),
         ])->get();
 
         return $levels->map(fn (Level $level) => [
@@ -48,7 +53,10 @@ class ContentPack
                     'id' => $lesson->id,
                     'title' => $lesson->title,
                     'title_so' => $lesson->title_so,
-                    'is_premium' => $lesson->is_premium,
+                    // Only Plus-only words: a free learner gets nothing to play,
+                    // so the app must show "Plus" (not "not downloaded", which
+                    // would also lock every lesson after it).
+                    'is_premium' => $lesson->is_premium || (! $plus && ! $lesson->has_free_items && ! $lesson->has_free_questions),
                     'word_count' => $lesson->items_count,
                 ])->values(),
             ])->values(),
@@ -92,7 +100,10 @@ class ContentPack
                 'id' => $lesson->id,
                 'title' => $lesson->title,
                 'title_so' => $lesson->title_so,
-                'is_premium' => $lesson->is_premium,
+                // Like the course map: nothing free in it means Plus-only.
+                'is_premium' => $lesson->is_premium || (! $plus
+                    && $lesson->items->where('is_premium', false)->isEmpty()
+                    && $lesson->questions->filter($free)->isEmpty()),
                 'question_count' => $lesson->question_count ?? (int) Setting::get('lesson_question_count'),
                 'items' => $lesson->is_premium && ! $plus ? [] : $lesson->items->filter(fn (Item $item) => $plus || ! $item->is_premium)
                     ->map(fn (Item $item) => $this->item($item))->values(),

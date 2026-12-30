@@ -59,4 +59,13 @@ class Lesson extends Model
             ->whereHas('items', fn (Builder $i) => $i->published())
             ->orWhereHas('questions', fn (Builder $i) => $i->published()));
     }
+
+    /** Lessons a free learner can play: a free word, or a question not about a Plus-only word. */
+    public function scopeWithFreeContent(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->whereHas('items', fn (Builder $i) => $i->published()->where('is_premium', false))
+            ->orWhereHas('questions', fn (Builder $i) => $i->published()
+                ->where(fn (Builder $w) => $w->whereNull('item_id')->orWhereHas('item', fn (Builder $x) => $x->where('is_premium', false)))));
+    }
 }
