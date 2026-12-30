@@ -6,6 +6,7 @@ use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\RelationManagers\PlusGrantsRelationManager;
 use App\Models\User;
+use App\Services\Streak;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
@@ -68,7 +69,8 @@ class UserResource extends Resource
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('email')->searchable()->copyable(),
                 TextColumn::make('points')->numeric()->sortable(),
-                TextColumn::make('streak_days')->label('Streak')->sortable(),
+                // What the learner sees now: a lost streak keeps its old number saved.
+                TextColumn::make('streak_days')->label('Streak')->sortable()->state(fn (User $record) => Streak::current($record)),
                 TextColumn::make('plus_expires_at')->label('Plus until')->date()->sortable()->placeholder('Free')
                     ->color(fn (User $record) => $record->hasPlus() ? 'warning' : 'gray'),
                 IconColumn::make('is_blocked')->label('Blocked')->boolean()->trueColor('danger')->falseIcon(''),

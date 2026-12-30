@@ -66,6 +66,14 @@ class LearnerAdminTest extends AdminTestCase
         $this->assertSame(0, Streak::current($user->fresh()));
     }
 
+    public function test_the_learner_list_shows_a_lost_streak_as_0(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['streak_days' => 9, 'last_streak_date' => now()->subDays(5)->toDateString()])->save();
+
+        Livewire::test(ListUsers::class)->assertTableColumnStateSet('streak_days', 0, $user);
+    }
+
     public function test_grant_plus_for_a_month(): void
     {
         $user = User::factory()->create();
