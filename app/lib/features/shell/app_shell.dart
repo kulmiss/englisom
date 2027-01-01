@@ -13,7 +13,9 @@ class AppShell extends ConsumerWidget {
 
   final StatefulNavigationShell shell;
 
-  static final _tabs = [
+  // A getter, not a saved list: tab names changed in the admin panel
+  // ("App texts") arrive after the app starts.
+  static List<(IconData, String)> get _tabs => [
     (Icons.home_rounded, So.tabHome),
     (Icons.replay_rounded, So.tabReview),
     (Icons.menu_book_rounded, So.tabWords),

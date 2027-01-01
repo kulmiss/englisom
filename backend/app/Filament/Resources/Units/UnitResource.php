@@ -66,7 +66,7 @@ class UnitResource extends Resource
                 ContentActions::premiumField(),
                 TextInput::make('pass_mark')
                     ->label('Unit test pass mark (%)')
-                    ->numeric()->minValue(1)->maxValue(100)
+                    ->integer()->minValue(1)->maxValue(100)
                     ->helperText('Empty = use the default from Settings.'),
                 Textarea::make('description_so')->label('Description (Somali)')->columnSpanFull(),
             ]),

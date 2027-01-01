@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,10 +35,22 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _wake());
+    // While the app stays open: hearts come back and a new day starts
+    // (today's points and quests start again at midnight) without closing the app.
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted) return;
+      ref.read(progressProvider.notifier)
+        ..refillHearts()
+        ..newDay();
+      ref.read(questsProvider.notifier).refresh();
+    });
   }
+
+  Timer? _tick;
 
   @override
   void dispose() {
+    _tick?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -49,7 +63,9 @@ class _EngliSomAppState extends ConsumerState<EngliSomApp>
   /// On start and when the app comes back: refill hearts and sync.
   void _wake() {
     if (!mounted) return;
-    ref.read(progressProvider.notifier).refillHearts();
+    ref.read(progressProvider.notifier)
+      ..refillHearts()
+      ..newDay();
     ref.read(questsProvider.notifier).refresh();
     ref.read(syncProvider.notifier).sync();
     ref.read(settingsProvider.notifier).refresh();

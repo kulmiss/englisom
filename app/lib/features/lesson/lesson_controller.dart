@@ -150,10 +150,17 @@ Lesson buildReviewLesson(Level level, UserProgress p, DateTime now) {
   final ids = p.dueWords(now).where(byId.containsKey).take(reviewSize);
   return Lesson(
     id: reviewLessonId,
-    unitId: level.units.first.id,
+    unitId: level.units.firstOrNull?.id ?? 0,
     title: 'Dib u eeg',
     items: [for (final id in ids) byId[id]!],
   );
+}
+
+/// How many learned words are due now. Words that were removed from the
+/// course are not counted, because they cannot be practised.
+int dueWordCount(Level level, UserProgress p, DateTime now) {
+  final byId = _wordsById(level);
+  return p.dueWords(now).where(byId.containsKey).length;
 }
 
 /// A lesson made of the words the learner got wrong, most mistakes first.
@@ -164,7 +171,7 @@ Lesson buildMistakesLesson(Level level, Map<int, int> mistakes) {
       .take(reviewSize);
   return Lesson(
     id: mistakesLessonId,
-    unitId: level.units.first.id,
+    unitId: level.units.firstOrNull?.id ?? 0,
     title: 'Khaladaadkaaga',
     items: [for (final id in ids) byId[id]!],
   );
@@ -220,8 +227,24 @@ class LessonController extends Notifier<LessonRun> {
   /// Words and questions answered right. Each one gives points once.
   final _right = <Object>{};
 
+  /// Word id -> right every time in this run. Like the server, a word moves
+  /// once per lesson (up if it was always right), not once per answer.
+  final _wordsRight = <int, bool>{};
+
+  void _saveWordMemory() {
+    final progress = ref.read(progressProvider.notifier);
+    for (final e in _wordsRight.entries) {
+      progress.recordAnswer(e.key, e.value);
+    }
+    _wordsRight.clear();
+  }
+
   /// Set when this is a unit test.
   Unit? _testOf;
+
+  /// A lesson already retried for points today: this retry earns nothing
+  /// (server rule: only the first retry of the day pays).
+  bool _retryPaidToday = false;
 
   @override
   LessonRun build() {
@@ -256,6 +279,10 @@ class LessonController extends Notifier<LessonRun> {
         lessonId == reviewLessonId ||
         practice ||
         p.completed.containsKey(lessonId);
+    _retryPaidToday =
+        lessonId >= 0 &&
+        p.completed.containsKey(lessonId) &&
+        ref.read(progressProvider.notifier).retriedToday(lessonId);
     return LessonRun(
       lesson: lesson,
       queue: buildExercises(lesson, review: retry, extraWords: extra),
@@ -268,7 +295,7 @@ class LessonController extends Notifier<LessonRun> {
   /// The points for [right] different right answers, counted like the
   /// server does. A unit test and a review give no points for finishing.
   int _pointsFor(int right, LessonRun s) {
-    if (s.practice) return 0;
+    if (s.practice || _retryPaidToday) return 0;
     final settings = ref.read(settingsProvider);
     final max = s.lesson.questionCount ?? right;
     final counted = right > max ? max : right;
@@ -302,7 +329,7 @@ class LessonController extends Notifier<LessonRun> {
     }
     if (!s.practice) {
       if (word != null) {
-        ref.read(progressProvider.notifier).recordAnswer(word, isCorrect);
+        _wordsRight[word] = (_wordsRight[word] ?? true) && isCorrect;
       }
       _answers.add({'item_id': ?word, 'correct': isCorrect});
     }
@@ -385,17 +412,29 @@ class LessonController extends Notifier<LessonRun> {
     return questions * 2;
   }
 
+  /// The answers for the server, at most [_maxAnswers]. When there are more
+  /// (a Plus learner with many wrong answers), the right ones go first, so
+  /// the server gives the same points the phone showed.
+  List<Map<String, dynamic>> _toSend(LessonRun s) {
+    final max = _maxAnswers(s);
+    if (_answers.length <= max) return [..._answers];
+    return [
+      ..._answers.where((a) => a['correct'] == true),
+      ..._answers.where((a) => a['correct'] != true),
+    ].take(max).toList();
+  }
+
   /// The learner quit, or ran out of hearts. The answers so far go to the
   /// server, so the hearts lost here are lost there too.
   void abandon() {
     final s = state;
     if (s.finished || _answers.isEmpty) return;
+    // Only a quit lesson is sent (not a review or a test), so only then
+    // do its words move, like on the server.
+    s.lesson.id >= 0 ? _saveWordMemory() : _wordsRight.clear();
     ref
         .read(progressProvider.notifier)
-        .quitLesson(
-          lessonId: s.lesson.id,
-          answers: _answers.take(_maxAnswers(s)).toList(),
-        );
+        .quitLesson(lessonId: s.lesson.id, answers: _toSend(s));
     _answers.clear();
     ref.read(syncProvider.notifier).sync();
   }
@@ -417,6 +456,10 @@ class LessonController extends Notifier<LessonRun> {
     final test = _testOf;
     if (test != null) return _finishTest(s, test);
     final total = _pointsFor(_right.length, s);
+    _saveWordMemory();
+    if (s.lesson.id >= 0 && s.retry && total > 0) {
+      ref.read(progressProvider.notifier).markRetried(s.lesson.id);
+    }
     final known = ref.read(progressProvider).learnedWords;
     final newWords = s.lesson.items.where((w) => !known.contains(w.id)).length;
     final goal = ref
@@ -426,7 +469,7 @@ class LessonController extends Notifier<LessonRun> {
           accuracy: s.accuracy,
           points: total,
           wordIds: s.lesson.items.map((w) => w.id),
-          answers: _answers.take(_maxAnswers(s)).toList(),
+          answers: _toSend(s),
           seconds: DateTime.now().difference(s.startedAt).inSeconds,
         );
     ref
@@ -455,6 +498,7 @@ class LessonController extends Notifier<LessonRun> {
     // Nothing answered (every question was a skipped listening one).
     final answered = _answers.isNotEmpty;
     final passed = answered && (s.accuracy * 100).round() >= unit.passMark;
+    if (answered) _saveWordMemory();
     // Points only for the first time it is passed (server rule).
     final points = passed && first ? _pointsFor(_right.length, s) : 0;
     var goal = false;

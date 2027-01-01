@@ -130,14 +130,21 @@ class HeroNumber extends StatelessWidget {
     final c = context.colors;
     return Row(
       children: [
-        Text(
-          '$value',
-          textScaler: MediaQuery.textScalerOf(context)
-              .clamp(maxScaleFactor: 1.3),
-          style: AppText.display.copyWith(
-            color: c.onPrimary,
-            fontSize: 40,
-            height: 1.1,
+        // A big number (like 123456 points) shrinks to fit a small phone.
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              '$value',
+              textScaler: MediaQuery.textScalerOf(context)
+                  .clamp(maxScaleFactor: 1.3),
+              style: AppText.display.copyWith(
+                color: c.onPrimary,
+                fontSize: 40,
+                height: 1.1,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 14),

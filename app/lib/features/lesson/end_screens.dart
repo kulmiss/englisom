@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/whatsapp.dart';
 import '../../core/widgets/celebration.dart';
+import '../../core/widgets/fill_or_scroll.dart';
 import '../../core/widgets/flame.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/sound_on_show.dart';
@@ -16,6 +19,9 @@ import '../../data/auth.dart';
 import '../../data/progress.dart';
 import '../../data/settings.dart';
 import 'lesson_controller.dart';
+
+/// Text on the blue "words learned" card.
+const lessonDoneWhite = Color(0xFFFFFFFF);
 
 /// Lesson end: points, accuracy, time and words learned.
 class LessonDoneScreen extends ConsumerWidget {
@@ -35,7 +41,7 @@ class LessonDoneScreen extends ConsumerWidget {
         on: !failed,
         child: Scaffold(
           body: SafeArea(
-            child: Padding(
+            child: FillOrScroll(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
               child: Column(
                 children: [
@@ -97,7 +103,9 @@ class LessonDoneScreen extends ConsumerWidget {
                         count: (s.accuracy * 100).round(),
                         suffix: '%',
                         icon: Icons.check_circle_rounded,
-                        color: c.success,
+                        // Deep green: the small title stays readable
+                        // (4.5:1) in light and dark mode.
+                        color: c.successDeep,
                         onColor: c.surface,
                         valueColor: c.success,
                       ),
@@ -122,7 +130,9 @@ class LessonDoneScreen extends ConsumerWidget {
                         value: '${s.wordsLearned}',
                         icon: Icons.menu_book_rounded,
                         color: c.primaryDeep,
-                        onColor: c.surface,
+                        // White in both modes (dark mode's surface is too dark
+                        // on this blue).
+                        onColor: lessonDoneWhite,
                         valueColor: c.ink,
                       ),
                     ],
@@ -214,17 +224,26 @@ class _StatCard extends StatelessWidget {
                     children: [
                       Icon(icon, color: color, size: 22),
                       const SizedBox(width: 6),
-                      if (count == null)
-                        Text(
-                          value,
-                          style: AppText.title.copyWith(color: valueColor),
-                        )
-                      else
-                        CountUp(
-                          value: count!,
-                          suffix: suffix,
-                          style: AppText.title.copyWith(color: valueColor),
+                      // Big text on a small phone: the number gets smaller.
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: count == null
+                              ? Text(
+                                  value,
+                                  style: AppText.title.copyWith(
+                                    color: valueColor,
+                                  ),
+                                )
+                              : CountUp(
+                                  value: count!,
+                                  suffix: suffix,
+                                  style: AppText.title.copyWith(
+                                    color: valueColor,
+                                  ),
+                                ),
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -351,6 +370,25 @@ class OutOfHeartsScreen extends ConsumerStatefulWidget {
 class _OutOfHeartsScreenState extends ConsumerState<OutOfHeartsScreen> {
   bool _buying = false;
 
+  /// Keeps the wait time right and gives back hearts while the screen is
+  /// open, so it never shows "0 hours 0 minutes" with no heart.
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 20), (_) {
+      ref.read(progressProvider.notifier).refillHearts();
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
   Future<void> _buy() async {
     setState(() => _buying = true);
     final error = await ref.read(progressProvider.notifier).buyHeartRefill();
@@ -377,7 +415,7 @@ class _OutOfHeartsScreenState extends ConsumerState<OutOfHeartsScreen> {
       sound: Sfx.fail,
       child: Scaffold(
         body: SafeArea(
-          child: Padding(
+          child: FillOrScroll(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             child: Column(
               children: [

@@ -7,6 +7,7 @@ use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Actions\Imports\Models\Import;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -31,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
         // CSV imports and exports belong to the admin (not to a learner).
         Import::polymorphicUserRelationship();
         Export::polymorphicUserRelationship();
+
+        // The admin panel shows and asks for times in Somalia time. The database
+        // stays in UTC. Without this, "send at 10:00" went out at 13:00 in Somalia.
+        FilamentTimezone::set('Africa/Mogadishu');
 
         // API rate limits: 120 calls a minute per learner.
         // Before sign in we only know the IP address. Somali mobile networks put

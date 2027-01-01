@@ -38,11 +38,13 @@ Without it, the app runs on sample data (no server needed).
 - `pack_version` is different for free and Plus learners, so packs download again after buying Plus.
 - A 401 removes the token (the app asks to sign in again); saved results stay on the phone.
 - A saved result is dropped only when our own server refuses it (400, 404, 409, 410 or 422 **with** the header `X-EngliSom-Api`). A wrong address, a firewall page, 429 or no internet never delete anything.
+- `points_multiplier_ends_at` in `GET /config`: the phone stops double points at that time, also offline.
+- A lesson whose words are all Plus-only comes with `is_premium: true` for free learners.
 - Pictures and recordings uploaded in the admin panel are saved on the phone after the lessons load (`lib/data/media_cache.dart`). "Wi-Fi only" in Settings stops that on mobile data.
 
 ## Not used yet
 
-`resume` state, `placement_level_id`, `/review`, `/badges`, `example_audio_url`, and the feature switches in `GET /config` (shop, placement test, ...).
+`resume` state, `placement_level_id`, `/review`, `/badges`, `streak_milestones`, `plus.features`, and the feature switches in `GET /config` (shop, placement test, ...).
 
 ## Questions from the admin panel
 

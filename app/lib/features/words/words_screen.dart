@@ -40,9 +40,10 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
                   p.starredWords.contains(w.id))
                 w,
     ];
-    final words = _starredOnly
-        ? all.where((w) => p.starredWords.contains(w.id)).toList()
-        : all;
+    // Only starred words that are still in the course (the list shows no
+    // others, so the number must not count them either).
+    final starred = all.where((w) => p.starredWords.contains(w.id)).toList();
+    final words = _starredOnly ? starred : all;
 
     // Only words in this level count, so the bar never goes past the
     // total (for example when Plus ends and Plus words leave the level).
@@ -110,7 +111,7 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
               onTap: () => setState(() => _starredOnly = false),
             ),
             _FilterChip(
-              label: '${So.starred} · ${p.starredWords.length}',
+              label: '${So.starred} · ${starred.length}',
               icon: Icons.star_rounded,
               selected: _starredOnly,
               onTap: () => setState(() => _starredOnly = true),
@@ -137,7 +138,8 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheet) => SafeArea(
-        child: Padding(
+        // Scrolls instead of overflowing on small phones with big text.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -171,7 +173,32 @@ class _WordsScreenState extends ConsumerState<WordsScreen> {
                   style: AppText.caption.copyWith(color: c.muted),
                 ),
                 const SizedBox(height: 4),
-                Text(w.example!, style: AppText.body.copyWith(color: c.ink)),
+                // Tap to hear the sentence.
+                Semantics(
+                  button: true,
+                  label: '${So.listen}: ${w.example}',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    onTap: () =>
+                        audio.speak(w.example!, url: w.exampleAudioUrl),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(
+                              Icons.volume_up_rounded,
+                              size: 20,
+                              color: c.primary,
+                            ),
+                          ),
+                          TextSpan(text: ' ${w.example}'),
+                        ],
+                      ),
+                      style: AppText.body.copyWith(color: c.ink),
+                    ),
+                  ),
+                ),
                 if (w.exampleSomali != null)
                   Text(
                     w.exampleSomali!,
@@ -288,8 +315,9 @@ class _FilterChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          // At least 48 high (the smallest easy tap), taller for big text.
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           decoration: BoxDecoration(
             color: selected ? c.primarySoft : c.surface,
             borderRadius: BorderRadius.circular(12),

@@ -53,6 +53,12 @@ void main() {
   });
 
   group('typing', () {
+    test('a curly apostrophe from the phone keyboard is right', () {
+      expect(typingMatches('I\u2019m', "I'm"), isTrue);
+      expect(typingMatches('it\u2019s', "it's"), isTrue);
+      expect(typingMatches('don\u2019t', "don't"), isTrue);
+    });
+
     test('forgives small typos in longer words', () {
       expect(typingMatches('mothr', 'Mother'), isTrue);
       expect(typingMatches('  MOTHER ', 'Mother'), isTrue);
@@ -144,6 +150,59 @@ void main() {
       final p = container.read(progressProvider);
       expect(p.points, pointsBefore + s.points);
       expect(p.completed[lesson.id], 1.0);
+    });
+
+    test('only the first retry of a lesson each day earns points', () {
+      container.read(progressProvider.notifier).state = UserProgress(
+        completed: {lesson.id: 1.0},
+      );
+      int play() {
+        final sub = container.listen(
+          lessonControllerProvider(lesson.id),
+          (_, _) {},
+        );
+        while (!run().finished) {
+          final ex = run().current;
+          if (ex is IntroCard || ex is MatchingExercise) {
+            ctrl().markSeen();
+          } else {
+            ctrl().answer(true);
+            ctrl().next();
+          }
+        }
+        final points = ctrl().finish().points;
+        sub.close();
+        container.invalidate(lessonControllerProvider(lesson.id));
+        return points;
+      }
+
+      expect(play(), greaterThan(0));
+      expect(play(), 0);
+    });
+
+    test('a word moves up once per lesson, like on the server', () {
+      container.read(progressProvider.notifier).state = const UserProgress();
+      container.listen(lessonControllerProvider(lesson.id), (_, _) {});
+      final asked = <int, int>{};
+      while (!run().finished) {
+        final ex = run().current;
+        if (ex is IntroCard || ex is MatchingExercise) {
+          ctrl().markSeen();
+        } else {
+          if (ex.wordId != null) {
+            asked[ex.wordId!] = (asked[ex.wordId!] ?? 0) + 1;
+          }
+          ctrl().answer(true);
+          ctrl().next();
+        }
+      }
+      ctrl().finish();
+      // Some words were asked more than once, but each moves up 1 box only.
+      expect(asked.values.any((n) => n > 1), isTrue);
+      final memory = container.read(progressProvider).memory;
+      for (final id in asked.keys) {
+        expect(memory[id]!.strength, 1, reason: 'word $id');
+      }
     });
   });
 

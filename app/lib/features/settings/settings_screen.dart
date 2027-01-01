@@ -213,7 +213,8 @@ class SettingsScreen extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheet) => SafeArea(
-        child: Padding(
+        // Scrolls instead of overflowing on small phones with big text.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,

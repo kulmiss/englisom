@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PointReason;
 use App\Models\Badge;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -30,8 +31,11 @@ class Badges
     private static function value(User $user, string $rule): int
     {
         return match ($rule) {
-            'streak_days' => $user->streak_days,
-            'points' => $user->points,
+            // The streak the learner has now (a lost streak still has its old number saved).
+            'streak_days' => Streak::current($user),
+            // Points earned, so spending points in the shop does not take the badge further away.
+            // (The points history, not the purchases: a shop item the admin deletes takes its purchases with it.)
+            'points' => $user->points - (int) $user->pointEvents()->where('reason', PointReason::Purchase)->sum('amount'),
             'lessons_completed' => $user->lessonProgress()->where('status', 'completed')->count(),
             'words_learned' => $user->itemProgress()->where('box', '>=', 2)->count(),
             default => 0,

@@ -7,6 +7,7 @@ use App\Enums\ItemType;
 use App\Models\Concerns\HasPublishStatus;
 use App\Models\Concerns\HidesWhenDeleted;
 use App\Models\Concerns\LogsAdminActivity;
+use App\Models\Concerns\SortsLast;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class Item extends Model
 {
-    use HasFactory, HasPublishStatus, HidesWhenDeleted, LogsAdminActivity;
+    use HasFactory, HasPublishStatus, HidesWhenDeleted, LogsAdminActivity, SortsLast;
 
     protected function casts(): array
     {
@@ -37,5 +38,11 @@ class Item extends Model
     public function lesson(): BelongsTo
     {
         return $this->belongsTo(Lesson::class);
+    }
+
+    /** @return array<string, mixed> */
+    protected function sortGroup(): array
+    {
+        return ['lesson_id' => $this->lesson_id];
     }
 }

@@ -212,4 +212,20 @@ class BugHuntFixesTest extends TestCase
         Sanctum::actingAs($other);
         $this->getJson('/api/v1/me')->assertOk();
     }
+
+    public function test_a_long_lesson_with_many_wrong_answers_is_accepted(): void
+    {
+        // The admin allows lessons of up to 50 questions; the phone sends up
+        // to 2 answers per question.
+        $this->lesson->update(['question_count' => 40]);
+        $answers = [
+            ...array_fill(0, 40, ['item_id' => $this->free->id, 'correct' => true]),
+            ...array_fill(0, 30, ['item_id' => $this->free->id, 'correct' => false]),
+        ];
+        $this->user->forceFill(['plus_expires_at' => now()->addMonth()])->save();
+
+        $this->postJson('/api/v1/sync', ['attempts' => [$this->attempt('lesson', $answers)]])
+            ->assertOk()
+            ->assertJsonPath('results.0.duplicate', false);
+    }
 }

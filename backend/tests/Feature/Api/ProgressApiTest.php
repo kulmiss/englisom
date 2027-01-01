@@ -7,6 +7,8 @@ use App\Models\Item;
 use App\Models\Lesson;
 use App\Models\PointBoost;
 use App\Models\Question;
+use App\Models\Setting;
+use App\Models\ShopItem;
 use App\Models\User;
 use Database\Seeders\AppDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -119,11 +121,37 @@ class ProgressApiTest extends TestCase
         $this->sync($this->attempt([true]))->assertJsonPath('user.streak_days', 2)->assertJsonPath('user.streak_freezes', 0);
     }
 
+    public function test_a_freeze_bought_after_a_missed_day_does_not_bring_the_streak_back(): void
+    {
+        $this->user->forceFill(['points' => 1000])->save();
+        $this->seed(AppDataSeeder::class);
+        $this->sync($this->attempt([true]));
+        $this->travel(1)->day();
+        $this->sync($this->attempt([true]));
+        $this->travel(2)->days(); // missed one day, no freeze
+
+        $this->postJson('/api/v1/shop/streak_freeze/buy')->assertOk()
+            ->assertJsonPath('user.streak_freezes', 1)
+            ->assertJsonPath('user.streak_days', 0);
+
+        $this->sync($this->attempt([true]))->assertJsonPath('user.streak_days', 1);
+    }
+
     public function test_buying_needs_enough_points(): void
     {
         $this->seed(AppDataSeeder::class);
 
         $this->postJson('/api/v1/shop/streak_freeze/buy')->assertStatus(422);
+    }
+
+    public function test_more_hearts_in_settings_fill_a_learner_who_never_lost_one(): void
+    {
+        Setting::set('hearts_max', 7);
+        $this->user->refresh(); // as saved: 5 hearts, never changed
+
+        $this->getJson('/api/v1/me')
+            ->assertJsonPath('user.hearts', 7)
+            ->assertJsonPath('user.hearts_max', 7);
     }
 
     public function test_hearts_come_back_with_time(): void
@@ -214,6 +242,31 @@ class ProgressApiTest extends TestCase
         $this->sync($this->attempt([true]))->assertJsonPath('new_badges.0.key', 'first_lesson');
         $this->sync($this->attempt([true]))->assertJsonCount(0, 'new_badges');
         $this->getJson('/api/v1/badges')->assertJsonPath('badges.0.key', 'first_lesson');
+    }
+
+    public function test_points_spent_in_the_shop_still_count_for_the_points_badge(): void
+    {
+        Badge::create(['key' => 'points_50', 'title_so' => '50 dhibcood', 'rule' => 'points', 'threshold' => 50, 'sort_order' => 9]);
+        $this->user->forceFill(['points' => 15])->save();
+        $item = ShopItem::create(['key' => 'streak_freeze', 'title_so' => 'Barafaha', 'price_points' => 30]);
+        $this->user->purchases()->create(['shop_item_id' => $item->id, 'points_spent' => 30]);
+        $this->user->pointEvents()->create(['amount' => -30, 'reason' => 'purchase']);
+        // Deleting the shop item also deletes its purchases.
+        $item->delete();
+
+        // 15 points left + 30 spent + this lesson: more than 50 earned.
+        $this->sync($this->attempt([true]))->assertJsonPath('new_badges.0.key', 'points_50');
+    }
+
+    public function test_a_lost_streak_does_not_earn_a_streak_badge(): void
+    {
+        Badge::create(['key' => 'streak_7', 'title_so' => '7 maalmood', 'rule' => 'streak_days', 'threshold' => 7, 'sort_order' => 9]);
+        // A streak of 10 that ended a week ago.
+        $this->user->forceFill(['streak_days' => 10, 'last_streak_date' => now()->subWeek()->toDateString()])->save();
+
+        $this->postJson('/api/v1/sync', ['resume' => [['lesson_id' => $this->lesson->id, 'state' => ['index' => 1]]]])
+            ->assertOk()
+            ->assertJsonCount(0, 'new_badges');
     }
 
     public function test_weekly_summary(): void

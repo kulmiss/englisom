@@ -361,7 +361,8 @@ void _showSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (sheet) => SafeArea(
-      child: Padding(
+      // A long grammar tip (or big phone text) scrolls instead of overflowing.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,

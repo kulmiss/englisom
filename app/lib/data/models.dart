@@ -14,6 +14,7 @@ class WordItem {
     this.pronunciation,
     this.audioUrl,
     this.audioSlowUrl,
+    this.exampleAudioUrl,
     this.imageUrl,
     this.isPhrase = false,
   });
@@ -28,6 +29,9 @@ class WordItem {
   final String? pronunciation;
   final String? audioUrl;
   final String? audioSlowUrl;
+
+  /// The admin's recording of the example sentence.
+  final String? exampleAudioUrl;
   final String? imageUrl;
   final bool isPhrase;
 
@@ -41,6 +45,7 @@ class WordItem {
     pronunciation: (j['pronunciation_so'] ?? j['pronunciation']) as String?,
     audioUrl: j['audio_url'] as String?,
     audioSlowUrl: j['audio_slow_url'] as String?,
+    exampleAudioUrl: j['example_audio_url'] as String?,
     imageUrl: j['image_url'] as String?,
     isPhrase: (j['type'] as String?) == 'phrase',
   );

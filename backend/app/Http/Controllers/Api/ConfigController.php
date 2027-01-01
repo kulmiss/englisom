@@ -40,6 +40,8 @@ class ConfigController extends Controller
                 'review_percent' => (int) $s['review_points_percent'],
             ],
             'points_multiplier' => PointBoost::currentMultiplier(),
+            // The phone stops the extra points at this time, also offline.
+            'points_multiplier_ends_at' => PointBoost::current()?->ends_at->toIso8601String(),
             'shop' => ShopItem::where('is_active', true)->orderBy('sort_order')
                 ->get(['id', 'key', 'title_so', 'description_so', 'price_points']),
             'texts' => UiText::pluck('value_so', 'key'),

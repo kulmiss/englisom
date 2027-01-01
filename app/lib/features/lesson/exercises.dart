@@ -141,10 +141,33 @@ class _IntroViewState extends ConsumerState<IntroView> {
                 ),
                 if (item.example != null) ...[
                   const SizedBox(height: 16),
-                  Text(
-                    '"${item.example}"',
-                    textAlign: TextAlign.center,
-                    style: AppText.body.copyWith(color: c.ink),
+                  // Tap the sentence to hear it (the admin's recording,
+                  // or the phone's voice).
+                  Semantics(
+                    button: true,
+                    label: '${So.listen}: ${item.example}',
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      onTap: () =>
+                          audio.speak(item.example!, url: item.exampleAudioUrl),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Icon(
+                                Icons.volume_up_rounded,
+                                size: 20,
+                                color: c.primary,
+                              ),
+                            ),
+                            TextSpan(text: ' "${item.example}"'),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                        style: AppText.body.copyWith(color: c.ink),
+                      ),
+                    ),
                   ),
                   if (item.exampleSomali != null)
                     Text(
@@ -182,8 +205,8 @@ class _RoundAction extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
           decoration: BoxDecoration(
             color: c.primary,
             borderRadius: BorderRadius.circular(16),
@@ -193,7 +216,13 @@ class _RoundAction extends StatelessWidget {
             children: [
               Icon(icon, color: c.onPrimary),
               const SizedBox(width: 8),
-              Text(label, style: AppText.label.copyWith(color: c.onPrimary)),
+              // Big text on a small phone: the label wraps, never overflows.
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppText.label.copyWith(color: c.onPrimary),
+                ),
+              ),
             ],
           ),
         ),
@@ -438,6 +467,7 @@ class _TypingViewState extends State<TypingView> {
               ),
               suffixIcon: _bank && _used.isNotEmpty && !widget.revealed
                   ? IconButton(
+                      tooltip: So.eraseLetter,
                       icon: Icon(Icons.backspace_outlined, color: c.muted),
                       onPressed: () {
                         _used.removeLast();

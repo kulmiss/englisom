@@ -85,7 +85,7 @@ class ProgressService
             }
 
             // Points.
-            $points = $recent && $earns ? $this->points($user, $kind, $lesson, $unit, $answers, $localDay) : 0;
+            $points = $recent && $earns ? $this->points($user, $kind, $lesson, $unit, $answers, $localDay, $finishedAt) : 0;
 
             // Lesson and unit progress.
             $unitTestPassed = null;
@@ -193,7 +193,7 @@ class ProgressService
         return [$lesson, $lesson->unit];
     }
 
-    private function points(User $user, AttemptKind $kind, ?Lesson $lesson, ?Unit $unit, Collection $answers, Carbon $localDay): int
+    private function points(User $user, AttemptKind $kind, ?Lesson $lesson, ?Unit $unit, Collection $answers, Carbon $localDay, Carbon $finishedAt): int
     {
         $perCorrect = (int) Setting::get('points_per_correct_answer');
 
@@ -208,7 +208,9 @@ class ProgressService
             AttemptKind::UnitTest => $this->unitTestPoints($user, $unit, $answers, $correctWords, $perCorrect),
         };
 
-        return $points * PointBoost::currentMultiplier();
+        // A double-points event counts when the lesson was done, like on the
+        // phone, also when the result is sent later (made offline).
+        return $points * PointBoost::currentMultiplier($finishedAt);
     }
 
     /**

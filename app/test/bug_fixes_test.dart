@@ -1,21 +1,34 @@
+import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
+
+import 'package:englisom/app.dart';
 import 'package:englisom/core/app_info.dart';
+import 'package:englisom/core/audio.dart';
 import 'package:englisom/core/l10n/so.dart';
 import 'package:englisom/core/push.dart';
+import 'package:englisom/core/router.dart';
 import 'package:englisom/data/auth.dart';
+import 'package:englisom/data/content_repository.dart';
 import 'package:englisom/data/media_cache.dart';
+import 'package:englisom/data/mock/mock_content.dart';
 import 'package:englisom/data/models.dart';
 import 'package:englisom/data/progress.dart';
 import 'package:englisom/data/remote/api_client.dart';
 import 'package:englisom/data/settings.dart';
 import 'package:englisom/data/sync.dart';
 import 'package:englisom/features/gate/app_gate.dart';
+import 'package:englisom/features/lesson/end_screens.dart';
 import 'package:englisom/features/lesson/engine.dart';
+import 'package:englisom/features/lesson/exercises.dart';
 import 'package:englisom/features/placement/placement.dart';
+import 'package:englisom/features/shop/shop_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:englisom/core/theme/app_colors.dart';
 import 'package:englisom/core/theme/app_theme.dart';
 
 import 'fake_api.dart';
@@ -237,12 +250,318 @@ void main() {
     expect(reg.sentToken, isNull);
   });
 
+  test('push address: sent again after a new sign-in', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final api = _GoogleApi();
+    final c = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        pushProvider.overrideWithValue(_FakePush()),
+        phoneTimezoneProvider.overrideWithValue(() async => null),
+        appVersionProvider.overrideWithValue('1.0.0'),
+        googleIdTokenProvider.overrideWithValue(() async => 'google-id'),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.read(authTokenProvider.notifier).set('old-token');
+    await c.read(pushRegistrationProvider).register();
+    // The old sign-in expired (no sign-out); someone signs in again.
+    c.read(authTokenProvider.notifier).set(null);
+    expect(await c.read(authProvider).signInWithGoogle(), isNull);
+    await Future<void>.delayed(Duration.zero);
+    expect(api.calls.where((x) => x == 'POST /devices').length, 2);
+  });
+
+  test('a new learner keeps the daily goal picked before sign-in', () async {
+    final api = _GoogleApi(isNew: true);
+    final c = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        pushProvider.overrideWithValue(_FakePush()),
+        phoneTimezoneProvider.overrideWithValue(() async => null),
+        appVersionProvider.overrideWithValue('1.0.0'),
+        googleIdTokenProvider.overrideWithValue(() async => 'google-id'),
+      ],
+    );
+    addTearDown(c.dispose);
+    // Onboarding: "20 minutes a day".
+    c.read(progressProvider.notifier).setDailyGoal(40, send: false);
+    expect(await c.read(authProvider).signInWithGoogle(), isNull);
+    expect(api.bodies['/me']?['daily_goal'], 40);
+    expect(c.read(progressProvider).dailyGoal, 40);
+  });
+
+  test('after midnight, today\'s points start from 0 (also offline)', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final n = c.read(progressProvider.notifier);
+    final now = DateTime.now();
+    final yesterday = now.subtract(const Duration(days: 1));
+    String key(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    n.state = UserProgress(
+      dailyGoal: 30,
+      todayPoints: 30,
+      weekPoints: const [1, 2, 3, 4, 5, 6, 30],
+      pointsDay: key(yesterday),
+    );
+    // Yesterday's goal was reached; today a lesson reaches it again.
+    final reached = n.finishLesson(
+      lessonId: 1,
+      accuracy: 1,
+      points: 30,
+      wordIds: const [],
+    );
+    expect(reached, isTrue);
+    final p = c.read(progressProvider);
+    expect(p.todayPoints, 30);
+    expect(p.weekPoints, [2, 3, 4, 5, 6, 30, 30]);
+    expect(p.pointsDay, key(now));
+  });
+
+  test('offline, a lesson does not add a streak day on the phone', () async {
+    final api = FakeApi()..online = false;
+    final c = make(api);
+    final n = c.read(progressProvider.notifier);
+    n.state = const UserProgress(streak: 4);
+    n.finishLesson(lessonId: 1, accuracy: 1, points: 12, wordIds: const []);
+    await pumpEventQueue();
+    expect(c.read(progressProvider).streak, 4);
+  });
+
+  test('offline after missed days, the lost streak shows 0', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final n = c.read(progressProvider.notifier);
+    String key(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    final now = DateTime.now();
+    final day = const Duration(days: 1);
+    // Last counted 3 days ago, 1 freeze: 2 missed days end the streak.
+    n.state = UserProgress(
+      streak: 8,
+      streakFreezes: 1,
+      pointsDay: key(now.subtract(day)),
+      lastStreakDay: key(now.subtract(day * 3)),
+    );
+    n.newDay(now);
+    expect(c.read(progressProvider).streak, 0);
+    // Last counted yesterday: the streak is still alive today.
+    n.state = UserProgress(
+      streak: 8,
+      pointsDay: key(now.subtract(day)),
+      lastStreakDay: key(now.subtract(day)),
+    );
+    n.newDay(now);
+    expect(c.read(progressProvider).streak, 8);
+  });
+
+  test('practice gives back at most 5 hearts a day, like the server', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final n = c.read(progressProvider.notifier);
+    void review() => n.finishLesson(
+      lessonId: -1,
+      accuracy: 1,
+      points: 0,
+      wordIds: const [1, 2, 3],
+    );
+    n.state = const UserProgress(hearts: 0);
+    for (var i = 0; i < 3; i++) {
+      review();
+    }
+    expect(c.read(progressProvider).hearts, 3);
+    n.state = n.state.copyWith(hearts: 0);
+    for (var i = 0; i < 3; i++) {
+      review();
+    }
+    // Only 2 more: 5 hearts from practice today.
+    expect(c.read(progressProvider).hearts, 2);
+  });
+
   test('versions are compared as numbers', () {
     expect(isOlderVersion('1.2.0', '1.10.0'), isTrue);
     expect(isOlderVersion('1.10.0', '1.2.0'), isFalse);
     expect(isOlderVersion('1.0', '1.0.0'), isFalse);
     expect(isOlderVersion('', '9.0.0'), isFalse);
     expect(isOlderVersion('1.0.0', 'abc'), isFalse);
+  });
+
+  testWidgets('hearts come back while the app stays open', (t) async {
+    final c = ProviderContainer(
+      overrides: [
+        routerProvider.overrideWith(
+          (ref) => buildRouter(initialLocation: '/settings'),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.read(progressProvider.notifier).state = UserProgress(
+      hearts: 0,
+      nextHeartAt: DateTime.now().add(const Duration(seconds: 1)),
+    );
+    await t.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+    );
+    await t.pump(const Duration(seconds: 1));
+    expect(c.read(progressProvider).hearts, 0);
+    // The test clock does not move the phone's clock: wait for real.
+    await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+    await t.pump(const Duration(minutes: 1));
+    expect(c.read(progressProvider).hearts, 1);
+  });
+
+  testWidgets('a heart comes back while the out-of-hearts screen is open', (
+    t,
+  ) async {
+    final c = make(FakeApi());
+    c.read(progressProvider.notifier).state = UserProgress(
+      hearts: 0,
+      nextHeartAt: DateTime.now(),
+    );
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const OutOfHeartsScreen(),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(c.read(progressProvider).hearts, 0);
+    await t.pump(const Duration(seconds: 21));
+    expect(c.read(progressProvider).hearts, 1);
+  });
+
+  test('double points stop when the event ends, also offline', () {
+    final now = DateTime.now();
+    AppSettings at(DateTime end) => AppSettings.fromJson({
+      'points_multiplier': 2,
+      'points_multiplier_ends_at': end.toUtc().toIso8601String(),
+    });
+    expect(at(now.add(const Duration(hours: 1))).pointsMultiplier, 2);
+    expect(at(now.subtract(const Duration(minutes: 1))).pointsMultiplier, 1);
+    // An older server sends no end: the multiplier stays as sent.
+    expect(AppSettings.fromJson({'points_multiplier': 2}).pointsMultiplier, 2);
+  });
+
+  testWidgets("the example sentence plays the admin's recording", (t) async {
+    final audio = _SpokenAudio();
+    final word = WordItem.fromJson({
+      'id': 1,
+      'english': 'Water',
+      'somali': 'Biyo',
+      'example_en': 'I drink water.',
+      'example_audio_url': 'https://example.test/water-example.mp3',
+    });
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [audioProvider.overrideWithValue(audio)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: IntroView(item: word, unitTitle: 'Food'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    audio.said.clear();
+    await t.tap(find.textContaining('I drink water.'));
+    expect(audio.said, [
+      ('I drink water.', 'https://example.test/water-example.mp3'),
+    ]);
+    expect(
+      MediaCache.urlsOf(
+        Level(
+          id: 1,
+          code: 'A1',
+          title: 'A1',
+          units: [
+            Unit(
+              id: 1,
+              number: 1,
+              title: 'Food',
+              lessons: [
+                Lesson(id: 1, unitId: 1, title: 'L', items: [word]),
+              ],
+            ),
+          ],
+        ),
+      ),
+      contains('https://example.test/water-example.mp3'),
+    );
+  });
+
+  testWidgets('a lesson goes on when its unit leaves the map meanwhile', (
+    t,
+  ) async {
+    var level = mockLevel;
+    final lesson = mockLevel.units.first.lessons.first;
+    final c = ProviderContainer(
+      overrides: [
+        routerProvider.overrideWith(
+          (ref) => buildRouter(initialLocation: '/lesson/${lesson.id}'),
+        ),
+        levelProvider.overrideWith((ref) async => level),
+      ],
+    );
+    addTearDown(c.dispose);
+    await t.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const EngliSomApp()),
+    );
+    await t.pump(const Duration(seconds: 1));
+    // The admin hides the unit; the map is loaded again during the lesson.
+    level = mockLevel.withUnits(mockLevel.units.skip(1).toList());
+    c.invalidate(levelProvider);
+    await t.pump(const Duration(seconds: 1));
+    expect(t.takeException(), isNull);
+    expect(find.text(lesson.items.first.english), findsWidgets);
+  });
+
+  test('the small titles on the lesson-done cards are readable', () {
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance();
+      final y = b.computeLuminance();
+      return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+    }
+
+    for (final c in [AppColors.light, AppColors.dark]) {
+      expect(contrast(c.successDeep, c.surface), greaterThanOrEqualTo(4.5));
+      expect(
+        contrast(c.primaryDeep, lessonDoneWhite),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(contrast(c.gold, c.onGold), greaterThanOrEqualTo(4.5));
+      expect(contrast(c.primary, c.onPrimary), greaterThanOrEqualTo(4.5));
+    }
+  });
+
+  testWidgets('the shop hides an item the admin took off sale', (t) async {
+    final api = FakeApi()
+      ..config = {
+        'shop': [
+          {'key': 'streak_freeze', 'price_points': 150},
+        ],
+      };
+    final c = make(api);
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: ShopScreen()),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text(So.streakFreeze), findsWidgets);
+    expect(find.text(So.heartRefill), findsNothing);
   });
 
   group('closed app', () {
@@ -330,4 +649,118 @@ void main() {
     });
     expect(MediaCache.nameFor('$url/audio/a.mp3'), endsWith('audio_a.mp3'));
   });
+
+  test(
+    'a saved file that is already gone does not stop new downloads',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('media');
+      addTearDown(() => dir.delete(recursive: true));
+      final dio = Dio()..httpClientAdapter = _Bytes();
+      const old = 'https://x.test/storage/audio/old.mp3';
+      const fresh = 'https://x.test/storage/audio/new.mp3';
+      final first = MediaCache(dir, dio: dio, onMobileData: () async => false);
+      await first.open();
+      await first.fill({old}, wifiOnly: false);
+      expect(first.pathFor(old), isNotNull);
+      // Removed by the phone (for example to free space) while the app ran.
+      await File(first.pathFor(old)!).delete();
+      await first.fill({fresh}, wifiOnly: false);
+      expect(first.pathFor(fresh), isNotNull);
+    },
+  );
+
+  test('a refused file does not block the files after it', () async {
+    final dir = await Directory.systemTemp.createTemp('media');
+    addTearDown(() => dir.delete(recursive: true));
+    const bad = 'https://x.test/storage/audio/bad.mp3';
+    const good = 'https://x.test/storage/audio/good.mp3';
+    final cache = MediaCache(
+      dir,
+      dio: Dio()..httpClientAdapter = _RefuseOne(bad),
+      onMobileData: () async => false,
+    );
+    await cache.open();
+    await cache.fill({bad, good}, wifiOnly: false);
+    expect(cache.pathFor(bad), isNull);
+    expect(cache.pathFor(good), isNotNull);
+  });
+
+  test('half downloads from a closed app are removed', () async {
+    final dir = await Directory.systemTemp.createTemp('media');
+    addTearDown(() => dir.delete(recursive: true));
+    final half = File('${dir.path}/x.mp3.part')..writeAsBytesSync([1]);
+    await MediaCache(dir, onMobileData: () async => false).open();
+    expect(half.existsSync(), isFalse);
+  });
+}
+
+/// Refuses one address (as file storage does for a removed file).
+class _RefuseOne extends _Bytes {
+  _RefuseOne(this.refused);
+  final String refused;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => options.uri.toString() == refused
+      ? ResponseBody.fromString('no', 403)
+      : super.fetch(options, requestStream, cancelFuture);
+}
+
+/// Answers every download with a few bytes.
+class _Bytes implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromBytes([1, 2, 3], 200);
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _GoogleApi extends FakeApi {
+  _GoogleApi({this.isNew = false});
+  final bool isNew;
+
+  @override
+  Future<Map<String, dynamic>> post(
+    String path, [
+    Map<String, dynamic>? body,
+  ]) async {
+    if (path == '/auth/google') {
+      calls.add('POST $path');
+      return {
+        'token': 'new-token',
+        'is_new': isNew,
+        // A new account has the server's default goal.
+        'user': {'id': 8, 'name': 'Hodan', 'daily_goal': 20},
+      };
+    }
+    return super.post(path, body);
+  }
+}
+
+class _SpokenAudio implements AudioService {
+  final said = <(String, String?)>[];
+
+  @override
+  Future<void> speak(
+    String text, {
+    bool slow = false,
+    String? url,
+    String? slowUrl,
+  }) async => said.add((text, url));
+
+  @override
+  void correct({bool combo = false}) {}
+
+  @override
+  void wrong() {}
+
+  @override
+  void effect(Sfx sound) {}
 }

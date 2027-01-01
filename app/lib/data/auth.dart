@@ -117,11 +117,21 @@ class AuthService {
       await ref.read(tokenStoreProvider).write(token);
       ref.read(authTokenProvider.notifier).set(token);
       final progress = ref.read(progressProvider.notifier);
+      // Picked during onboarding. A new account has the server's default
+      // goal, which must not replace the learner's choice.
+      final goal = ref.read(progressProvider).dailyGoal;
       if (user is Map<String, dynamic>) progress.applyUser(user);
-      if (res['is_new'] == true) await _sendOnboardingAnswers();
+      if (res['is_new'] == true) {
+        progress.setDailyGoal(goal, send: false);
+        await _sendOnboardingAnswers();
+      }
       ref.invalidate(levelProvider);
       await ref.read(syncProvider.notifier).sync();
-      ref.read(pushRegistrationProvider).register();
+      // Always after a sign-in: the old sign-in may have ended without a
+      // sign-out (expired), and its learner must not get this phone's pushes.
+      ref.read(pushRegistrationProvider)
+        ..sentToken = null
+        ..register();
       return null;
     } catch (e) {
       if (serverErrorKey(e) == 'blocked') return SignInError.blocked;
@@ -184,6 +194,10 @@ class AuthService {
   Future<void> _clearLocalData() async {
     await ref.read(databaseProvider)?.clearUserData();
     ref.read(questsProvider.notifier).clear();
+    await ref
+        .read(sharedPrefsProvider)
+        ?.remove(ProgressNotifier.reviewHeartsKey);
+    await ref.read(sharedPrefsProvider)?.remove(ProgressNotifier.retriedKey);
     ref.invalidate(syncProvider);
     ref.invalidate(progressProvider);
     ref.invalidate(mistakesProvider);
