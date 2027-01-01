@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\DailyActivity;
 use App\Models\User;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Carbon;
 
@@ -22,10 +23,11 @@ class LearnersChart extends ChartWidget
 
     protected function getData(): array
     {
-        $start = now()->subDays(29)->startOfDay();
+        // Days in the panel's time zone (Somalia), like the learners' days.
+        $start = now(FilamentTimezone::get())->subDays(29)->startOfDay();
 
-        $new = User::where('created_at', '>=', $start)->get(['created_at'])
-            ->countBy(fn (User $u) => $u->created_at->toDateString());
+        $new = User::where('created_at', '>=', $start->copy()->utc())->get(['created_at'])
+            ->countBy(fn (User $u) => $u->created_at->setTimezone($start->getTimezone())->toDateString());
         $active = DailyActivity::where('date', '>=', $start->toDateString())->get(['date'])
             ->countBy(fn (DailyActivity $a) => $a->date->toDateString());
 
@@ -36,8 +38,8 @@ class LearnersChart extends ChartWidget
                 [
                     'label' => 'Active',
                     'data' => $days->map(fn ($d) => $active[$d] ?? 0)->all(),
-                    'borderColor' => '#5B4CF0',
-                    'backgroundColor' => '#EEEBFF',
+                    'borderColor' => '#1B66D1',
+                    'backgroundColor' => '#E4EFFD',
                     'fill' => true,
                 ],
                 [

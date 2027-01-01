@@ -10,7 +10,6 @@ use App\Filament\Support\ContentActions;
 use App\Models\Level;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -64,7 +63,6 @@ class LevelResource extends Resource
                 BulkActionGroup::make([
                     ContentActions::publish(),
                     ContentActions::unpublish(),
-                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Enums\ContentStatus;
 use App\Enums\ItemType;
 use App\Filament\Imports\ItemImporter;
+use App\Filament\Resources\Items\Pages\EditItem;
 use App\Filament\Resources\Items\Pages\ListItems;
 use App\Models\Item;
 use App\Support\WebpImage;
@@ -79,5 +80,21 @@ class ImportExportTest extends AdminTestCase
         $this->assertSame(IMAGETYPE_WEBP, $type);
         $this->assertSame(800, $width);
         $this->assertSame(600, $height);
+    }
+
+    public function test_word_audio_must_be_small(): void
+    {
+        Storage::fake('public');
+        $item = Item::factory()->create();
+
+        Livewire::test(EditItem::class, ['record' => $item->getRouteKey()])
+            ->fillForm(['audio_path' => UploadedFile::fake()->create('hello.ogg', 3000, 'audio/ogg')])
+            ->call('save')
+            ->assertHasFormErrors(['audio_path']);
+
+        Livewire::test(EditItem::class, ['record' => $item->getRouteKey()])
+            ->fillForm(['audio_path' => UploadedFile::fake()->create('hello.ogg', 30, 'audio/ogg')])
+            ->call('save')
+            ->assertHasNoFormErrors();
     }
 }

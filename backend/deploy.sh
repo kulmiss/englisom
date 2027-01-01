@@ -4,6 +4,15 @@
 set -e
 cd "$(dirname "$0")"
 
+# When a step fails, say so: the app stays closed until it is fixed.
+finished=no
+trap '[ "$finished" = yes ] || {
+  echo ""
+  echo "STOPPED: the step above failed. The site is still in maintenance mode."
+  echo "Fix the problem and run  sh deploy.sh  again."
+  echo "To open the site as it is now:  php artisan up"
+}' EXIT
+
 echo "1/6 Maintenance mode on"
 php artisan down --retry=30 || true
 
@@ -24,4 +33,5 @@ php artisan storage:link 2>/dev/null || true
 echo "6/6 Maintenance mode off"
 php artisan up
 
+finished=yes
 echo "Done."

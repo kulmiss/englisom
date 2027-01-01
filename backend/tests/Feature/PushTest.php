@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Announcement;
 use App\Models\PlusGrant;
+use App\Models\UiText;
 use App\Models\User;
 use App\Services\PushService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -73,6 +75,7 @@ class PushTest extends TestCase
         $this->artisan('englisom:send-announcements')->assertSuccessful();
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'englisom-test/messages:send') && $request['message']['notification']['title'] === 'Ciid wanaagsan');
+        $this->assertSame(2, Announcement::first()->sent_count);
         $this->assertSame(2, collect(Http::recorded())->filter(fn ($r) => str_contains($r[0]->url(), 'messages:send'))->count());
     }
 
@@ -90,6 +93,24 @@ class PushTest extends TestCase
         $this->assertNotNull($announcement->fresh()->sent_at);
     }
 
+    public function test_announcements_are_not_marked_sent_without_firebase(): void
+    {
+        $path = config('services.firebase.credentials');
+        config(['services.firebase.credentials' => null]);
+        $this->learner();
+        $announcement = Announcement::create(['title_so' => 'War', 'body_so' => 'War cusub']);
+
+        $this->artisan('englisom:send-announcements')->assertSuccessful();
+        $this->assertNull($announcement->fresh()->sent_at);
+
+        // Set up too late: old news is not sent any more.
+        config(['services.firebase.credentials' => $path]);
+        $this->travel(3)->days();
+        $this->artisan('englisom:send-announcements')->assertSuccessful();
+        $this->assertNull($announcement->fresh()->sent_at);
+        Http::assertNothingSent();
+    }
+
     public function test_plus_reminder_three_days_before_the_end(): void
     {
         $soon = $this->learner();
@@ -101,6 +122,49 @@ class PushTest extends TestCase
 
         $this->assertTrue(PlusGrant::where('user_id', $soon->id)->first()->expiry_reminder_sent);
         $this->assertFalse(PlusGrant::where('user_id', $later->id)->first()->expiry_reminder_sent);
+    }
+
+    public function test_one_failed_plus_reminder_does_not_stop_the_others(): void
+    {
+        $broken = $this->learner();
+        $blocked = $this->learner();
+        $blocked->forceFill(['is_blocked' => true])->save();
+        $fine = $this->learner();
+        foreach ([$broken, $blocked, $fine] as $user) {
+            PlusGrant::create(['user_id' => $user->id, 'plan' => 'monthly', 'starts_at' => now()->subMonth(), 'expires_at' => now()->addDays(2)]);
+        }
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'token']),
+            'fcm.googleapis.com/*' => function ($request) use ($broken) {
+                if ($request['message']['token'] === 'phone-'.$broken->id) {
+                    throw new ConnectionException('Firebase is down');
+                }
+
+                return Http::response(['name' => 'ok']);
+            },
+        ]);
+
+        $this->artisan('englisom:plus-reminders')->assertSuccessful();
+
+        $this->assertTrue(PlusGrant::where('user_id', $fine->id)->first()->expiry_reminder_sent);
+        $this->assertFalse(PlusGrant::where('user_id', $broken->id)->first()->expiry_reminder_sent);
+        // A blocked learner gets no reminder.
+        $this->assertFalse(PlusGrant::where('user_id', $blocked->id)->first()->expiry_reminder_sent);
+    }
+
+    public function test_weekly_push_counts_the_same_7_days_as_the_app(): void
+    {
+        $user = $this->learner();
+        $today = now($user->timezone ?: config('app.timezone'));
+        $user->dailyActivity()->create(['date' => $today->toDateString(), 'points' => 10, 'lessons_completed' => 1]);
+        $user->dailyActivity()->create(['date' => $today->copy()->subDays(6)->toDateString(), 'points' => 5, 'lessons_completed' => 1]);
+        $user->dailyActivity()->create(['date' => $today->copy()->subDays(7)->toDateString(), 'points' => 100, 'lessons_completed' => 1]);
+        UiText::create(['key' => 'push.weekly.body', 'value_so' => ':points']);
+
+        $this->artisan('englisom:weekly-summary')->assertSuccessful();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'messages:send') && $request['message']['notification']['body'] === '15');
+        $this->getJson('/api/v1/stats/weekly', ['Authorization' => 'Bearer '.$user->createToken('t')->plainTextToken])->assertJsonPath('total_points', 15);
     }
 
     public function test_without_firebase_credentials_nothing_is_sent(): void

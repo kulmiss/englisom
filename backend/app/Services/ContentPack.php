@@ -23,9 +23,15 @@ class ContentPack
      */
     public function course(bool $plus = false): array
     {
-        $levels = Level::published()->orderBy('sort_order')->with([
-            'units' => fn ($q) => $q->published()->orderBy('sort_order'),
-            'units.lessons' => fn ($q) => $q->published()->orderBy('sort_order')->withCount(['items' => fn ($q) => $q->published()]),
+        $levels = Level::published()->orderBy('sort_order')->orderBy('id')->with([
+            // A unit with nothing to learn yet would be an empty stop on the map.
+            'units' => fn ($q) => $q->published()->whereHas('lessons', fn ($l) => $l->published()->withContent())->orderBy('sort_order')->orderBy('id'),
+            'units.lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order')->orderBy('id')->withCount(['items' => fn ($q) => $q->published()])
+                ->when(! $plus, fn ($q) => $q->withExists([
+                    'items as has_free_items' => fn ($q) => $q->published()->where('is_premium', false),
+                    'questions as has_free_questions' => fn ($q) => $q->published()
+                        ->where(fn ($q) => $q->whereNull('item_id')->orWhereHas('item', fn ($i) => $i->where('is_premium', false))),
+                ])),
         ])->get();
 
         return $levels->map(fn (Level $level) => [
@@ -47,7 +53,10 @@ class ContentPack
                     'id' => $lesson->id,
                     'title' => $lesson->title,
                     'title_so' => $lesson->title_so,
-                    'is_premium' => $lesson->is_premium,
+                    // Only Plus-only words: a free learner gets nothing to play,
+                    // so the app must show "Plus" (not "not downloaded", which
+                    // would also lock every lesson after it).
+                    'is_premium' => $lesson->is_premium || (! $plus && ! $lesson->has_free_items && ! $lesson->has_free_questions),
                     'word_count' => $lesson->items_count,
                 ])->values(),
             ])->values(),
@@ -63,10 +72,10 @@ class ContentPack
     {
         $unit->load([
             'level',
-            'lessons' => fn ($q) => $q->published()->orderBy('sort_order'),
-            'lessons.items' => fn ($q) => $q->published()->orderBy('sort_order'),
-            'lessons.questions' => fn ($q) => $q->published()->orderBy('sort_order'),
-            'questions' => fn ($q) => $q->published()->whereNull('lesson_id')->orderBy('sort_order'),
+            'lessons' => fn ($q) => $q->published()->withContent()->orderBy('sort_order')->orderBy('id'),
+            'lessons.items' => fn ($q) => $q->published()->orderBy('sort_order')->orderBy('id'),
+            'lessons.questions' => fn ($q) => $q->published()->orderBy('sort_order')->orderBy('id'),
+            'questions' => fn ($q) => $q->published()->whereNull('lesson_id')->orderBy('sort_order')->orderBy('id'),
         ]);
 
         $premiumItemIds = $plus ? [] : Item::whereIn('lesson_id', $unit->lessons->pluck('id'))
@@ -91,7 +100,10 @@ class ContentPack
                 'id' => $lesson->id,
                 'title' => $lesson->title,
                 'title_so' => $lesson->title_so,
-                'is_premium' => $lesson->is_premium,
+                // Like the course map: nothing free in it means Plus-only.
+                'is_premium' => $lesson->is_premium || (! $plus
+                    && $lesson->items->where('is_premium', false)->isEmpty()
+                    && $lesson->questions->filter($free)->isEmpty()),
                 'question_count' => $lesson->question_count ?? (int) Setting::get('lesson_question_count'),
                 'items' => $lesson->is_premium && ! $plus ? [] : $lesson->items->filter(fn (Item $item) => $plus || ! $item->is_premium)
                     ->map(fn (Item $item) => $this->item($item))->values(),
@@ -150,6 +162,10 @@ class ContentPack
             Question::where('unit_id', $unit->id)->orWhereIn('lesson_id', $lessonIds)->count(),
             $unit->lessons()->count(),
             $plus ? 'plus' : 'free',
+            // The pack holds these defaults from Settings, so a change must
+            // reach phones that already have the unit.
+            (int) Setting::get('unit_test_pass_mark'),
+            (int) Setting::get('lesson_question_count'),
         ];
 
         return substr(sha1(implode('|', $times)), 0, 12);

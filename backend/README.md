@@ -22,6 +22,8 @@ docker compose up -d --build
 
 The first start takes a few minutes. It installs PHP packages, makes your `.env` file and creates the tables.
 
+Wait until `docker compose logs app` shows `EngliSom is ready`. Don't run `composer install` yourself: the app does it, and two installs at once break each other.
+
 Then make your admin account (it asks for email and password):
 
 ```powershell

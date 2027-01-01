@@ -49,6 +49,9 @@ class ItemResource extends Resource
     /** Audio files: Opus in an OGG file. */
     public const AUDIO_TYPES = ['audio/ogg', 'audio/opus', 'application/ogg', 'video/ogg'];
 
+    /** KB. A word or sentence is a few seconds (about 20 KB): phones download every file for offline lessons. */
+    public const AUDIO_MAX_KB = 500;
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -73,11 +76,11 @@ class ItemResource extends Resource
             ]),
             Section::make('Audio and image')->columns(2)->schema([
                 FileUpload::make('audio_path')->label('Audio (normal)')
-                    ->disk('public')->directory('audio')->acceptedFileTypes(self::AUDIO_TYPES),
+                    ->disk('public')->directory('audio')->acceptedFileTypes(self::AUDIO_TYPES)->maxSize(self::AUDIO_MAX_KB),
                 FileUpload::make('audio_slow_path')->label('Audio (slow)')
-                    ->disk('public')->directory('audio')->acceptedFileTypes(self::AUDIO_TYPES),
+                    ->disk('public')->directory('audio')->acceptedFileTypes(self::AUDIO_TYPES)->maxSize(self::AUDIO_MAX_KB),
                 FileUpload::make('example_audio_path')->label('Example sentence audio')
-                    ->disk('public')->directory('audio')->acceptedFileTypes(self::AUDIO_TYPES),
+                    ->disk('public')->directory('audio')->acceptedFileTypes(self::AUDIO_TYPES)->maxSize(self::AUDIO_MAX_KB),
                 ImageUpload::make('image_path', 'images')->label('Image (nouns only)'),
             ]),
         ]);
@@ -101,8 +104,9 @@ class ItemResource extends Resource
                 SelectFilter::make('lesson')->relationship('lesson', 'title')->searchable()->preload(),
                 SelectFilter::make('type')->options(ItemType::class),
                 ContentActions::statusFilter(),
+                ContentActions::deletedFilter(),
             ])
-            ->recordActions([EditAction::make()])
+            ->recordActions([EditAction::make()->hidden(fn ($record) => $record->trashed()), ContentActions::restore()])
             ->toolbarActions([
                 BulkActionGroup::make([
                     ContentActions::publish(),

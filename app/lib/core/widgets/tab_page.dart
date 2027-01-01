@@ -5,7 +5,7 @@ import '../theme/app_text.dart';
 import 'landscape.dart';
 
 /// The layout every tab but Home shares: the landscape with the title, one
-/// purple [HeroCard], then white cards. Everything scrolls together.
+/// colored [HeroCard], then white cards. Everything scrolls together.
 class TabPage extends StatelessWidget {
   const TabPage({
     super.key,
@@ -86,7 +86,7 @@ class TabPage extends StatelessWidget {
   }
 }
 
-/// The one purple card at the top of a tab: the most important thing there.
+/// The one colored card at the top of a tab: the most important thing there.
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
@@ -130,14 +130,21 @@ class HeroNumber extends StatelessWidget {
     final c = context.colors;
     return Row(
       children: [
-        Text(
-          '$value',
-          textScaler: MediaQuery.textScalerOf(context)
-              .clamp(maxScaleFactor: 1.3),
-          style: AppText.display.copyWith(
-            color: c.onPrimary,
-            fontSize: 40,
-            height: 1.1,
+        // A big number (like 123456 points) shrinks to fit a small phone.
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              '$value',
+              textScaler: MediaQuery.textScalerOf(context)
+                  .clamp(maxScaleFactor: 1.3),
+              style: AppText.display.copyWith(
+                color: c.onPrimary,
+                fontSize: 40,
+                height: 1.1,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 14),

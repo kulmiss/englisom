@@ -36,10 +36,19 @@ class ContentModelsTest extends TestCase
     public function test_deleting_a_unit_deletes_its_lessons_and_items(): void
     {
         $item = Item::factory()->create();
-        $item->lesson->unit->delete();
+        $old = Item::factory()->for($item->lesson)->create();
+        $old->delete();
+        $this->travel(1)->minutes();
+        $unit = $item->lesson->unit;
+        $unit->delete();
 
-        $this->assertDatabaseCount('lessons', 0);
-        $this->assertDatabaseCount('items', 0);
+        $this->assertSame(0, Lesson::count());
+        $this->assertSame(0, Item::count());
+
+        // They are only hidden: restoring brings back what was deleted together.
+        $unit->restore();
+        $this->assertSame(1, Lesson::count());
+        $this->assertSame([$item->id], Item::pluck('id')->all());
     }
 
     public function test_sample_seeder_runs_twice_without_duplicates(): void

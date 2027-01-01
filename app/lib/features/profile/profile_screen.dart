@@ -6,6 +6,7 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo_avatar.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/tab_page.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
@@ -207,7 +208,8 @@ class ProfileScreen extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheet) => SafeArea(
-        child: Padding(
+        // Scrolls instead of overflowing on small phones with big text.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -252,46 +254,80 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   void _editName(BuildContext context, WidgetRef ref, String name) {
-    final c = context.colors;
-    final text = TextEditingController(text: name);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: c.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (sheet) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          24,
-          20,
-          20 + MediaQuery.viewInsetsOf(sheet).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(So.editName, style: AppText.heading.copyWith(color: c.ink)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: text,
-              autofocus: true,
-              maxLength: 40,
-              style: AppText.heading.copyWith(color: c.ink),
-            ),
-            const SizedBox(height: 12),
-            TactileButton(
-              label: So.save,
-              onPressed: () {
-                ref.read(progressProvider.notifier).setName(text.text);
-                Navigator.of(sheet).pop();
-              },
-            ),
-          ],
-        ),
+      builder: (_) => _NameSheet(name: name),
+    );
+  }
+}
+
+/// Changes the learner's name. It owns its text box, so the box is only
+/// thrown away after the sheet has fully closed.
+class _NameSheet extends ConsumerStatefulWidget {
+  const _NameSheet({required this.name});
+  final String name;
+
+  @override
+  ConsumerState<_NameSheet> createState() => _NameSheetState();
+}
+
+class _NameSheetState extends ConsumerState<_NameSheet> {
+  late final _text = TextEditingController(text: widget.name);
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    // Scrolls when the keyboard and big text leave too little room.
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        24,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
       ),
-    ).whenComplete(text.dispose);
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(So.editName, style: AppText.heading.copyWith(color: c.ink)),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _text,
+            autofocus: true,
+            maxLength: 40,
+            style: AppText.heading.copyWith(color: c.ink),
+            decoration: InputDecoration(errorText: _error),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+          ),
+          const SizedBox(height: 12),
+          TactileButton(
+            label: So.save,
+            onPressed: () {
+              if (_text.text.trim().length < ProgressNotifier.minNameLength) {
+                setState(() => _error = So.nameTooShort);
+                return;
+              }
+              ref.read(progressProvider.notifier).setName(_text.text);
+              Navigator.of(context).pop();
+            },
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -419,14 +455,26 @@ class _WeekChart extends StatelessWidget {
                     label: '${points[i]}',
                     child: Column(
                       children: [
-                        Container(
-                          height: 4 + 80 * points[i] / most,
-                          margin: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: BoxDecoration(
-                            color: i == points.length - 1
-                                ? c.primary
-                                : c.primarySoft,
-                            borderRadius: BorderRadius.circular(8),
+                        // The box keeps its size, so only the bar moves.
+                        SizedBox(
+                          height: total == 0 ? 4 : 84,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: GrowTo(
+                              value: 4 + 80 * points[i] / most,
+                              builder: (height) => Container(
+                                height: height,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: i == points.length - 1
+                                      ? c.primary
+                                      : c.primarySoft,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),

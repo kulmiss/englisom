@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/l10n/so.dart';
+import 'app_prefs.dart';
 import 'content_repository.dart';
 import 'local/database_provider.dart';
 import 'models.dart';
@@ -62,6 +63,8 @@ class UserProgress {
     this.memory = const {},
     this.plusUntil,
     this.nextHeartAt,
+    this.pointsDay,
+    this.lastStreakDay,
   });
 
   final String name;
@@ -95,6 +98,47 @@ class UserProgress {
 
   /// When EngliSom Plus ends. Null = free user.
   final DateTime? plusUntil;
+
+  /// The day (yyyy-mm-dd) that [todayPoints] and the last of [weekPoints]
+  /// belong to. Null when not known yet.
+  final String? pointsDay;
+
+  /// The last day (yyyy-mm-dd) the server counted for the streak.
+  final String? lastStreakDay;
+
+  /// The same progress on the day of [now]: after midnight, today's points
+  /// start again from 0 and the week moves on. The app may stay offline
+  /// for days, so this cannot wait for the server.
+  UserProgress onDay(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final key = _dayKey(today);
+    if (pointsDay == key) return this;
+    final last = pointsDay == null ? null : DateTime.tryParse(pointsDay!);
+    if (last == null) return copyWith(pointsDay: key);
+    final days = (today.difference(last).inHours + 12) ~/ 24;
+    if (days <= 0) return this; // The clock went back: keep what we have.
+    final moved = days.clamp(0, weekPoints.length);
+    // Like the server: more missed days than streak freezes ends the streak.
+    final lastStreak = lastStreakDay == null
+        ? null
+        : DateTime.tryParse(lastStreakDay!);
+    final missed = lastStreak == null
+        ? 0
+        : (today.difference(lastStreak).inHours + 12) ~/ 24 - 1;
+    return copyWith(
+      streak: missed > streakFreezes ? 0 : streak,
+      todayPoints: 0,
+      weekPoints: [
+        ...weekPoints.skip(moved),
+        for (var i = 0; i < moved; i++) 0,
+      ],
+      pointsDay: key,
+    );
+  }
+
+  static String _dayKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
 
   /// When the next heart comes back (null = hearts are full).
   final DateTime? nextHeartAt;
@@ -144,6 +188,8 @@ class UserProgress {
     },
     'plus_until': plusUntil?.toIso8601String(),
     'next_heart_at': nextHeartAt?.toIso8601String(),
+    'points_day': pointsDay,
+    'last_streak_day': lastStreakDay,
   };
 
   factory UserProgress.fromJson(Map<String, dynamic> j) {
@@ -183,6 +229,8 @@ class UserProgress {
       },
       plusUntil: date(j['plus_until']),
       nextHeartAt: date(j['next_heart_at']),
+      pointsDay: j['points_day'] as String?,
+      lastStreakDay: j['last_streak_day'] as String?,
     );
   }
 
@@ -203,6 +251,7 @@ class UserProgress {
     Map<int, WordMemory>? memory,
     DateTime? plusUntil,
     DateTime? Function()? nextHeartAt,
+    String? pointsDay,
   }) => UserProgress(
     name: name ?? this.name,
     avatar: avatar ?? this.avatar,
@@ -222,6 +271,8 @@ class UserProgress {
     memory: memory ?? this.memory,
     plusUntil: plusUntil ?? this.plusUntil,
     nextHeartAt: nextHeartAt != null ? nextHeartAt() : this.nextHeartAt,
+    pointsDay: pointsDay ?? this.pointsDay,
+    lastStreakDay: lastStreakDay,
   );
 }
 
@@ -279,6 +330,13 @@ final sampleProgress = UserProgress(
   },
 );
 
+/// One full answer of the server: GET /me, /progress and /stats/weekly.
+typedef ServerProgress = ({
+  Map<String, dynamic> user,
+  Map<String, dynamic> progress,
+  Map<String, dynamic> week,
+});
+
 class ProgressNotifier extends Notifier<UserProgress> {
   static const _key = 'progress';
 
@@ -298,7 +356,8 @@ class ProgressNotifier extends Notifier<UserProgress> {
   Future<void> _load() async {
     final raw = await ref.read(databaseProvider)?.readValue(_key);
     if (raw != null) {
-      state = UserProgress.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      state = UserProgress.fromJson(jsonDecode(raw) as Map<String, dynamic>)
+          .onDay(DateTime.now());
     }
   }
 
@@ -309,10 +368,18 @@ class ProgressNotifier extends Notifier<UserProgress> {
   void _call(String method, String path, Map<String, dynamic> body) =>
       ref.read(syncProvider.notifier).recordCall(method, path, body);
 
+  /// Hearts lost in the lesson being played now. The server only hears about
+  /// them when the lesson ends, so its number is still too high.
+  int _heartsNotSent = 0;
+
+  int _minusUnsent(int hearts) =>
+      hearts > _heartsNotSent ? hearts - _heartsNotSent : 0;
+
   /// Updates the stats from the server's "user" object.
   void applyUser(Map<String, dynamic> u) {
     DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
     final avatar = u['avatar'];
+    final hearts = (u['hearts'] as num?)?.toInt();
     final hadPlus = state.isPlusAt(DateTime.now());
     state = UserProgress(
       name: (u['name'] as String?) ?? state.name,
@@ -322,15 +389,21 @@ class ProgressNotifier extends Notifier<UserProgress> {
       joinedAt: date(u['created_at']) ?? state.joinedAt,
       points: (u['points'] as num?)?.toInt() ?? state.points,
       streak: (u['streak_days'] as num?)?.toInt() ?? state.streak,
-      hearts: (u['hearts'] as num?)?.toInt() ?? state.hearts,
+      hearts: hearts == null ? state.hearts : _minusUnsent(hearts),
       maxHearts: (u['hearts_max'] as num?)?.toInt() ?? state.maxHearts,
-      nextHeartAt: date(u['next_heart_at']),
+      nextHeartAt:
+          date(u['next_heart_at']) ??
+          (_heartsNotSent > 0 ? state.nextHeartAt : null),
       dailyGoal: (u['daily_goal'] as num?)?.toInt() ?? state.dailyGoal,
       streakFreezes:
           (u['streak_freezes'] as num?)?.toInt() ?? state.streakFreezes,
       plusUntil: u['has_plus'] == false ? null : date(u['plus_expires_at']),
       todayPoints: state.todayPoints,
       weekPoints: state.weekPoints,
+      pointsDay: state.pointsDay,
+      lastStreakDay: u.containsKey('last_streak_date')
+          ? u['last_streak_date'] as String?
+          : state.lastStreakDay,
       completed: state.completed,
       passedUnits: state.passedUnits,
       learnedWords: state.learnedWords,
@@ -386,16 +459,30 @@ class ProgressNotifier extends Notifier<UserProgress> {
         ((d as Map)['points'] as num? ?? 0).toInt(),
     ];
     if (days.isEmpty) return;
-    state = state.copyWith(weekPoints: days, todayPoints: days.last);
+    // The server's last day is today (in the learner's time zone).
+    state = state.copyWith(
+      weekPoints: days,
+      todayPoints: days.last,
+      pointsDay: UserProgress._dayKey(DateTime.now()),
+    );
   }
 
-  /// Loads the learner's stats, progress and week from the server.
-  Future<void> loadFromServer() async {
+  /// Gets the learner's stats, progress and week from the server.
+  /// Nothing changes on the screen before [applyFetched].
+  Future<ServerProgress?> fetchFromServer() async {
     final api = ref.read(apiClientProvider);
-    if (api == null) return;
-    applyUser(await api.get('/me').then((r) => _user(r)));
-    applyProgress(await api.get('/progress'));
-    applyWeekly(await api.get('/stats/weekly'));
+    if (api == null) return null;
+    return (
+      user: _user(await api.get('/me')),
+      progress: await api.get('/progress'),
+      week: await api.get('/stats/weekly'),
+    );
+  }
+
+  void applyFetched(ServerProgress s) {
+    applyUser(s.user);
+    applyProgress(s.progress);
+    applyWeekly(s.week);
   }
 
   Map<String, dynamic> _user(Map<String, dynamic> r) =>
@@ -409,6 +496,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
   /// A wrong answer costs 1 heart (Plus has unlimited hearts).
   void loseHeart() {
     if (_plus || state.hearts == 0) return;
+    _heartsNotSent++;
     state = state.copyWith(
       hearts: state.hearts - 1,
       nextHeartAt: () => state.nextHeartAt ?? DateTime.now().add(_heartWait),
@@ -425,6 +513,8 @@ class ProgressNotifier extends Notifier<UserProgress> {
       next = hearts < state.maxHearts ? next.add(_heartWait) : null;
     }
     if (hearts >= state.maxHearts) next = null;
+    // Nothing came back: keep the same state (no rebuild every minute).
+    if (hearts == state.hearts && next == state.nextHeartAt) return;
     state = state.copyWith(hearts: hearts, nextHeartAt: () => next);
   }
 
@@ -438,7 +528,9 @@ class ProgressNotifier extends Notifier<UserProgress> {
 
   /// Fills all hearts with points. Returns an error message, or null.
   Future<String?> buyHeartRefill() async {
-    if (state.hearts >= state.maxHearts) return So.heartsFull;
+    if (state.hearts >= state.maxHearts || state.isPlusAt(DateTime.now())) {
+      return So.heartsFull;
+    }
     final price = ref.read(settingsProvider).heartRefillPrice;
     if (state.points < price) return So.notEnoughPoints;
     final remote = await _buy('hearts_refill');
@@ -468,19 +560,37 @@ class ProgressNotifier extends Notifier<UserProgress> {
 
   /// Buys on the server (it checks the points). Returns null on success,
   /// a message on failure, or [_local] when there is no server.
-  Future<String?> _buy(String key) async {
+  ///
+  /// A second tap waits for the first request instead of buying again. When
+  /// the answer was lost on a slow network, the next try uses the same
+  /// purchase id, so the server does not take the points twice.
+  Future<String?> _buy(String key) =>
+      _buying[key] ??= _buyOnce(key).whenComplete(() {
+        _buying.remove(key);
+      });
+
+  final _buying = <String, Future<String?>>{};
+  final _purchaseIds = <String, String>{};
+
+  Future<String?> _buyOnce(String key) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return _local;
+    // The server must know the latest points and hearts first.
+    final sync = ref.read(syncProvider.notifier);
+    if (ref.read(syncProvider).pending > 0) await sync.sync();
+    final id = _purchaseIds[key] ??= newClientId();
     try {
-      final r = await api.post('/shop/$key/buy');
+      final r = await api.post('/shop/$key/buy', {'purchase_id': id});
+      _purchaseIds.remove(key);
       applyUser(_user(r));
       return null;
     } catch (e) {
+      if (isServerRefusal(e)) _purchaseIds.remove(key);
       return switch (serverErrorKey(e)) {
         'not_enough_points' => So.notEnoughPoints,
         'hearts_full' => So.heartsFull,
         'max_freezes' => So.maxFreezes,
-        _ when isServerRefusal(e) => So.errorTitle,
+        _ when gotAnswer(e) => So.errorTitle,
         _ => So.needInternet,
       };
     }
@@ -506,6 +616,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
     List<Map<String, dynamic>> answers = const [],
     int seconds = 0,
   }) {
+    if (lessonId >= 0) _heartsNotSent = 0;
     ref
         .read(syncProvider.notifier)
         .recordAttempt(
@@ -513,8 +624,87 @@ class ProgressNotifier extends Notifier<UserProgress> {
           lessonId: lessonId < 0 ? null : lessonId,
           answers: answers,
         );
-    final wasReached = state.dailyGoalReached;
     final best = state.completed[lessonId] ?? 0;
+    final goal = _earn(points);
+    state = state.copyWith(
+      completed: lessonId < 0
+          ? null
+          : {...state.completed, lessonId: accuracy > best ? accuracy : best},
+      learnedWords: {...state.learnedWords, ...wordIds},
+    );
+    // A review of 3 or more due words gives back 1 heart, at most 5 times a
+    // day (server rule). Without the limit the phone would show hearts the
+    // server does not give, and offline lessons played with them would earn
+    // nothing on the server.
+    if (lessonId < 0 && wordIds.length >= 3 && _takeReviewHeart()) {
+      _addHeart();
+    }
+    return goal;
+  }
+
+  /// Practice gives back at most this many hearts a day.
+  static const reviewHeartsPerDay = 5;
+  static const reviewHeartsKey = 'review_hearts';
+  String? _reviewHeartsMemory;
+
+  /// True (and counted) when practice may still give a heart today.
+  bool _takeReviewHeart([DateTime? at]) {
+    final now = at ?? DateTime.now();
+    final day =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+    final sp = ref.read(sharedPrefsProvider);
+    final saved = (sp?.getString(reviewHeartsKey) ?? _reviewHeartsMemory)
+        ?.split(':');
+    final given = saved != null && saved.length == 2 && saved[0] == day
+        ? int.tryParse(saved[1]) ?? 0
+        : 0;
+    if (given >= reviewHeartsPerDay) return false;
+    final value = '$day:${given + 1}';
+    _reviewHeartsMemory = value;
+    sp?.setString(reviewHeartsKey, value);
+    return true;
+  }
+
+  /// Lessons retried today that earned points. The server pays only the
+  /// first retry of a lesson each day; later ones earn nothing.
+  static const retriedKey = 'retried_today';
+  String? _retriedMemory;
+
+  static String _day(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  Set<int> _retried(DateTime now) {
+    final raw =
+        ref.read(sharedPrefsProvider)?.getString(retriedKey) ?? _retriedMemory;
+    final parts = raw?.split(':');
+    if (parts == null || parts.length != 2 || parts[0] != _day(now)) {
+      return {};
+    }
+    return {
+      for (final x in parts[1].split(','))
+        if (int.tryParse(x) != null) int.parse(x),
+    };
+  }
+
+  /// True when [lessonId] was already retried for points today.
+  bool retriedToday(int lessonId, [DateTime? at]) =>
+      _retried(at ?? DateTime.now()).contains(lessonId);
+
+  /// Remembers that [lessonId] was retried for points today.
+  void markRetried(int lessonId, [DateTime? at]) {
+    final now = at ?? DateTime.now();
+    final value = '${_day(now)}:${({..._retried(now), lessonId}).join(',')}';
+    _retriedMemory = value;
+    ref.read(sharedPrefsProvider)?.setString(retriedKey, value);
+  }
+
+  /// Adds points to the total, today and this week, and counts the day for
+  /// the streak. True when the daily goal is reached by these points.
+  bool _earn(int points) {
+    newDay();
+    final wasReached = state.dailyGoalReached;
     final firstToday = state.todayPoints == 0;
     final week = [...state.weekPoints];
     if (week.isNotEmpty) week[week.length - 1] += points;
@@ -522,15 +712,20 @@ class ProgressNotifier extends Notifier<UserProgress> {
       points: state.points + points,
       todayPoints: state.todayPoints + points,
       weekPoints: week,
-      streak: firstToday ? state.streak + 1 : state.streak,
-      completed: lessonId < 0
-          ? null
-          : {...state.completed, lessonId: accuracy > best ? accuracy : best},
-      learnedWords: {...state.learnedWords, ...wordIds},
+      // With a server, only the server adds a streak day: a lesson done
+      // offline and sent on a later day does not count for the streak.
+      // So the phone never shows a day the server may not give.
+      streak: firstToday && ref.read(apiClientProvider) == null
+          ? state.streak + 1
+          : state.streak,
     );
-    // A review of 3 or more due words gives back 1 heart (server rule).
-    if (lessonId < 0 && wordIds.length >= 3) _addHeart();
     return !wasReached && state.dailyGoalReached;
+  }
+
+  /// After midnight: today's points start again from 0 (also offline).
+  void newDay([DateTime? now]) {
+    final next = state.onDay(now ?? DateTime.now());
+    if (!identical(next, state)) state = next;
   }
 
   /// The learner quit a lesson (or ran out of hearts). The server still
@@ -540,6 +735,7 @@ class ProgressNotifier extends Notifier<UserProgress> {
     required List<Map<String, dynamic>> answers,
   }) {
     if (lessonId < 0 || answers.isEmpty) return;
+    _heartsNotSent = 0;
     ref
         .read(syncProvider.notifier)
         .recordAttempt(
@@ -551,15 +747,26 @@ class ProgressNotifier extends Notifier<UserProgress> {
   }
 
   /// The learner passed a unit's test: its lessons count as done.
-  /// The server checks the answers again and gives the points.
-  void passUnitTest({
+  /// The server checks the answers again and gives the points; [points] is
+  /// what the app shows until then. True when the daily goal is reached.
+  bool passUnitTest({
+    required int unitId,
+    required List<Map<String, dynamic>> answers,
+    int points = 0,
+  }) {
+    recordUnitTest(unitId: unitId, answers: answers);
+    state = state.copyWith(passedUnits: {...state.passedUnits, unitId});
+    return points > 0 && _earn(points);
+  }
+
+  /// Saves a finished unit test (passed or not) for the server.
+  void recordUnitTest({
     required int unitId,
     required List<Map<String, dynamic>> answers,
   }) {
     ref
         .read(syncProvider.notifier)
         .recordAttempt(kind: 'unit_test', unitId: unitId, answers: answers);
-    state = state.copyWith(passedUnits: {...state.passedUnits, unitId});
   }
 
   void toggleStar(int wordId) {
@@ -582,9 +789,12 @@ class ProgressNotifier extends Notifier<UserProgress> {
     _call('PATCH', '/me', {'avatar': avatar});
   }
 
+  /// The server needs a name of at least this many letters.
+  static const minNameLength = 2;
+
   void setName(String name) {
     final n = name.trim();
-    if (n.isEmpty) return;
+    if (n.length < minNameLength) return;
     state = state.copyWith(name: n);
     _call('PATCH', '/me', {'name': n});
   }

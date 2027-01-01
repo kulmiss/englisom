@@ -5,6 +5,7 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo.dart';
+import '../../core/widgets/fill_or_scroll.dart';
 import '../../core/widgets/tactile_button.dart';
 
 /// First screen for new learners.
@@ -14,11 +15,11 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    const light = Color(0xFFF3F2FF);
+    const light = Color(0xFFF1F5FB);
     return Scaffold(
       backgroundColor: c.navy,
       body: SafeArea(
-        child: Padding(
+        child: FillOrScroll(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
           child: Column(
             children: [

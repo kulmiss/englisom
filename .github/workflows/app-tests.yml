@@ -3,9 +3,9 @@ name: App tests
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/app-tests.yml']
+    paths: ['app/**', 'tools/app_texts.py', 'backend/resources/app-texts.json', '.github/workflows/app-tests.yml']
   pull_request:
-    paths: ['app/**', '.github/workflows/app-tests.yml']
+    paths: ['app/**', 'tools/app_texts.py', 'backend/resources/app-texts.json', '.github/workflows/app-tests.yml']
 
 jobs:
   flutter:
@@ -18,7 +18,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          # The release build's checks (Android lint) need Java 21.
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
@@ -27,5 +28,9 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - name: Build debug APK (checks the Android build works)
-        run: flutter build apk --debug
+      - name: Check the admin panel's list of app texts
+        run: python3 ../tools/app_texts.py --check
+      # The same kind of build as for the store, with the example values
+      # (no Firebase) and the debug key.
+      - name: Build the release app
+        run: flutter build appbundle --release --dart-define-from-file=config/release.example.json

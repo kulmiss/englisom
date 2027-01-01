@@ -14,6 +14,9 @@ use Throwable;
 #[Description('Send push announcements that are due')]
 class SendAnnouncements extends Command
 {
+    /** An announcement that could not be sent for this long is never sent. */
+    public const MAX_AGE_DAYS = 2;
+
     public function handle(PushService $push): int
     {
         // Most learners are in Somalia. At night there, wait: announcements sent at
@@ -23,27 +26,37 @@ class SendAnnouncements extends Command
             return self::SUCCESS;
         }
 
+        // Without Firebase nothing can be sent: keep them as "not sent yet".
+        if (! $push->isReady()) {
+            return self::SUCCESS;
+        }
+
+        // Older ones are out of date (for example written before Firebase was set up).
+        $oldest = now()->subDays(self::MAX_AGE_DAYS);
         $due = Announcement::whereNull('sent_at')
             ->where(fn ($q) => $q->whereNull('send_at')->orWhere('send_at', '<=', now()))
+            ->where(fn ($q) => $q->where('send_at', '>=', $oldest)->orWhere(fn ($q) => $q->whereNull('send_at')->where('created_at', '>=', $oldest)))
             ->get();
 
         foreach ($due as $announcement) {
             // Mark first, so a slow run is never sent twice.
             $announcement->update(['sent_at' => now()]);
 
+            $sent = 0;
             User::where('is_blocked', false)->whereHas('devices')->with('devices')
-                ->chunkById(200, function ($users) use ($push, $announcement) {
+                ->chunkById(200, function ($users) use ($push, $announcement, &$sent) {
                     foreach ($users as $user) {
                         // One failed phone (or a Firebase error) must not stop the others.
                         try {
-                            $push->sendToUser($user, $announcement->title_so, $announcement->body_so, ['type' => 'announcement']);
+                            $sent += $push->sendToUser($user, $announcement->title_so, $announcement->body_so, ['type' => 'announcement']) ? 1 : 0;
                         } catch (Throwable $e) {
                             report($e);
                         }
                     }
                 });
 
-            $this->info("Sent: {$announcement->title_so}");
+            $announcement->update(['sent_count' => $sent]);
+            $this->info("Sent to {$sent} learners: {$announcement->title_so}");
         }
 
         return self::SUCCESS;

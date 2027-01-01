@@ -6,10 +6,12 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo.dart';
+import '../../core/widgets/fill_or_scroll.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/auth.dart';
 import '../../data/progress.dart';
 import '../lesson/lesson_controller.dart';
+import '../settings/legal_links.dart';
 
 /// Google sign-in. A new learner can try 1 lesson first.
 class SignInScreen extends ConsumerStatefulWidget {
@@ -50,7 +52,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    const light = Color(0xFFF3F2FF);
+    const light = Color(0xFFF1F5FB);
     final auth = ref.watch(authProvider);
     final triedLesson = ref.watch(
       progressProvider.select((p) => p.completed.isNotEmpty),
@@ -58,7 +60,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     return Scaffold(
       backgroundColor: c.navy,
       body: SafeArea(
-        child: Padding(
+        child: FillOrScroll(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
           child: Column(
             children: [
@@ -118,6 +120,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   letterSpacing: 0,
                 ),
               ),
+              LegalLinks(color: light.withValues(alpha: .9)),
             ],
           ),
         ),

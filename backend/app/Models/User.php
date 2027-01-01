@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -53,6 +54,12 @@ class User extends Authenticatable
     public function hasPlus(): bool
     {
         return $this->plus_expires_at !== null && $this->plus_expires_at->isFuture();
+    }
+
+    /** Did the learner have Plus at that time? (It may have ended while the phone was offline.) */
+    public function hadPlusAt(Carbon $at): bool
+    {
+        return $this->plus_expires_at !== null && $this->plus_expires_at->gte($at);
     }
 
     public function placementLevel(): BelongsTo

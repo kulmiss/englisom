@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'shop_item_id', 'points_spent'])]
+#[Fillable(['user_id', 'shop_item_id', 'points_spent', 'client_id'])]
 class Purchase extends Model
 {
     public function user(): BelongsTo

@@ -63,6 +63,7 @@ class Settings extends Page
             Section::make('App control')->columns(2)->schema([
                 TextInput::make('min_app_version')->label('Minimum app version (force update)')->regex('/^\d+\.\d+\.\d+$/')->required(),
                 TextInput::make('whatsapp_number')->label('WhatsApp support number')->tel()->placeholder('+2526...'),
+                TextInput::make('support_email')->label('Support email')->email()->helperText('Shown on the website and the privacy policy. Google Play needs a contact there.'),
                 Toggle::make('maintenance_mode')->label('Maintenance mode')->helperText('The app shows a "come back soon" screen.'),
             ]),
             Section::make('Feature switches')->columns(3)->schema([
@@ -79,6 +80,8 @@ class Settings extends Page
     {
         $state = $this->form->getState();
         $state['streak_milestones'] = array_values(array_map('intval', $state['streak_milestones'] ?? []));
+        $state['support_email'] = (string) ($state['support_email'] ?? '');
+        $state['whatsapp_number'] = (string) ($state['whatsapp_number'] ?? '');
         $state['features'] = array_map('boolval', $state['features'] ?? []);
 
         Setting::setMany($state);

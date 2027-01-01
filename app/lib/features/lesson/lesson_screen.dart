@@ -9,6 +9,9 @@ import '../../core/theme/app_text.dart';
 import '../../core/widgets/celebration.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/geelo_message.dart';
+import '../../core/widgets/heart_counter.dart';
+import '../../core/widgets/motion.dart';
+import '../../core/widgets/shiny_bar.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/content_repository.dart';
 import '../../data/progress.dart';
@@ -32,8 +35,14 @@ class LessonScreen extends ConsumerWidget {
         child: level.when(
           data: (l) =>
               l != null &&
-                  !isMadeLesson(lessonId) &&
-                  findLesson(l, lessonId) == null
+                  (unitOfTest(lessonId) != null
+                      ? findUnit(l, unitOfTest(lessonId)) == null
+                      : !isMadeLesson(lessonId) &&
+                            findLesson(l, lessonId) == null) &&
+                  // Already playing: the lesson goes on, also when the map
+                  // was loaded again meanwhile without it.
+                  // ignore: deprecated_member_use
+                  !ref.exists(lessonControllerProvider(lessonId))
               ? Center(
                   child: GeeloMessage(
                     title: So.errorTitle,
@@ -71,6 +80,9 @@ class _Player extends ConsumerStatefulWidget {
 class _PlayerState extends ConsumerState<_Player> {
   Checked Function()? _check;
 
+  /// The last answer, so its message stays the same while it slides away.
+  LessonRun? _answered;
+
   LessonController get _ctrl =>
       ref.read(lessonControllerProvider(widget.lessonId).notifier);
 
@@ -79,7 +91,12 @@ class _PlayerState extends ConsumerState<_Player> {
     if (checked == null) return;
     final r = _ctrl.answer(checked.ok, typo: checked.typo);
     final audio = ref.read(audioProvider);
-    r == AnswerResult.correct ? audio.correct() : audio.wrong();
+    if (r == AnswerResult.correct) {
+      final run = ref.read(lessonControllerProvider(widget.lessonId));
+      audio.correct(combo: comboMessage(run.combo) != null);
+    } else {
+      audio.wrong();
+    }
   }
 
   void _onContinue() {
@@ -107,7 +124,8 @@ class _PlayerState extends ConsumerState<_Player> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheet) => SafeArea(
-        child: Padding(
+        // Scrolls instead of overflowing on small phones with big text.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -166,15 +184,24 @@ class _PlayerState extends ConsumerState<_Player> {
     }
     final ex = run.current;
     final revealed = run.result != AnswerResult.none;
+    if (revealed) _answered = run;
+    final mood = switch (run.result) {
+      AnswerResult.none => GeeloMood.happy,
+      AnswerResult.correct => GeeloMood.cheer,
+      AnswerResult.wrong => GeeloMood.sad,
+    };
     final unitTitle = isMadeLesson(widget.lessonId)
         ? run.lesson.title
         : ref
-              .read(levelProvider)
-              .requireValue
-              .units
-              .firstWhere((u) => u.id == run.lesson.unitId)
-              .title;
+                  .read(levelProvider)
+                  .value
+                  ?.units
+                  .where((u) => u.id == run.lesson.unitId)
+                  .firstOrNull
+                  ?.title ??
+              run.lesson.title;
 
+    final step = ValueKey('step-${run.index}');
     final Widget body = switch (ex) {
       IntroCard() => IntroView(
         key: ValueKey(ex.item.id),
@@ -184,11 +211,13 @@ class _PlayerState extends ConsumerState<_Player> {
       ChoiceExercise() => ChoiceView(
         ex: ex,
         revealed: revealed,
+        mood: mood,
         onPending: _setCheck,
       ),
       TypingExercise() => TypingView(
         ex: ex,
         revealed: revealed,
+        mood: mood,
         onPending: _setCheck,
       ),
       ListeningExercise() => ListeningView(
@@ -200,12 +229,10 @@ class _PlayerState extends ConsumerState<_Player> {
       SentenceExercise() => SentenceView(
         ex: ex,
         revealed: revealed,
+        mood: mood,
         onPending: _setCheck,
       ),
-      MatchingExercise() => MatchingView(
-        ex: ex,
-        onDone: () => _ctrl.markSeen(award: true),
-      ),
+      MatchingExercise() => MatchingView(ex: ex, onDone: _ctrl.matchingDone),
     };
 
     return PopScope(
@@ -227,10 +254,21 @@ class _PlayerState extends ConsumerState<_Player> {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
+                    duration: reduceMotion(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 320),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    // From the top, so a short card does not jump.
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previous, ?current],
+                    ),
+                    transitionBuilder: (child, animation) =>
+                        _slide(child, animation, isNew: child.key == step),
                     child: KeyedSubtree(
                       // A new key per step resets the answer widgets.
-                      key: ValueKey('step-${run.index}'),
+                      key: step,
                       child: body,
                     ),
                   ),
@@ -246,6 +284,7 @@ class _PlayerState extends ConsumerState<_Player> {
                         )
                       : TactileButton(
                           label: So.check,
+                          tapSound: false,
                           style: TactileStyle.success,
                           onPressed: _check == null || revealed
                               ? null
@@ -264,13 +303,33 @@ class _PlayerState extends ConsumerState<_Player> {
                   : const Offset(0, 1.2),
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOut,
-              child: _FeedbackSheet(run: run, bg: c, onContinue: _onContinue),
+              child: _FeedbackSheet(
+                run: _answered ?? run,
+                bg: c,
+                onContinue: _onContinue,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  /// The new question comes in from the right and the old one leaves to the
+  /// left. It only moves (no fading), which is cheap on any phone.
+  Widget _slide(
+    Widget child,
+    Animation<double> animation, {
+    required bool isNew,
+  }) => IgnorePointer(
+    ignoring: !isNew,
+    child: SlideTransition(
+      position: animation.drive(
+        Tween(begin: Offset(isNew ? 1.2 : -1.2, 0), end: Offset.zero),
+      ),
+      child: RepaintBoundary(child: child),
+    ),
+  );
 
   void _setCheck(Checked Function()? check) {
     if (!mounted) return;
@@ -306,28 +365,10 @@ class _TopBar extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: progress),
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOut,
-                builder: (_, v, _) => LinearProgressIndicator(
-                  value: v,
-                  minHeight: 14,
-                  color: c.success,
-                  backgroundColor: c.track,
-                ),
-              ),
-            ),
+            child: ShinyBar(value: progress, color: c.success, track: c.track),
           ),
           const SizedBox(width: 14),
-          Icon(Icons.favorite_rounded, color: c.red, size: 24),
-          const SizedBox(width: 4),
-          Text(
-            unlimited ? '∞' : '$hearts',
-            style: AppText.stat.copyWith(color: c.red),
-          ),
+          HeartCounter(hearts: hearts, unlimited: unlimited),
         ],
       ),
     );
@@ -359,7 +400,8 @@ class _FeedbackSheet extends StatelessWidget {
     };
     final color = ok ? c.success : c.red;
     final combo = ok ? comboMessage(run.combo) : null;
-    final gained = Points.forCorrect(retry: run.retry);
+    final gained = run.gained;
+    final explanation = ex.quiz?.explanation;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
@@ -397,7 +439,7 @@ class _FeedbackSheet extends StatelessWidget {
                     style: AppText.heading.copyWith(color: color),
                   ),
                 ),
-                if (ok)
+                if (ok && gained > 0)
                   PopIn(
                     child: Text(
                       '+$gained',
@@ -411,11 +453,17 @@ class _FeedbackSheet extends StatelessWidget {
               if (run.lastTypo)
                 Text(So.typoNote, style: AppText.body.copyWith(color: c.ink)),
               Text(answer, style: AppText.heading.copyWith(color: c.ink)),
-              const SizedBox(height: 4),
-              Text(
-                '"${ex.item.english}" ${So.meaningIs} "${ex.item.somali}".',
-                style: AppText.body.copyWith(color: c.muted),
-              ),
+              if (ex.wordId != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '"${ex.item.english}" ${So.meaningIs} "${ex.item.somali}".',
+                  style: AppText.body.copyWith(color: c.muted),
+                ),
+              ],
+            ],
+            if (explanation != null) ...[
+              const SizedBox(height: 8),
+              Text(explanation, style: AppText.body.copyWith(color: c.ink)),
             ],
             const SizedBox(height: 16),
             TactileButton(

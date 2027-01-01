@@ -31,6 +31,7 @@ return [
         'min_app_version' => '1.0.0',
         'maintenance_mode' => false,
         'whatsapp_number' => '',
+        'support_email' => '',
         'features' => [
             'placement_test' => true,
             'shop' => true,

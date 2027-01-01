@@ -64,12 +64,13 @@ class NextLessonCard extends StatelessWidget {
     );
   }
 
-  /// The first word of the lesson that has a picture.
+  /// The first word of the lesson that has a picture (in the app or
+  /// uploaded in admin).
   Widget _picture(BuildContext context, Lesson lesson) {
     final c = context.colors;
     String? source;
     for (final w in lesson.items) {
-      source = pictureFor(w.english);
+      source = wordPicture(w.english, w.imageUrl);
       if (source != null) break;
     }
     return Container(

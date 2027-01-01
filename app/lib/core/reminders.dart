@@ -57,7 +57,7 @@ class PhoneReminders implements Reminders {
   Future<void> _setUp() => _ready ??= () async {
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_notification'),
       ),
     );
   }();
@@ -77,7 +77,7 @@ class PhoneReminders implements Reminders {
     }
   }
 
-  static const _details = NotificationDetails(
+  static final _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'daily_reminder',
       So.reminder,

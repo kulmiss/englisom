@@ -48,7 +48,7 @@ class LessonResource extends Resource
             TextInput::make('title_so')->label('Title (Somali)'),
             TextInput::make('question_count')
                 ->label('Lesson length (questions)')
-                ->numeric()->minValue(3)->maxValue(50)
+                ->integer()->minValue(3)->maxValue(50)
                 ->helperText('Empty = use the default from Settings.'),
             ContentActions::statusField(),
             ContentActions::premiumField(),
@@ -71,8 +71,9 @@ class LessonResource extends Resource
             ->filters([
                 SelectFilter::make('unit')->relationship('unit', 'title'),
                 ContentActions::statusFilter(),
+                ContentActions::deletedFilter(),
             ])
-            ->recordActions([EditAction::make()->url(fn (Lesson $record) => static::getUrl('edit', ['record' => $record]))])
+            ->recordActions([EditAction::make()->url(fn (Lesson $record) => static::getUrl('edit', ['record' => $record]))->hidden(fn ($record) => $record->trashed()), ContentActions::restore()])
             ->toolbarActions([
                 BulkActionGroup::make([
                     ContentActions::publish(),

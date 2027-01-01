@@ -1,11 +1,16 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/pictures.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/geelo.dart';
 import '../../core/widgets/landscape.dart';
+import '../../core/widgets/motion.dart';
 import '../../data/models.dart';
 import '../lesson/widgets.dart';
 import 'map_layout.dart';
@@ -34,7 +39,6 @@ class UnitMap extends StatelessWidget {
   final VoidCallback? onGuide;
 
   static const _landmarkSize = 76.0;
-  static const _geeloSize = 104.0;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +82,12 @@ class UnitMap extends StatelessWidget {
               top: 0,
               child: UnitBanner(unit: unit, onGuide: onGuide),
             ),
-            if (current != null) _geelo(current),
+            if (current != null)
+              _MapGeelo(
+                key: const ValueKey('map-geelo'),
+                layout: layout,
+                stop: current,
+              ),
             // Names first, so they never cover a button.
             for (var i = 0; i < unit.lessons.length; i++)
               // The card at the bottom already names the current lesson.
@@ -90,23 +99,10 @@ class UnitMap extends StatelessWidget {
               done ? NodeKind.chestOpen : NodeKind.chest,
               So.chest,
               onChest,
+              // Keeps its place in the list, so it can burst open.
+              key: const ValueKey('chest'),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _geelo(int stop) {
-    // On the other side of the road, looking at the lesson.
-    final left = !layout.isLeft(stop);
-    return Positioned(
-      left: layout.width * (left ? 0.29 : 0.73) - _geeloSize / 2,
-      top: layout.centers[stop].dy - _geeloSize / 2,
-      child: IgnorePointer(
-        child: Transform.flip(
-          flipX: !left,
-          child: const Geelo(size: _geeloSize),
         ),
       ),
     );
@@ -200,4 +196,98 @@ String landmarkOf(Unit unit) {
   }
   const turns = ['house', 'school', 'mosque', 'market'];
   return turns[unit.number % turns.length];
+}
+
+/// Geelo beside the current lesson. When the learner finishes it, he hops
+/// over the road to the next one.
+class _MapGeelo extends ConsumerStatefulWidget {
+  const _MapGeelo({super.key, required this.layout, required this.stop});
+
+  final MapLayout layout;
+  final int stop;
+
+  static const _size = 104.0;
+
+  /// On the other side of the road, looking at the lesson.
+  bool get left => !layout.isLeft(stop);
+
+  Offset get place =>
+      Offset(layout.width * (left ? 0.29 : 0.73), layout.centers[stop].dy);
+
+  @override
+  ConsumerState<_MapGeelo> createState() => _MapGeeloState();
+}
+
+class _MapGeeloState extends ConsumerState<_MapGeelo>
+    with SingleTickerProviderStateMixin {
+  static const _hops = 3;
+
+  late final _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+    value: 1,
+  )..addListener(_playHops);
+
+  // He waits a moment first, so the learner is back on the map to see it.
+  late final _walk = CurvedAnimation(
+    parent: _ctrl,
+    curve: const Interval(0.3, 1),
+  );
+
+  Offset _from = Offset.zero;
+
+  @override
+  void didUpdateWidget(_MapGeelo old) {
+    super.didUpdateWidget(old);
+    if (old.stop == widget.stop) return;
+    _from = old.place - widget.place;
+    if (reduceMotion(context)) {
+      _ctrl.value = 1;
+    } else {
+      _hopSound = true;
+      _ctrl.forward(from: 0);
+    }
+  }
+
+  bool _hopSound = false;
+
+  /// Starts with his first hop. The sound has all 3 hops in it.
+  void _playHops() {
+    if (!_hopSound || _walk.value == 0) return;
+    _hopSound = false;
+    ref.read(audioProvider).effect(Sfx.hop);
+  }
+
+  @override
+  void dispose() {
+    _walk.dispose();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const size = _MapGeelo._size;
+    final place = widget.place;
+    return Positioned(
+      left: place.dx - size / 2,
+      top: place.dy - size / 2,
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _walk,
+          builder: (_, child) {
+            final t = _walk.value;
+            final hop = math.sin(t * math.pi * _hops).abs() * 26;
+            // He looks where he goes, and turns to the lesson at the end.
+            final right = t < 1 ? _from.dx < 0 : widget.left;
+            return Transform.translate(
+              offset: _from * (1 - t) - Offset(0, t < 1 ? hop : 0),
+              child: Transform.flip(flipX: !right, child: child),
+            );
+          },
+          child: const Geelo(size: size),
+        ),
+      ),
+    );
+  }
 }

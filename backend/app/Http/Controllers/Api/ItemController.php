@@ -12,12 +12,28 @@ use Illuminate\Http\Request;
 
 class ItemController extends Controller
 {
-    /** "Report error" button on a word. */
+    /** The most reports kept from one learner per day (the rest are ignored). */
+    public const MAX_REPORTS_PER_DAY = 20;
+
+    /**
+     * "Report error" button on a word. One open report per learner and word.
+     * Over the limit the answer is still "ok": an error would keep the report
+     * waiting on the phone and block other saved work.
+     */
     public function report(Request $request, Item $item): JsonResponse
     {
         $data = $request->validate(['message' => ['nullable', 'string', 'max:1000']]);
 
-        ErrorReport::create(['user_id' => $request->user()->id, 'item_id' => $item->id, 'message' => $data['message'] ?? null]);
+        abort_unless($item->isPublished(), 404);
+
+        $mine = ErrorReport::where('user_id', $request->user()->id);
+        $open = (clone $mine)->where('item_id', $item->id)->where('status', 'open')->first();
+
+        if ($open) {
+            $open->update(['message' => $data['message'] ?? $open->message]);
+        } elseif ((clone $mine)->where('created_at', '>=', now()->subDay())->count() < self::MAX_REPORTS_PER_DAY) {
+            ErrorReport::create(['user_id' => $request->user()->id, 'item_id' => $item->id, 'message' => $data['message'] ?? null]);
+        }
 
         return response()->json(['message' => 'ok'], 201);
     }

@@ -28,7 +28,7 @@ class StoriesScreen extends ConsumerWidget {
           .watch(storiesProvider)
           .when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => const Center(
+            error: (_, _) => Center(
               child: GeeloMessage(title: So.errorTitle, message: So.errorBody),
             ),
             data: (stories) => ListView.separated(

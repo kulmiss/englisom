@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/so.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'motion.dart';
 
 /// Home top bar: streak, points, hearts.
 class StatsBar extends StatelessWidget {
@@ -31,26 +32,32 @@ class StatsBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          StatChip(
-            icon: Icons.local_fire_department_rounded,
-            iconColor: c.gold,
-            value: '$streak',
-            valueColor: c.goldText,
-            label: 'Maalmo xiriir ah',
+          Flexible(
+            child: StatChip(
+              icon: Icons.local_fire_department_rounded,
+              iconColor: c.gold,
+              value: '$streak',
+              valueColor: c.goldText,
+              label: 'Maalmo xiriir ah',
+            ),
           ),
-          StatChip(
-            icon: Icons.star_rounded,
-            iconColor: c.primary,
-            value: '$points',
-            valueColor: c.primary,
-            label: 'Dhibco',
+          Flexible(
+            child: StatChip(
+              icon: Icons.star_rounded,
+              iconColor: c.primary,
+              value: '$points',
+              valueColor: c.primary,
+              label: 'Dhibco',
+            ),
           ),
-          StatChip(
-            icon: Icons.favorite_rounded,
-            iconColor: c.red,
-            value: unlimitedHearts ? '∞' : '$hearts',
-            valueColor: c.red,
-            label: So.hearts,
+          Flexible(
+            child: StatChip(
+              icon: Icons.favorite_rounded,
+              iconColor: c.red,
+              value: unlimitedHearts ? '∞' : '$hearts',
+              valueColor: c.red,
+              label: So.hearts,
+            ),
           ),
         ],
       ),
@@ -82,9 +89,21 @@ class StatChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: iconColor, size: 24),
+          PopOnChange(
+            value: value,
+            child: Icon(icon, color: iconColor, size: 24),
+          ),
           const SizedBox(width: 6),
-          Text(value, style: AppText.stat.copyWith(color: valueColor)),
+          // A big number or big text on a small phone: it gets smaller.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                style: AppText.stat.copyWith(color: valueColor),
+              ),
+            ),
+          ),
         ],
       ),
     );

@@ -30,9 +30,9 @@ class SceneColors {
   final Color trunk;
 
   static const _day = SceneColors._(
-    sky: Color(0xFFDCE8FF),
-    hillFar: Color(0xFFBFC8F5),
-    hillNear: Color(0xFFA3AEE9),
+    sky: Color(0xFFDBECFB),
+    hillFar: Color(0xFFBAD3EC),
+    hillNear: Color(0xFF9CBEDF),
     land: Color(0xFFEFCF95),
     road: Color(0xFFF7E8C8),
     roadEdge: Color(0xFFEAD6AC),
@@ -42,12 +42,12 @@ class SceneColors {
   );
 
   static const _night = SceneColors._(
-    sky: Color(0xFF12122B),
-    hillFar: Color(0xFF25234F),
-    hillNear: Color(0xFF1E1C42),
-    land: Color(0xFF33294F),
-    road: Color(0xFF26233F),
-    roadEdge: Color(0xFF1B1930),
+    sky: Color(0xFF0E1828),
+    hillFar: Color(0xFF1C2D47),
+    hillNear: Color(0xFF17263D),
+    land: Color(0xFF33384A),
+    road: Color(0xFF243044),
+    roadEdge: Color(0xFF182234),
     leaf: Color(0xFF2B6B55),
     leafShade: Color(0xFF205242),
     trunk: Color(0xFF6A4A5C),
@@ -60,11 +60,19 @@ class SceneColors {
 /// The calm landscape at the top of every tab, with [child] (the title or
 /// the stats) in the sky. Each tab has its own building.
 class PageScene extends StatelessWidget {
-  const PageScene({super.key, required this.picture, required this.child});
+  const PageScene({
+    super.key,
+    required this.picture,
+    required this.child,
+    this.drawPage = true,
+  });
 
   /// The building's picture, e.g. "assets/pictures/school.webp".
   final String picture;
   final Widget child;
+
+  /// Draws the top of the page, with round corners, under the landscape.
+  final bool drawPage;
 
   static const height = 142.0;
   static const _pictureSize = 60.0;
@@ -83,7 +91,7 @@ class PageScene extends StatelessWidget {
                 child: CustomPaint(
                   painter: _LandscapePainter(
                     colors: SceneColors.of(context),
-                    page: context.colors.bg,
+                    page: drawPage ? context.colors.bg : null,
                   ),
                 ),
               ),
@@ -116,7 +124,7 @@ class _LandscapePainter extends CustomPainter {
   const _LandscapePainter({required this.colors, required this.page});
 
   final SceneColors colors;
-  final Color page;
+  final Color? page;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -131,6 +139,8 @@ class _LandscapePainter extends CustomPainter {
     canvas.drawPath(_ridge(size, 114, 3, 0.7, 4), p);
     paintAcacia(canvas, const Offset(46, 124), 0.62, colors);
     paintAcacia(canvas, Offset(w - 26, 122), 0.5, colors);
+    final page = this.page;
+    if (page == null) return;
     // The page starts here, with round corners.
     p.color = page;
     canvas.drawRRect(
@@ -167,7 +177,7 @@ void paintAcacia(Canvas canvas, Offset at, double scale, SceneColors colors) {
   canvas.save();
   canvas.translate(at.dx, at.dy);
   canvas.scale(scale);
-  final p = Paint()..color = const Color(0x1F14142B);
+  final p = Paint()..color = const Color(0x1F14202E);
   canvas.drawOval(
     Rect.fromCenter(center: const Offset(0, 1), width: 52, height: 8),
     p,

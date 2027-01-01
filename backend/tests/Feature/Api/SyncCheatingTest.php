@@ -78,9 +78,13 @@ class SyncCheatingTest extends TestCase
 
     public function test_a_lesson_cannot_have_more_answers_than_questions_allow(): void
     {
-        $answers = array_fill(0, 21, ['item_id' => Item::first()->id, 'correct' => true]);
+        $answers = array_fill(0, 60, ['item_id' => null, 'correct' => true]);
 
-        $this->postJson('/api/v1/sync', ['attempts' => [$this->attempt('lesson', $answers)]])->assertStatus(422);
+        $this->postJson('/api/v1/sync', ['attempts' => [$this->attempt('lesson', $answers)]])->assertOk();
+
+        // Answers over the limit are left out, and points stop at 10 questions + 10 for the lesson.
+        $this->assertDatabaseHas('lesson_attempts', ['total' => 20]);
+        $this->assertSame(20, $this->points());
     }
 
     public function test_answers_must_be_about_words_of_the_lesson(): void

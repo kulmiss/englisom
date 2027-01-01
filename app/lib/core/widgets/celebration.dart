@@ -13,12 +13,20 @@ bool _reduceMotion(BuildContext context) =>
 
 /// A burst of confetti that falls once over its child.
 class Confetti extends StatefulWidget {
-  const Confetti({super.key, required this.child, this.pieces = 36});
+  const Confetti({
+    super.key,
+    required this.child,
+    this.pieces = 36,
+    this.on = true,
+  });
 
   final Widget child;
 
   /// Few pieces on purpose: cheap to draw on any phone.
   final int pieces;
+
+  /// False: only the child, no confetti.
+  final bool on;
 
   @override
   State<Confetti> createState() => _ConfettiState();
@@ -33,7 +41,7 @@ class _ConfettiState extends State<Confetti>
   late final List<_Piece> _pieces;
 
   static const _colors = [
-    Color(0xFF6A4CF0), // primary
+    Color(0xFF1B66D1), // primary
     Color(0xFFFF9F3D), // gold
     Color(0xFF1C9A55), // green
     Color(0xFF3B82D6), // blue
@@ -78,13 +86,14 @@ class _ConfettiState extends State<Confetti>
     return Stack(
       children: [
         widget.child,
-        Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: _ConfettiPainter(_ctrl, _pieces)),
+        if (widget.on)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(painter: _ConfettiPainter(_ctrl, _pieces)),
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -217,7 +226,7 @@ class _CelebratingGeeloState extends State<CelebratingGeelo>
                 t,
                 const Offset(0.45, -0.38),
                 0.14,
-                const Color(0xFF8B6CF6),
+                const Color(0xFF62AEFF),
                 0.3,
               ),
               _star(
@@ -285,16 +294,20 @@ class CountUp extends StatelessWidget {
 /// Pops its child in with a little bounce (e.g. the tick after a right
 /// answer).
 class PopIn extends StatelessWidget {
-  const PopIn({super.key, required this.child});
+  const PopIn({super.key, required this.child, this.order = 0});
   final Widget child;
+
+  /// Things with a higher number come a little later: 0, 1, 2...
+  final int order;
 
   @override
   Widget build(BuildContext context) {
     if (_reduceMotion(context)) return child;
+    final wait = order * 120;
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.3, end: 1),
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.elasticOut,
+      tween: Tween(begin: order == 0 ? 0.3 : 0, end: 1),
+      duration: Duration(milliseconds: 500 + wait),
+      curve: Interval(wait / (500 + wait), 1, curve: Curves.elasticOut),
       builder: (_, v, child) => Transform.scale(scale: v, child: child),
       child: child,
     );

@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Filament\Pages\Settings;
 use App\Filament\Resources\DeletionRequests\Pages\ManageDeletionRequests;
 use App\Filament\Resources\ErrorReports\Pages\ManageErrorReports;
+use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\DeletionRequest;
 use App\Models\ErrorReport;
@@ -12,6 +13,7 @@ use App\Models\Item;
 use App\Models\PlusGrant;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Streak;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
@@ -29,6 +31,47 @@ class LearnerAdminTest extends AdminTestCase
         ] as $url) {
             $this->get($url)->assertOk();
         }
+    }
+
+    public function test_the_admin_can_change_a_learners_points_and_streak(): void
+    {
+        $user = User::factory()->create(['name' => 'Hodan']);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->fillForm(['name' => 'Hodan Ali', 'points' => 500, 'streak_days' => 9, 'hearts' => 2, 'streak_freezes' => 1])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $user->refresh();
+        $this->assertSame('Hodan Ali', $user->name);
+        $this->assertSame(500, $user->points);
+        $this->assertSame(9, $user->streak_days);
+        $this->assertSame(2, $user->hearts);
+        $this->assertSame(1, $user->streak_freezes);
+        $this->assertSame(9, Streak::current($user));
+        $this->assertDatabaseHas('point_events', ['user_id' => $user->id, 'amount' => 500, 'reason' => 'admin_adjust']);
+    }
+
+    public function test_saving_a_learner_keeps_a_lost_streak_lost(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['streak_days' => 9, 'last_streak_date' => now()->subDays(5)->toDateString()])->save();
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->assertSchemaStateSet(['streak_days' => 0])
+            ->fillForm(['name' => 'New name'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(0, Streak::current($user->fresh()));
+    }
+
+    public function test_the_learner_list_shows_a_lost_streak_as_0(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['streak_days' => 9, 'last_streak_date' => now()->subDays(5)->toDateString()])->save();
+
+        Livewire::test(ListUsers::class)->assertTableColumnStateSet('streak_days', 0, $user);
     }
 
     public function test_grant_plus_for_a_month(): void

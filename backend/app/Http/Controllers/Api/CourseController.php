@@ -35,12 +35,13 @@ class CourseController extends Controller
      */
     public function trial(): JsonResponse
     {
-        $lesson = Lesson::published()->where('lessons.is_premium', false)
+        $lesson = Lesson::published()->withFreeContent()->where('lessons.is_premium', false)
             ->join('units', 'units.id', '=', 'lessons.unit_id')
             ->join('levels', 'levels.id', '=', 'units.level_id')
             ->where('units.status', ContentStatus::Published)->where('units.is_premium', false)
+            ->whereNull('units.deleted_at')
             ->where('levels.status', ContentStatus::Published)
-            ->orderBy('levels.sort_order')->orderBy('units.sort_order')->orderBy('lessons.sort_order')
+            ->orderBy('levels.sort_order')->orderBy('units.sort_order')->orderBy('lessons.sort_order')->orderBy('lessons.id')
             ->select('lessons.*')
             ->first();
 

@@ -43,7 +43,13 @@ class PlacementTest {
         for (final l in u.lessons)
           if (plus || !l.isPremium) l,
       ];
-      final ok = lessons.isNotEmpty && lessons.every((l) => l.isDownloaded);
+      // A question needs words to ask about and to pick from. A unit with
+      // only the admin's own questions (no words) cannot be tested.
+      final words = lessons.fold(0, (n, l) => n + l.items.length);
+      final ok =
+          lessons.isNotEmpty &&
+          lessons.every((l) => l.isDownloaded) &&
+          words >= 2;
       if (!ok) break;
       out.add(u);
     }
@@ -115,9 +121,10 @@ class PlacementTest {
     required bool toSomali,
   }) {
     String text(WordItem x) => toSomali ? x.somali : x.english;
+    // Words with the same meaning (long and tall) would be right too.
     final others = {
       for (final x in pool)
-        if (text(x) != text(w)) text(x),
+        if (x.somali != w.somali && x.english != w.english) text(x),
     }.toList()..shuffle(_rnd);
     final options = [text(w), ...others.take(3)]..shuffle(_rnd);
     return PlacementQuestion(item: w, toSomali: toSomali, options: options);

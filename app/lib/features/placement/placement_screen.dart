@@ -7,10 +7,13 @@ import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/celebration.dart';
+import '../../core/widgets/fill_or_scroll.dart';
 import '../../core/widgets/geelo.dart';
+import '../../core/widgets/sound_on_show.dart';
 import '../../core/widgets/tactile_button.dart';
 import '../../data/app_prefs.dart';
 import '../../data/content_repository.dart';
+import '../../data/models.dart';
 import '../../data/progress.dart';
 import '../../data/sync.dart';
 import '../lesson/widgets.dart';
@@ -46,7 +49,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   void _speakIfEnglish() {
     final q = _test?.current;
     if (q != null && q.toSomali && ref.read(appPrefsProvider).autoplayAudio) {
-      ref.read(audioProvider).speak(q.item.english);
+      ref.read(audioProvider).speakWord(q.item);
     }
   }
 
@@ -109,7 +112,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                 number: _number,
                 onClose: _leave,
                 onAnswer: _answer,
-                onSpeak: (w) => ref.read(audioProvider).speak(w),
+                onSpeak: ref.read(audioProvider).speakWord,
               ),
             },
           ),
@@ -127,34 +130,36 @@ class _Intro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Spacer(),
-        const Center(child: Geelo(size: 160)),
-        const SizedBox(height: 20),
-        Text(
-          So.placementTitle,
-          textAlign: TextAlign.center,
-          style: AppText.display.copyWith(color: c.ink),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          So.placementIntro,
-          textAlign: TextAlign.center,
-          style: AppText.body.copyWith(color: c.muted),
-        ),
-        const Spacer(),
-        TactileButton(label: So.placementStart, onPressed: onStart),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: onNotNow,
-          child: Text(
-            So.placementNotNow.toUpperCase(),
-            style: AppText.label.copyWith(color: c.muted),
+    return FillOrScroll(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Spacer(),
+          const Center(child: Geelo(size: 160)),
+          const SizedBox(height: 20),
+          Text(
+            So.placementTitle,
+            textAlign: TextAlign.center,
+            style: AppText.display.copyWith(color: c.ink),
           ),
-        ),
-      ],
+          const SizedBox(height: 8),
+          Text(
+            So.placementIntro,
+            textAlign: TextAlign.center,
+            style: AppText.body.copyWith(color: c.muted),
+          ),
+          const Spacer(),
+          TactileButton(label: So.placementStart, onPressed: onStart),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: onNotNow,
+            child: Text(
+              So.placementNotNow.toUpperCase(),
+              style: AppText.label.copyWith(color: c.muted),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -172,7 +177,7 @@ class _Question extends StatelessWidget {
   final int number;
   final VoidCallback onClose;
   final ValueChanged<String> onAnswer;
-  final ValueChanged<String> onSpeak;
+  final ValueChanged<WordItem> onSpeak;
 
   @override
   Widget build(BuildContext context) {
@@ -222,7 +227,7 @@ class _Question extends StatelessWidget {
             if (q.toSomali)
               IconButton(
                 tooltip: So.listen,
-                onPressed: () => onSpeak(q.item.english),
+                onPressed: () => onSpeak(q.item),
                 icon: Icon(Icons.volume_up_rounded, color: c.primary),
               ),
           ],
@@ -288,6 +293,11 @@ class _Result extends StatelessWidget {
         TactileButton(label: So.continueBtn, onPressed: onDone),
       ],
     );
-    return skipped > 0 ? Confetti(child: column) : column;
+    return skipped > 0
+        ? SoundOnShow(
+            sound: Sfx.complete,
+            child: Confetti(child: column),
+          )
+        : column;
   }
 }

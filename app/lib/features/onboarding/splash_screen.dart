@@ -48,7 +48,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             const SizedBox(height: 12),
             Text(
               'EngliSom',
-              style: AppText.display.copyWith(color: const Color(0xFFF3F2FF)),
+              style: AppText.display.copyWith(color: const Color(0xFFF1F5FB)),
             ),
           ],
         ),

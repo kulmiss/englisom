@@ -1,17 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio.dart';
 import '../../core/l10n/so.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
 /// The 5-tab layout: Guriga, Dib u eeg, Erayada, Dukaan, Akoon.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
-  static const _tabs = [
+  // A getter, not a saved list: tab names changed in the admin panel
+  // ("App texts") arrive after the app starts.
+  static List<(IconData, String)> get _tabs => [
     (Icons.home_rounded, So.tabHome),
     (Icons.replay_rounded, So.tabReview),
     (Icons.menu_book_rounded, So.tabWords),
@@ -20,7 +24,7 @@ class AppShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     return Scaffold(
       body: shell,
@@ -41,10 +45,13 @@ class AppShell extends StatelessWidget {
                       icon: _tabs[i].$1,
                       label: _tabs[i].$2,
                       selected: shell.currentIndex == i,
-                      onTap: () => shell.goBranch(
-                        i,
-                        initialLocation: i == shell.currentIndex,
-                      ),
+                      onTap: () {
+                        ref.read(audioProvider).effect(Sfx.tap);
+                        shell.goBranch(
+                          i,
+                          initialLocation: i == shell.currentIndex,
+                        );
+                      },
                     ),
                   ),
               ],

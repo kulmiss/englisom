@@ -61,7 +61,7 @@ class ErrorReportResource extends Resource
                 Action::make('openWord')
                     ->label('Fix word')
                     ->icon(Heroicon::OutlinedPencilSquare)
-                    ->url(fn (ErrorReport $record) => $record->item ? ItemResource::getUrl('edit', ['record' => $record->item]) : null)
+                    ->url(fn (ErrorReport $record) => $record->item && ! $record->item->trashed() ? ItemResource::getUrl('edit', ['record' => $record->item]) : null)
                     ->openUrlInNewTab(),
                 Action::make('close')
                     ->icon(Heroicon::OutlinedCheck)
